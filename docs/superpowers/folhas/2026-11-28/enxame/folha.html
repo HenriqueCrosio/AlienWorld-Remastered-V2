@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O enxame de drones</title>
+<style>
+  :root { --fundo: #111318; --texto: #d8dce4; --fraco: #8a91a0; --linha: #2a2f3a; --ambar: #ffbe3c; }
+  body { background: var(--fundo); color: var(--texto); font: 15px/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 64px; }
+  main { max-width: 820px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 8px; border-bottom: 1px solid var(--linha); padding-bottom: 6px; }
+  .sub { color: var(--fraco); margin: 0 0 20px; }
+  img { image-rendering: pixelated; display: block; width: 768px; max-width: 100%; border: 1px solid var(--linha); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--linha); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { color: var(--fraco); font-weight: 600; }
+  td.n { font-variant-numeric: tabular-nums; }
+  ul { padding-left: 20px; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>O enxame de drones</h1>
+<p class="sub">28/11/2026 · o rebalanceamento, etapa 3 · a sua ideia: <i>"quero que ele tome boa parte da tela, um verdadeiro enxame deles… o jogador precisará 'abrir caminho' entre eles"</i>. São três formas para você escolher vendo. Nada mudou no jogo: o enxame é posto pelo script do GIF.</p>
+
+<h2>As três formas, em velocidade real</h2>
+<img src="tres-formas.gif" alt="as três formas de enxame">
+
+<h2>O que cada uma é</h2>
+<table>
+  <tr><th>Forma</th><th>Como entra</th><th>Drones</th><th>Máx. na tela</th><th>Encostaram na nave</th></tr>
+  <tr><td><b>Cortina</b></td><td>Um bloco de 7 alturas por 3 de fundo, colado, que entra junto. Tapa a tela de cima a baixo, e a passagem é aberta na bala.</td><td class="n">21</td><td class="n">20</td><td class="n">1</td></tr>
+  <tr><td><b>Nuvem</b></td><td>Espalhados pela altura ao longo de 2 s, nunca a menos de 18 px um do outro. A densidade é irregular, então há buracos naturais e cachos.</td><td class="n">22</td><td class="n">17</td><td class="n">0</td></tr>
+  <tr><td><b>Filas</b></td><td>Cinco filas como as de hoje (5 drones colados, 0,25 s), em 5 alturas e escalonadas. É a onda que você já conhece, multiplicada.</td><td class="n">25</td><td class="n">22</td><td class="n">1</td></tr>
+</table>
+
+<h2>Como foi gravado (para ler o GIF direito)</h2>
+<ul>
+  <li><b>A F2 limpa:</b> o roteiro e os asteroides desligados, para a forma do enxame aparecer sozinha. No jogo de verdade, ele soma com o que a fase já tem.</li>
+  <li><b>A mão "mediana"</b> de dev (<code>src/dev/maos.ts</code>): Duplo, Cadência ×2, Casco, Incendiário e Propulsores. É o que uma campanha costuma ter da F2 à F4.</li>
+  <li><b>A nave é encenada, não é um jogador:</b> ela fica no terço esquerdo, atirando o tempo todo e subindo e descendo devagar. A coluna "encostaram" conta os drones que tocaram nela (no GIF ela não toma dano).</li>
+  <li>Os drones têm a vida de hoje (2) e a velocidade de hoje (70 px/s). Eles só nascem na borda direita, como uma onda do roteiro.</li>
+</ul>
+
+<h2>O que eu vi (leitura minha, não é decisão)</h2>
+<ul>
+  <li>Com a mão mediana, a nave abriu a passagem sem esforço nas três formas: no máximo 1 drone encostou. É a vida 2 contra o poder de fogo das cartas, o mesmo motivo da escada de vida que vem depois.</li>
+  <li>A <b>cortina</b> é a que mais lê como "parede que se abre". A <b>nuvem</b> lê como enxame vivo, mas os buracos naturais deixam passar sem atirar. As <b>filas</b> são as mais familiares e as que mais encadeiam (a reação em cadeia corre pela fila colada).</li>
+  <li>Os números de drones são da forma, não da fase: depois de você escolher a forma, decidimos quantas ondas de cada fase viram enxame e de que tamanho (a F4 com menos).</li>
+</ul>
+<p class="sub" style="margin-top:20px">Gravado com <code>scripts/_enxame/_gif-enxame.mjs</code>.</p>
+</main>
+</body>
+</html>
