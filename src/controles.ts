@@ -13,11 +13,11 @@
  */
 import { rotuloDaTecla, type MapaTeclado } from './entrada/mapas.ts';
 
-export type Acao = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'flap' | 'tiro' | 'bomba' | 'dash' | 'flare' | 'missil';
+export type Acao = 'cima' | 'baixo' | 'esquerda' | 'direita' | 'flap' | 'tiro' | 'bomba' | 'dash';
 export type Perfil = 'padrao' | 'classico';
 export type Mapa = Record<Acao, readonly string[]>;
 
-export const ACOES: readonly Acao[] = ['cima', 'baixo', 'esquerda', 'direita', 'flap', 'tiro', 'bomba', 'dash', 'flare', 'missil'];
+export const ACOES: readonly Acao[] = ['cima', 'baixo', 'esquerda', 'direita', 'flap', 'tiro', 'bomba', 'dash'];
 
 /** WASD OU setas. O flap é o "para cima" da F1 (W / ↑) — o Espaço não faz flap desde 03/10. */
 const MOVIMENTO = {
@@ -29,12 +29,11 @@ const MOVIMENTO = {
 } as const;
 
 export const PERFIS: Record<Perfil, Mapa> = {
-  // Espaço no polegar, Shift no mindinho (os dois lados), E e F no indicador — o par clássico de habilidade no PC. O
-  // MÍSSIL (04/10: deixou de ser automático — *"apelão demais"*) no Q, o vizinho do E na fileira de cima.
-  padrao: { ...MOVIMENTO, tiro: ['SPACE'], bomba: ['SHIFT'], dash: ['E'], flare: ['F'], missil: ['Q'] },
-  // O old school do shmup (Z atira, X bomba) — *"para quem quer ter o prazer de jogar x/z"* (03/10). O míssil no V,
-  // seguindo a fileira de baixo.
-  classico: { ...MOVIMENTO, tiro: ['Z'], bomba: ['X'], dash: ['C'], flare: ['F'], missil: ['V'] },
+  // Espaço no polegar, Shift no mindinho (os dois lados), E no indicador. (O FLARE no F e o MÍSSIL no Q / V saíram com
+  // as cartas em 28/11.)
+  padrao: { ...MOVIMENTO, tiro: ['SPACE'], bomba: ['SHIFT'], dash: ['E'] },
+  // O old school do shmup (Z atira, X bomba) — *"para quem quer ter o prazer de jogar x/z"* (03/10).
+  classico: { ...MOVIMENTO, tiro: ['Z'], bomba: ['X'], dash: ['C'] },
 };
 
 export const CHAVE_STORAGE = 'aw.teclas';
@@ -75,7 +74,7 @@ export function perfilAtivo(): Perfil {
  */
 let mapaDoJogador: Mapa | null = null;
 export function definirMapaTeclado(m: MapaTeclado | null): void {
-  mapaDoJogador = m && { ...MOVIMENTO, tiro: [m.tiro], bomba: [m.bomba], dash: [m.dash], flare: [m.flare], missil: [m.missil] };
+  mapaDoJogador = m && { ...MOVIMENTO, tiro: [m.tiro], bomba: [m.bomba], dash: [m.dash] };
 }
 
 export const mapaAtivo = (): Mapa => mapaDoJogador ?? PERFIS[perfilAtivo()];

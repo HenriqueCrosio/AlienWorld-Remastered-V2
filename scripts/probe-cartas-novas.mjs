@@ -136,146 +136,21 @@ const fontes = await page.evaluate(() => {
 });
 conferir(JSON.stringify(fontes) === '["explosivo"]', 'o estilhaço não explode; o tiro da nave com Explosivo explode', fontes);
 
-await fase(['EFF_004', 'EFF_006', 'EFF_007', 'EFF_001']);
+// 28/11: o EM CADEIA entrou na COMBUSTÃO — a explosão do queimado incendeia quem pega; a do Explosivo, não.
+await fase(['EFF_004', 'EFF_006', 'EFF_001']);
 const queima = await page.evaluate(async () => {
   const t = window.__teste;
   const s = t.cena();
-  const e = t.alvo('drone', 210, 100, 99);
-  s.cartas.explosao.explodir('explosivo', 200, 100, 0, null);
+  const a = t.alvo('drone', 210, 100, 99);
+  const b = t.alvo('drone', 210, 160, 99);
+  s.cartas.explosao.explodir('combustao', 200, 100, null, null);
+  s.cartas.explosao.explodir('explosivo', 200, 160, 0, null);
   await t.dormir(100);
-  return (e.getData('queimaAte') ?? 0) > s.time.now;
+  return { combustao: (a.getData('queimaAte') ?? 0) > s.time.now, explosivo: (b.getData('queimaAte') ?? 0) > s.time.now };
 });
-conferir(queima, 'Em Cadeia: quem está no raio da explosão pega fogo', queima);
+conferir(queima.combustao && !queima.explosivo, 'Combustão: quem está no raio da explosão do queimado pega fogo; o do Explosivo não', queima);
 
-// ── MÍSSIL GUIADO (WPN_009): solto pelo JOGADOR (tecla Q), com recarga — 04/10, o automático era "apelão" ──
-// Os tempos pelo relógio do JOGO (no SwiftShader ele anda mais devagar que o real).
-await fase(['WPN_009']);
-const sozinho = await page.evaluate(async () => {
-  const t = window.__teste;
-  const s = t.cena();
-  window.__alvoMissil = t.alvo('drone', s.ship.x + 140, s.ship.y - 30, 99);
-  const fim = s.time.now + 1500;
-  let visto = 0;
-  while (s.time.now < fim) {
-    visto = Math.max(visto, t.projeteis('missil').length);
-    await t.dormir(50);
-  }
-  return { visto };
-});
-conferir(sozinho.visto === 0, 'sem a tecla, o míssil não sai sozinho', sozinho);
-await page.keyboard.press('KeyQ');
-const missil = await page.evaluate(async () => {
-  const t = window.__teste;
-  const s = t.cena();
-  const e = window.__alvoMissil;
-  // A recarga lida no quadro em que o míssil aparece (o Q só é processado no tick seguinte ao aperto).
-  let recarga = null;
-  let visto = 0;
-  const fim = s.time.now + 3000;
-  while (s.time.now < fim && e.getData('hp') === 99) {
-    visto = Math.max(visto, t.projeteis('missil').length);
-    if (visto && recarga === null) recarga = s.cartas.lancadores.missilFalta;
-    await t.dormir(50);
-  }
-  return { visto, hp: e.getData('hp'), recarga, hud: s.hud.text };
-});
-conferir(missil.visto >= 1 && missil.hp < 99, 'Q solta o míssil, que persegue e acerta', missil);
-conferir(missil.recarga > 7000 && missil.recarga <= 8000, 'com a carta ×1, a recarga é de 8s', missil);
-await page.keyboard.press('KeyQ');
-await page.waitForTimeout(300);
-const naEsperaMissil = await page.evaluate(() => ({ vivos: window.__teste.projeteis('missil').length, hud: window.__teste.cena().hud.text }));
-conferir(naEsperaMissil.vivos === 0 && hudContando(naEsperaMissil.hud, 'MÍSSIL'), 'na recarga, o Q não solta outro e a HUD conta (MÍSSIL Ns)', naEsperaMissil);
-
-// Míssil ×2: a recarga encurta para 5s.
-await fase(['WPN_009', 'WPN_009']);
-await page.evaluate(() => {
-  const s = window.__teste.cena();
-  window.__teste.alvo('drone', s.ship.x + 150, s.ship.y - 50, 99);
-});
-await page.keyboard.press('KeyQ');
-const duplo = await page.evaluate(async () => {
-  const t = window.__teste;
-  await t.dormir(100);
-  return { recarga: t.cena().cartas.lancadores.missilFalta, saiu: t.cena().cartas.lancadores.misseis.length };
-});
-conferir(duplo.saiu === 1 && duplo.recarga > 4000 && duplo.recarga <= 5000, 'com a carta ×2, um míssil e a recarga de 5s', duplo);
-
-// Sem ninguém para travar, o Q não solta e não gasta a recarga.
-await fase(['WPN_009']);
-await page.keyboard.press('KeyQ');
-const semNinguem = await page.evaluate(async () => {
-  const t = window.__teste;
-  await t.dormir(300);
-  return { vivos: t.projeteis('missil').length, falta: t.cena().cartas.lancadores.missilFalta };
-});
-conferir(semNinguem.vivos === 0 && semNinguem.falta === 0, 'sem inimigo na tela, o Q não solta nem gasta a recarga', semNinguem);
-
-// Perdeu o alvo (morreu antes) e não sobrou outro: explode no ar logo (~0,4s), ainda na tela.
-await fase(['WPN_009']);
-await page.evaluate(() => {
-  const t = window.__teste;
-  const s = t.cena();
-  window.__fontesMissil = t.espiarExplosoes();
-  window.__alvoMissil = t.alvo('drone', s.ship.x + 160, s.ship.y - 40, 99);
-});
-await page.keyboard.press('KeyQ');
-const noAr = await page.evaluate(async () => {
-  const t = window.__teste;
-  const s = t.cena();
-  const fontes = window.__fontesMissil;
-  const e = window.__alvoMissil;
-  const l = s.cartas.lancadores;
-  // Espera o míssil sair e acender, e tira o alvo do jogo.
-  let fim = s.time.now + 1500;
-  while (s.time.now < fim && !l.misseis.some((m) => m.aceso)) await t.dormir(20);
-  const saiu = l.misseis.length;
-  e.setActive(false).setVisible(false);
-  const tirado = s.time.now;
-  fim = s.time.now + 1500;
-  while (s.time.now < fim && !fontes.includes('missil')) await t.dormir(20);
-  return { saiu, fontes, depoisMs: Math.round(s.time.now - tirado), vivos: t.projeteis('missil').length };
-});
-conferir(
-  noAr.saiu === 1 && noAr.fontes.includes('missil') && noAr.vivos === 0 && noAr.depoisMs <= 700,
-  'o míssil que perde o alvo (e não acha outro) explode no ar logo',
-  noAr,
-);
-
-// ── FLARE (EFF_010): solto pelo JOGADOR (tecla F), com espera de 8s ──
-await fase(['EFF_010']);
-await page.keyboard.press('KeyF');
-const flare = await page.evaluate(async () => {
-  const t = window.__teste;
-  const fontes = t.espiarExplosoes();
-  let solto = false;
-  for (let i = 0; i < 50 && !fontes.includes('flare'); i++) {
-    solto ||= t.projeteis('flare').length > 0;
-    await t.dormir(100);
-  }
-  return { solto, fontes, hud: t.cena().hud.text };
-});
-conferir(flare.solto && flare.fontes.includes('flare'), 'a tecla solta o flare para trás, e ele explode sozinho', flare);
-await page.keyboard.press('KeyF');
-await page.waitForTimeout(300);
-const naEsperaFlare = await page.evaluate(() => window.__teste.projeteis('flare').length);
-conferir(naEsperaFlare === 0 && hudContando(flare.hud, 'FLARE'), 'na espera, a tecla não solta outro e a HUD conta a recarga (FLARE Ns)', { naEsperaFlare, hud: flare.hud });
-
-await fase(['EFF_010']);
-const toque = await page.evaluate(async () => {
-  const t = window.__teste;
-  const s = t.cena();
-  window.__fontesFlare = t.espiarExplosoes();
-  window.__alvoFlare = t.alvo('drone', s.ship.x - 30, s.ship.y, 99);
-  await t.dormir(150); // a HUD redesenha no quadro seguinte à carta
-  return s.hud.text;
-});
-await page.keyboard.press('KeyF');
-const toqueFim = await page.evaluate(async () => {
-  const t = window.__teste;
-  for (let i = 0; i < 30 && !window.__fontesFlare.includes('flare'); i++) await t.dormir(100);
-  return { fontes: window.__fontesFlare, hp: window.__alvoFlare.getData('hp') };
-});
-conferir(hudPronto(toque, 'FLARE') && toqueFim.fontes.includes('flare') && toqueFim.hp < 99, 'com "FLARE" aceso, o flare explode no inimigo que toca', { hud: toque, ...toqueFim });
+// (28/11: o MÍSSIL e o FLARE saíram do catálogo, e as seções deles daqui.)
 
 // ── DRONE AUXILIAR (WPN_010) — e ele NÃO copia Triplo nem Cadência da nave ──
 await fase(['WPN_010', 'WPN_002', 'WPN_004', 'WPN_004']);
@@ -421,32 +296,7 @@ const aura = await page.evaluate(async () => {
 });
 conferir(aura.antes && !aura.depois && aura.vidas === aura.vidasDepois, 'a aura aparece com o Casco pronto e some quando ele quebra', aura);
 
-// ── PROPULSORES (MOV_001): o jato da nave humana fica AZUL (04/10) — na mão desde o início e ao escolher no meio ──
-await fase([]);
-const jato = await page.evaluate(() => {
-  const s = window.__teste.cena();
-  const antes = s.ship.anims.currentAnim?.key;
-  s.cartas.aplicar('MOV_001');
-  return { antes, depois: s.ship.anims.currentAnim?.key };
-});
-conferir(!jato.antes?.endsWith('-azul') && jato.depois === `${jato.antes}-azul`, 'Propulsores: o jato da nave humana fica azul', jato);
-// A carta JÁ NA MÃO (vinda de uma fase anterior): o `fase()` zera a mão, então este começa a fase à mão.
-await page.evaluate(() => {
-  const g = window.__game;
-  g.scene.getScenes(true).forEach((s) => s.scene.stop());
-  const velha = g.scene.getScene('Game');
-  if (velha) velha.cartas = undefined;
-});
-await page.waitForFunction(() => !window.__game.scene.isActive('Game'));
-await page.evaluate(() => {
-  const g = window.__game;
-  g.registry.set('cartas', ['MOV_001']);
-  g.registry.set('cartasCheckpoint', {});
-  g.scene.start('Game', { stage: 2, ship: 'humana', handling: 'diegetico' });
-});
-await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
-const jatoDeAntes = await page.evaluate(() => window.__game.scene.getScene('Game').ship.anims.currentAnim?.key);
-conferir(jatoDeAntes?.endsWith('-azul'), 'Propulsores já na mão: a fase começa com o jato azul', jatoDeAntes);
+// (28/11: os PROPULSORES saíram do catálogo, e a seção do jato azul daqui.)
 
 // ── DASH (MOV_003): a tecla E (03/10) na direção segurada, avanço curto, invulnerável, espera ──
 async function dash(tecla) {

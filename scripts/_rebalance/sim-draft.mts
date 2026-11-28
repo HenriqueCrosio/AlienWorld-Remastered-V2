@@ -1,6 +1,10 @@
 // Monte Carlo of the card draft across the 7 tables of a human-line campaign.
 // Mirrors src/cartas.ts `sortear` (pure re-implementation, no Phaser).
-import { CARTAS, type CartaDef } from '../../src/data/catalogoCartas.ts';
+import type { CartaDef } from '../../src/data/catalogoCartas.ts';
+import { NUMEROS } from '../../src/data/numerosCartas.ts';
+// CATALOGO=<path> runs the simulation on another catalogue (e.g. the one of 27/11, to compare with 28/11).
+const { CARTAS } = (await import(process.env.CATALOGO ?? '../../src/data/catalogoCartas.ts')) as { CARTAS: Record<string, CartaDef> };
+const FATOR_CADENCIA = Number(process.env.CADENCIA ?? NUMEROS.cadencia.fator);
 
 type R = 'comum' | 'incomum' | 'rara' | 'epica';
 const ORDEM: R[] = ['comum', 'incomum', 'rara', 'epica'];
@@ -54,12 +58,12 @@ const RANK: Record<string, number> = {
 };
 type Pol = 'aleatorio' | 'forte';
 const escolher = (op: CartaDef[], pol: Pol) =>
-  pol === 'aleatorio' ? op[Math.floor(Math.random() * op.length)] : [...op].sort((a, b) => RANK[b.id] - RANK[a.id])[0];
+  pol === 'aleatorio' ? op[Math.floor(Math.random() * op.length)] : [...op].sort((a, b) => (RANK[b.id] ?? 0) - (RANK[a.id] ?? 0))[0];
 
 // Boss DPS multiplier vs a big target (all pellets connect).
 function mult(mao: string[]) {
   const tiros = mao.includes('WPN_002') ? 3 : mao.includes('WPN_001') ? 2 : 1;
-  return tiros * Math.pow(1.15, q(mao, 'WPN_004')) * (mao.includes('WPN_008') ? 2 : 1);
+  return tiros * Math.pow(FATOR_CADENCIA, q(mao, 'WPN_004')) * (mao.includes('WPN_008') ? 2 : 1);
 }
 
 const N = 50000;
@@ -67,6 +71,8 @@ for (const pol of ['aleatorio', 'forte'] as Pol[]) {
   const freq: Record<string, number> = {};
   const multBoss: Record<string, number[]> = { Torre: [], Capitania: [], Serpente: [], Nucleo: [] };
   let viuEpica = 0, cadeiaEletrica = 0, cadeiaFogo3 = 0, multiAntesCapitania = 0, cascoAntesF2 = 0;
+  const topo: Record<string, number> = { EFF_006: 0, EFF_012: 0, EFF_013: 0, EFF_002: 0, EFF_003: 0 };
+  let algumTopo = 0;
   let pesadoMaisEletrico = 0, epicasOferecidas = 0, raridadeEscolhida: Record<string, number> = {};
   let duploDesperdicado = 0, mesasSemArmaOuDefesaForte = 0;
   for (let i = 0; i < N; i++) {
@@ -88,6 +94,8 @@ for (const pol of ['aleatorio', 'forte'] as Pol[]) {
     if (viu) viuEpica++;
     if (mao.includes('EFF_013')) cadeiaEletrica++;
     if (mao.includes('EFF_007')) cadeiaFogo3++;
+    for (const id of Object.keys(topo)) if (mao.includes(id)) topo[id]++;
+    if (Object.keys(topo).some((id) => mao.includes(id))) algumTopo++;
     if (mao.includes('WPN_008') && mao.includes('EFF_011')) pesadoMaisEletrico++;
     for (const id of mao) freq[id] = (freq[id] ?? 0) + 1;
   }
@@ -99,6 +107,7 @@ for (const pol of ['aleatorio', 'forte'] as Pol[]) {
   console.log(`Casco ja na F2: ${pct(cascoAntesF2)}`);
   console.log(`viu ao menos 1 epica na campanha: ${pct(viuEpica)} · epicas oferecidas por campanha: ${(epicasOferecidas / N).toFixed(2)}`);
   console.log(`fechou a cadeia eletrica (Sobrecarga): ${pct(cadeiaEletrica)} · fechou o fogo ate Em Cadeia: ${pct(cadeiaFogo3)}`);
+  console.log(`no topo de uma arvore: Combustao ${pct(topo.EFF_006)} · Arco ${pct(topo.EFF_012)} · Sobrecarga ${pct(topo.EFF_013)} · Explosivo II/Explosao Maior ${pct(topo.EFF_002)} · Fragmentado ${pct(topo.EFF_003)} · ao menos uma: ${pct(algumTopo)}`);
   console.log(`Pesado + Eletrico juntos: ${pct(pesadoMaisEletrico)} · Triplo por cima do Duplo (pick gasto): ${pct(duploDesperdicado)}`);
   console.log(`mesas sem nenhuma carta "forte" (de 7): ${(mesasSemArmaOuDefesaForte / N).toFixed(2)}`);
   const tot = Object.values(raridadeEscolhida).reduce((a, b) => a + b, 0);

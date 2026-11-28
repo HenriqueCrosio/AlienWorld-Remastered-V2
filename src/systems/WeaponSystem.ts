@@ -72,10 +72,10 @@ export interface HomingDef {
 
 /**
  * QUEM soltou o projétil, quando não foi o gatilho da nave (o catálogo de cartas, 01/10). `null` = tiro da nave.
- * A cena lê no acerto: o tiro da nave dispara os efeitos de carta (Explosivo, Incendiário, Elétrico); o míssil e o
- * flare explodem; o tiro do drone e o estilhaço só fazem o dano — o estilhaço NÃO explode de novo (sem recursão).
+ * A cena lê no acerto: o tiro da nave dispara os efeitos de carta (Explosivo, Incendiário, Elétrico); o tiro do drone
+ * e o estilhaço só fazem o dano — o estilhaço NÃO explode de novo (sem recursão).
  */
-export type OrigemProjetil = 'missil' | 'flare' | 'drone' | 'estilhaco';
+export type OrigemProjetil = 'drone' | 'estilhaco';
 
 /** Um projétil de CARTA. Sai do MESMO pool da nave: acerta inimigo, chefão, golfinho e rocha pelos overlaps de sempre. */
 export interface ProjetilExtra {

@@ -1,4 +1,4 @@
-// O ARQUIVO DE CARTAS (spec 2026-10-04-arquivo-de-cartas-design.md): o menu abre pela lista, as setas percorrem as 24,
+// O ARQUIVO DE CARTAS (spec 2026-10-04-arquivo-de-cartas-design.md): o menu abre pela lista, as setas percorrem as 20,
 // nenhuma ficha vaza da área, ESC volta e o COMEÇAR continua começando. Uso: node scripts/probe-arquivo.mjs
 // (com `npm run dev` rodando)
 import { chromium } from 'playwright';
@@ -39,11 +39,12 @@ conferir((await sel()) === 'WPN_001', 'abre na primeira carta (Tiro Duplo)', awa
 
 // ── As setas andam na grade ──
 const passos = [];
-for (let i = 0; i < 6; i++) {
+// 28/11: 6 cartas de armamento (o Míssil saiu) — 5 passos até o Drone
+for (let i = 0; i < 5; i++) {
   await page.keyboard.press('ArrowRight');
   passos.push(await sel());
 }
-conferir(new Set(passos).size === 6 && passos[5] === 'WPN_010', '→ seis vezes percorre a 1ª linha até o Drone', passos);
+conferir(new Set(passos).size === 5 && passos[4] === 'WPN_010', '→ cinco vezes percorre a 1ª linha até o Drone', passos);
 await page.keyboard.press('ArrowRight');
 conferir((await sel()) === 'WPN_010', 'na borda direita, → para', await sel());
 await page.keyboard.press('ArrowDown');
@@ -56,9 +57,8 @@ conferir(fundo.startsWith('MOV_'), '↓ até o fim chega no MOVIMENTO e para', f
 // ── Toda ficha cabe na área dela ──
 const vazadas = await arquivo(() => {
   const a = window.__game.scene.getScene('Arquivo');
-  const ids = ['WPN_001', 'WPN_002', 'WPN_004', 'WPN_007', 'WPN_008', 'WPN_009', 'WPN_010', 'EFF_001', 'EFF_002', 'EFF_003',
-    'EFF_004', 'EFF_006', 'EFF_007', 'EFF_010', 'EFF_011', 'EFF_012', 'EFF_013', 'DEF_001', 'DEF_002', 'DEF_003', 'DEF_004',
-    'DEF_005', 'MOV_001', 'MOV_003'];
+  const ids = ['WPN_001', 'WPN_002', 'WPN_004', 'WPN_007', 'WPN_008', 'WPN_010', 'EFF_001', 'EFF_002', 'EFF_003', 'EFF_004',
+    'EFF_006', 'EFF_011', 'EFF_012', 'EFF_013', 'DEF_001', 'DEF_002', 'DEF_003', 'DEF_004', 'DEF_005', 'MOV_003'];
   const fora = [];
   for (const id of ids) {
     a.selecionar(id);
@@ -73,24 +73,24 @@ const vazadas = await arquivo(() => {
   }
   return fora;
 });
-conferir(vazadas.length === 0, 'as 24 fichas cabem na área (nenhum texto vaza)', vazadas.slice(0, 4));
+conferir(vazadas.length === 0, 'as 20 fichas cabem na área (nenhum texto vaza)', vazadas.slice(0, 4));
 
 // ── A tecla nas ativas ──
 const tecla = await arquivo(() => {
   const a = window.__game.scene.getScene('Arquivo');
-  a.selecionar('WPN_009');
+  a.selecionar('MOV_003');
   return a.ficha.map((t) => t.text).join(' | ');
 });
-conferir(/TECLA Q/.test(tecla), 'o Míssil mostra a tecla Q', tecla);
+conferir(/TECLA E/.test(tecla), 'o Dash mostra a tecla E', tecla);
 
 // ── O clipe: carrega sob demanda e toca; as cartas sem movimento mostram o ícone grande ──
-await arquivo(() => window.__game.scene.getScene('Arquivo').selecionar('WPN_009'));
+await arquivo(() => window.__game.scene.getScene('Arquivo').selecionar('WPN_001'));
 await page.waitForFunction(() => window.__game.scene.getScene('Arquivo').clipe?.anims.isPlaying, null, { timeout: 8000 }).catch(() => {});
 const clipe = await arquivo(() => {
   const a = window.__game.scene.getScene('Arquivo');
-  return { tocando: !!a.clipe?.anims.isPlaying, textura: a.textures.exists('clipe-WPN_009'), x: a.clipe?.x, y: a.clipe?.y };
+  return { tocando: !!a.clipe?.anims.isPlaying, textura: a.textures.exists('clipe-WPN_001'), x: a.clipe?.x, y: a.clipe?.y };
 });
-conferir(clipe.tocando && clipe.textura && clipe.x === 216 && clipe.y === 20, 'o clipe do Míssil carrega e toca na caixa', clipe);
+conferir(clipe.tocando && clipe.textura && clipe.x === 216 && clipe.y === 20, 'o clipe do Duplo carrega e toca na caixa', clipe);
 const semClipe = await arquivo(() => {
   const a = window.__game.scene.getScene('Arquivo');
   a.selecionar('DEF_003');
@@ -108,8 +108,9 @@ conferir(deVolta === 2, 'de volta, o cursor está no ARQUIVO (e o menu já monta
 await page.keyboard.press('ArrowUp');
 await page.keyboard.press('ArrowUp');
 await page.keyboard.press('Enter');
-await page.waitForFunction(() => window.__game.scene.isActive('Game'), null, { timeout: 8000 }).catch(() => {});
-conferir(await ativa('Game'), 'COMEÇAR continua começando o jogo', null);
+// (o COMEÇAR abre o HANGAR desde 25/10 — a escolha da nave — e o hangar leva ao jogo)
+await page.waitForFunction(() => window.__game.scene.isActive('Game') || window.__game.scene.isActive('Hangar'), null, { timeout: 8000 }).catch(() => {});
+conferir((await ativa('Game')) || (await ativa('Hangar')), 'COMEÇAR continua começando o jogo (pelo hangar)', null);
 
 conferir(erros.length === 0, 'nenhum erro no console', erros.slice(0, 3));
 await browser.close();

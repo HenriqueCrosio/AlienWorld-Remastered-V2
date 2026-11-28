@@ -4,7 +4,7 @@ import type { Contexto, Inimigo } from './contexto';
 import { NUMEROS } from '../../data/numerosCartas';
 import { Som } from '../../som/Som';
 
-export type FonteExplosao = 'explosivo' | 'combustao' | 'reativo' | 'missil' | 'flare';
+export type FonteExplosao = 'explosivo' | 'combustao' | 'reativo';
 
 /**
  * COMO a explosão é desenhada — em avaliação com ele (02/10, *"o que podemos fazer para não ficarem tão iguais?"*):
@@ -25,13 +25,12 @@ interface AnimDaCarta {
   origemX: number;
 }
 
-const ANIM: Record<'humPeq' | 'humGrande' | 'alien' | 'missil' | 'missilAlien' | 'fogo', AnimDaCarta> = {
+const ANIM: Record<'humPeq' | 'humGrande' | 'alien' | 'redonda' | 'fogo', AnimDaCarta> = {
   humPeq: { chave: 'carta-exp-hum-peq', sheet: 'expHumPeqSheet', quadros: 8, fps: 20, direcional: true, origemX: 0.35 },
   humGrande: { chave: 'carta-exp-hum-grande', sheet: 'expHumGrandeSheet', quadros: 8, fps: 18, direcional: true, origemX: 0.35 },
   alien: { chave: 'carta-exp-alien', sheet: 'expAlienSheet', quadros: 8, fps: 20, direcional: true, origemX: 0.3 },
-  missil: { chave: 'carta-exp-missil', sheet: 'expMissilSheet', quadros: 4, fps: 14, direcional: false, origemX: 0.5 },
-  // A MESMA redonda, repintada na manta (§5.1c; `scripts/instalar-explosoes-cartas.mjs`).
-  missilAlien: { chave: 'carta-exp-missil-alien', sheet: 'expMissilAlienSheet', quadros: 4, fps: 14, direcional: false, origemX: 0.5 },
+  // a redonda #53 (era a do míssil, que saiu em 28/11): a do Casco Reativo
+  redonda: { chave: 'carta-exp-missil', sheet: 'expMissilSheet', quadros: 4, fps: 14, direcional: false, origemX: 0.5 },
   fogo: { chave: 'carta-exp-fogo', sheet: 'expFogoSheet', quadros: 9, fps: 16, direcional: false, origemX: 0.5 },
 };
 
@@ -44,20 +43,19 @@ const PROFUNDIDADE = 50;
  * mesmos. Aqui fica só o tamanho do desenho (`Fx.explode`).
  */
 const EXPLOSAO: Record<FonteExplosao, { raio: number; dano: number }> = NUMEROS.explosao;
-const VISUAL: Record<FonteExplosao, number> = { explosivo: 0.45, combustao: 0.9, reativo: 1.2, missil: 0.6, flare: 0.6 };
+const VISUAL: Record<FonteExplosao, number> = { explosivo: 0.45, combustao: 0.9, reativo: 1.2 };
 const VISUAL_MAIOR = 1.3;
 /** Quantos, alcance e dano em `NUMEROS.estilhacos`; a velocidade é do voo. */
 const ESTILHACOS = NUMEROS.estilhacos;
 const VELOCIDADE_ESTILHACO = 150;
 
 /**
- * A EXPLOSÃO DO JOGADOR É UM SISTEMA (§4.1). Explosivo, Combustão, Casco Reativo, Flare e Míssil chamam a MESMA
- * função, e nela se penduram as cartas de explosão — assim as cadeias se cruzam (o Míssil com Fragmentado, o Flare com
- * Em Cadeia) sem carta nova:
- * - EXPLOSÃO MAIOR → multiplica o raio;
+ * A EXPLOSÃO DO JOGADOR É UM SISTEMA (§4.1). Explosivo, Combustão e Casco Reativo chamam a MESMA função, e nela se
+ * penduram as cartas de explosão — assim as cadeias se cruzam (a Combustão com Fragmentado) sem carta nova:
+ * - EXPLOSIVO II → multiplica o raio;
  * - FRAGMENTADO → solta os estilhaços (projéteis comuns: NÃO explodem de novo);
- * - EM CADEIA → incendeia quem está no raio (incendeia, não explode: quem explode é a Combustão, quando o queimado
- *   morre).
+ * - a explosão da COMBUSTÃO incendeia quem está no raio (28/11: o EM CADEIA entrou nela) — incendeia, não explode:
+ *   quem explode é o próximo queimado, quando morre. É assim que o fogo corre pela nuvem.
  */
 export class ExplosaoDoJogador {
   /** Ver `ArteDaExplosao`. Trocável no console para comparar (`cartas.explosao.arte = 'jogo'`). */
@@ -67,7 +65,7 @@ export class ExplosaoDoJogador {
 
   /**
    * `angulo` (graus) é o rumo do tiro que causou a explosão: os estilhaços saem em leque para a frente dele. `null` =
-   * sem rumo (morte, casco, flare, míssil), e o leque fecha o círculo. `exceto` é quem já levou o dano do projétil.
+   * sem rumo (morte, casco), e o leque fecha o círculo. `exceto` é quem já levou o dano do projétil.
    */
   explodir(fonte: FonteExplosao, x: number, y: number, angulo: number | null, exceto: Inimigo | null): void {
     const base = EXPLOSAO[fonte];
@@ -78,8 +76,8 @@ export class ExplosaoDoJogador {
     this.desenhar(fonte, x, y, angulo, maior, VISUAL[fonte] * (maior ? VISUAL_MAIOR : 1), raio);
     this.c.depois(() => {
       for (const e of this.c.noRaio(x, y, raio)) {
-        // EM CADEIA incendeia TODO mundo no raio — inclusive quem levou o tiro.
-        if (this.c.tem('EFF_007')) this.c.incendiar(e);
+        // A COMBUSTÃO incendeia TODO mundo no raio (28/11: o Em Cadeia de antes, só na explosão do queimado).
+        if (fonte === 'combustao') this.c.incendiar(e);
         if (e !== exceto) this.c.ferir(e, base.dano, `explosão (${fonte})`, { x, y });
       }
       if (this.c.tem('EFF_003')) this.estilhacos(x, y, angulo);
@@ -130,12 +128,8 @@ export class ExplosaoDoJogador {
       if (this.c.h.linhagem === 'alien') return ANIM.alien;
       return maior ? ANIM.humGrande : ANIM.humPeq;
     }
-    // Míssil, flare e casco: a redonda #53 — chegam de qualquer ângulo, e a redonda dispensa as direções. O míssil da
-    // manta estoura na redonda repintada (o flare e o casco não têm versão por linhagem na spec).
-    if (fonte === 'missil' && this.c.h.linhagem === 'alien' && this.c.h.scene.textures.exists(ANIM.missilAlien.sheet)) {
-      return ANIM.missilAlien;
-    }
-    return ANIM.missil;
+    // O casco: a redonda #53 — a explosão chega de qualquer ângulo, e a redonda dispensa as direções.
+    return ANIM.redonda;
   }
 
   private animar(anim: AnimDaCarta, x: number, y: number, angulo: number | null): Phaser.GameObjects.Sprite {

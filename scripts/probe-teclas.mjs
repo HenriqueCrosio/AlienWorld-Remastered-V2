@@ -92,19 +92,13 @@ await page.waitForTimeout(150);
 const bombas1 = await cena(() => window.__game.scene.getScene('Game').bombs);
 conferir(bombas1 === bombas0 - 1, 'Shift solta uma bomba', { bombas0, bombas1 });
 
-// ── 3. E parado: dash para a FRENTE; F solta o flare ──
-await fase(2, ['MOV_003', 'EFF_010']);
+// ── 3. E parado: dash para a FRENTE (28/11: o flare do F saiu com a carta) ──
+await fase(2, ['MOV_003']);
 const x0 = await cena(() => window.__game.scene.getScene('Game').ship.x);
 await page.keyboard.press('KeyE');
 await page.waitForTimeout(300);
 const x1 = await cena(() => window.__game.scene.getScene('Game').ship.x);
 conferir(x1 - x0 >= 30, 'E parado: o dash avança ~40px para a frente', { x0, x1 });
-await page.keyboard.press('KeyF');
-await page.waitForTimeout(150);
-const flares = await cena(() =>
-  window.__game.scene.getScene('Game').weapons.bullets.getChildren().filter((b) => b.active && b.getData('origem') === 'flare').length,
-);
-conferir(flares > 0, 'F solta o flare', flares);
 
 // ── 4. Segurar o Espaço quando a mesa abre NÃO escolhe a carta; um toque novo escolhe ──
 await fase(2);

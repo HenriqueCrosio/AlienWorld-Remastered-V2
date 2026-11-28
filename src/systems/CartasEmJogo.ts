@@ -6,7 +6,6 @@ import type { InputState } from '../flight/FlightController';
 import { CARTAS, adicionar, montarArma, quantas, sortear, tem, type Mesa } from '../cartas';
 import type { Contexto, HostCartas, Inimigo } from './cartas/contexto';
 import { ExplosaoDoJogador } from './cartas/ExplosaoDoJogador';
-import { Lancadores } from './cartas/Lancadores';
 import { DroneAuxiliar } from './cartas/DroneAuxiliar';
 import { Eletrico } from './cartas/Eletrico';
 import { AuraDoCasco } from './cartas/AuraDoCasco';
@@ -25,15 +24,17 @@ export type { HostCartas } from './cartas/contexto';
  * A `GameScene` só chama os GANCHOS (acerto, morte, dano, tick); tudo o que as cartas fazem em jogo mora aqui e nos
  * subsistemas de `systems/cartas/`, que recebem um `Contexto` comum:
  * - as MESAS no meio da fase (quando abrir, pausar a fase, aplicar a escolha);
- * - a EXPLOSÃO ÚNICA (`ExplosaoDoJogador`): Explosivo, Combustão, Casco Reativo, Flare e Míssil chamam a mesma;
+ * - a EXPLOSÃO ÚNICA (`ExplosaoDoJogador`): Explosivo, Combustão e Casco Reativo chamam a mesma;
  * - INCENDIÁRIO (no acerto) e a queima;
  * - a BUILD ELÉTRICA (`Eletrico`): Elétrico, Arco em Cadeia e Sobrecarga;
- * - o CASCO, a RECARGA e o CASCO REATIVO (no dano à nave);
- * - os PROPULSORES (no teto de velocidade do voo livre).
+ * - o CASCO, o CASCO II e o CASCO REATIVO (no dano à nave).
  *
- * As cartas de ARMAMENTO de número (Duplo, Triplo, Cadência, Perfurante, Pesado) não passam por aqui depois de
- * escolhidas: viram a `WeaponDef` montada (`montarArma`), e a arma não sabe que existe carta. Míssil e Drone, que são
- * lançadores PRÓPRIOS, passam — e não copiam Duplo, Triplo nem Cadência da nave (spec §4.3).
+ * As cartas de ARMAMENTO de número (Duplo e Duplo II, Cadência, Perfurante, Pesado) não passam por aqui depois de
+ * escolhidas: viram a `WeaponDef` montada (`montarArma`), e a arma não sabe que existe carta. O Drone, que é lançador
+ * PRÓPRIO, passa — e não copia o Duplo nem a Cadência da nave (spec §4.3).
+ *
+ * 28/11: o MÍSSIL, o FLARE e os PROPULSORES saíram do catálogo (`catalogoCartas.ts`), e com eles os `Lancadores`, as
+ * teclas F e Q e o jato azul.
  */
 
 /**
@@ -43,8 +44,8 @@ export type { HostCartas } from './cartas/contexto';
 const MESA_NO_TEMPO: Record<number, number> = { 1: 63 + CAVERNA_F1.empurra, 2: 70 };
 
 /**
- * Os números PROVISÓRIOS das cartas daqui (o Casco e a Recarga, a queima do Incendiário, os Propulsores, o tranco)
- * moram em `numerosCartas` — o Arquivo mostra os mesmos. A Recarga vale no máx. 1 (com 2 o Casco chegava a 3,5s, quase
+ * Os números PROVISÓRIOS das cartas daqui (o Casco e o Casco II, a queima do Incendiário, o tranco)
+ * moram em `numerosCartas` — o Arquivo mostra os mesmos. O Casco II vale no máx. 1 (com 2 o Casco chegava a 3,5s, quase
  * invulnerável; §4.4).
  */
 const CASCO_RECARGA = NUMEROS.casco.recargaS;
@@ -61,7 +62,6 @@ const TRANCO = NUMEROS.tranco;
 
 export class CartasEmJogo {
   readonly explosao: ExplosaoDoJogador;
-  readonly lancadores: Lancadores;
   readonly drone: DroneAuxiliar;
   readonly eletrico: Eletrico;
   readonly aura: AuraDoCasco;
@@ -94,7 +94,6 @@ export class CartasEmJogo {
       },
     };
     this.explosao = new ExplosaoDoJogador(this.c);
-    this.lancadores = new Lancadores(this.c, this.explosao);
     this.drone = new DroneAuxiliar(this.c);
     this.eletrico = new Eletrico(this.c);
     this.cascoPronto = tem(this.reg, 'DEF_001');
@@ -114,11 +113,11 @@ export class CartasEmJogo {
   }
 
   /**
-   * Há projétil GUIADO de carta na mão (Míssil ou Drone)? A cena só monta a lista de alvos da perseguição quando
-   * alguém persegue (`GameScene.homingTargets`) — sem isto o míssil voaria reto.
+   * Há projétil GUIADO de carta na mão (o Drone)? A cena só monta a lista de alvos da perseguição quando
+   * alguém persegue (`GameScene.homingTargets`).
    */
   get temGuiado(): boolean {
-    return tem(this.reg, 'WPN_009') || tem(this.reg, 'WPN_010');
+    return tem(this.reg, 'WPN_010');
   }
 
   /** INCENDIÁRIO na mão? O gás da Serpente (02/11) acende no primeiro tiro que o toca (spec das habilidades §3.4). */
@@ -132,15 +131,13 @@ export class CartasEmJogo {
   }
 
   /**
-   * As RECARGAS na HUD, depois do "CASCO": `" MÍSSIL"` / `" FLARE"` / `" DASH"` quando prontos, `" FLARE 6s"` etc.
-   * contando enquanto recarregam (5–8s — com espera longa o jogador quer saber quanto falta), nada sem a carta.
+   * A RECARGA na HUD, depois do "CASCO": `" DASH"` quando pronto, `" DASH 6s"` contando enquanto recarrega (8s —
+   * com espera longa o jogador quer saber quanto falta), nada sem a carta.
    */
   get hudRecargas(): string {
     const rotulo = (nome: string, falta: number | null): string =>
       falta === null ? '' : falta > 0 ? ` ${nome} ${Math.ceil(falta / 1000)}s` : ` ${nome}`;
-    return (
-      rotulo('MÍSSIL', this.lancadores.missilFalta) + rotulo('FLARE', this.lancadores.flareFalta) + rotulo('DASH', this.dash.falta)
-    );
+    return rotulo('DASH', this.dash.falta);
   }
 
   /** O aviso de que o Casco voltou: a nave pisca ciano, rápido. */
@@ -211,12 +208,6 @@ export class CartasEmJogo {
       Som.tocar('nave.casco.voltar');
     }
     if (id === 'DEF_005') this.h.ganharBomba();
-    if (id === 'MOV_001') this.h.motorMudou?.();
-  }
-
-  /** Os PROPULSORES na mão: o jato da nave humana fica azul (`GameScene.tocarMotor`). */
-  get temPropulsores(): boolean {
-    return tem(this.reg, 'MOV_001');
   }
 
   // ─── GANCHOS ──────────────────────────────────────────────────────────────────────────────────
@@ -233,13 +224,11 @@ export class CartasEmJogo {
       Som.tocar('nave.casco.voltar', { x: this.h.nave().x });
     }
 
-    // O TETO DO VOO LIVRE sai daqui a cada quadro: os PROPULSORES (só no voo livre — a F1 é impulso, e a carta nem
-    // aparece nela) e a LENTIDÃO do esporo da F4 (`fatorVel`, spec F4 §9.3). Durante o avanço do DASH o teto é dele: ele
-    // não é freado (é a saída). ⚠️ Antes, com os Propulsores, esta linha rodava também durante o dash e o teto dela
-    // prendia o avanço já no 2º quadro.
-    const prop = quantas(this.reg, 'MOV_001');
-    if (livre && !this.dash.avancando) body.setMaxVelocity(VELOCIDADE_LIVRE * (1 + NUMEROS.propulsores.porCopia * prop) * fatorVel);
-    // O DASH depois dos Propulsores: durante o avanço, o teto de velocidade é dele.
+    // O TETO DO VOO LIVRE sai daqui a cada quadro: a LENTIDÃO do esporo da F4 (`fatorVel`, spec F4 §9.3). Durante o
+    // avanço do DASH o teto é dele: ele não é freado (é a saída) — esta linha não pode rodar durante o dash, senão o
+    // teto prende o avanço já no 2º quadro.
+    if (livre && !this.dash.avancando) body.setMaxVelocity(VELOCIDADE_LIVRE * fatorVel);
+    // O DASH depois: durante o avanço, o teto de velocidade é dele.
     this.dash.tick(livre, body, input);
 
     // A QUEIMA: `QUEIMA.dano` a cada `QUEIMA.cadaS` enquanto durar.
@@ -259,7 +248,6 @@ export class CartasEmJogo {
       }
     }
 
-    this.lancadores.tick(dt, input.flarePressed, input.missilPressed);
     this.drone.tick(dt);
     this.eletrico.tick();
     this.aura.tick(time);
@@ -271,10 +259,6 @@ export class CartasEmJogo {
    * `angulo` (rad) é o rumo do projétil — a explosão do tiro é direcional (§5.1c).
    */
   aoAcertar(x: number, y: number, alvo: Inimigo, origem: OrigemProjetil | null, angulo: number): void {
-    if (origem === 'missil' || origem === 'flare') {
-      this.explosao.explodir(origem, x, y, null, alvo);
-      return;
-    }
     // O tiro do drone e o estilhaço só fazem o dano deles (o drone não copia as cartas da nave; o estilhaço não
     // explode de novo).
     if (origem) return;
@@ -282,11 +266,6 @@ export class CartasEmJogo {
     if (tem(this.reg, 'EFF_004') && alvo.active && Math.random() < QUEIMA.chance) this.incendiar(alvo);
     this.eletrico.aoAcertar(alvo);
     if (tem(this.reg, 'EFF_001')) this.explosao.explodir('explosivo', x, y, Phaser.Math.RadToDeg(angulo), alvo);
-  }
-
-  /** Um projétil de carta acertou o CHEFÃO ou o golfinho: o míssil e o flare explodem ali também. */
-  aoAcertarChefe(x: number, y: number, origem: OrigemProjetil | null): void {
-    if (origem === 'missil' || origem === 'flare') this.explosao.explodir(origem, x, y, null, null);
   }
 
   /** Um inimigo morreu. */

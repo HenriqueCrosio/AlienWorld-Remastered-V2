@@ -25,8 +25,10 @@ for (const [nome, mapa] of Object.entries(PERFIS)) {
   igual([...dono.keys()].filter((t) => t === 'CTRL'), [], `${nome}: sem CTRL (Ctrl+W fecha a aba)`);
 }
 
-igual([PERFIS.padrao.tiro, PERFIS.padrao.bomba, PERFIS.padrao.dash, PERFIS.padrao.flare, PERFIS.padrao.missil], [['SPACE'], ['SHIFT'], ['E'], ['F'], ['Q']], 'padrão: Espaço · Shift · E · F · Q');
-igual([PERFIS.classico.tiro, PERFIS.classico.bomba, PERFIS.classico.dash, PERFIS.classico.flare, PERFIS.classico.missil], [['Z'], ['X'], ['C'], ['F'], ['V']], 'clássico: Z · X · C · F · V');
+// 28/11: o flare (F) e o míssil (Q / V) saíram com as cartas.
+igual([PERFIS.padrao.tiro, PERFIS.padrao.bomba, PERFIS.padrao.dash], [['SPACE'], ['SHIFT'], ['E']], 'padrão: Espaço · Shift · E');
+igual([PERFIS.classico.tiro, PERFIS.classico.bomba, PERFIS.classico.dash], [['Z'], ['X'], ['C']], 'clássico: Z · X · C');
+igual(Object.keys(PERFIS.padrao).filter((a) => a === 'flare' || a === 'missil'), [], 'nenhum perfil tem flare nem míssil');
 igual([PERFIS.padrao.flap, PERFIS.classico.flap], [['W', 'UP'], ['W', 'UP']], 'o flap é W / ↑ nos dois (o Espaço não faz flap)');
 
 igual(resolverPerfil(null, ''), { perfil: 'padrao', gravar: null }, 'nada salvo, nada na URL: padrão');

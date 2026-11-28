@@ -13,9 +13,10 @@ const [OUT, MAO = 'fogo', SEG = '7', PORTA = '5173'] = process.argv.slice(2);
 const MAOS = {
   nenhuma: { nome: 'sem cartas', cartas: [] },
   // = src/dev/maos.ts 'mediana'
-  mediana: { nome: 'mediana (Duplo, Cadência ×2, Casco, Incendiário, bomba, Propulsores)', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'DEF_001', 'EFF_004', 'DEF_005', 'MOV_001'] },
-  // Duplo, Cadência ×2, Incendiário, Combustão, Em Cadeia, Explosivo (catalogoCartas.ts)
-  fogo: { nome: 'Duplo, Cadência ×2, Incendiário, Combustão, Em Cadeia, Explosivo', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_004', 'EFF_006', 'EFF_007', 'EFF_001'] },
+  mediana: { nome: 'mediana (Duplo, Cadência ×2, Casco, Incendiário, bomba, Explosivo)', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'DEF_001', 'EFF_004', 'DEF_005', 'EFF_001'] },
+  // the fire tree (28/11: Incendiário → Combustão, the Em Cadeia folded into the Combustão) + Duplo, Cadência ×2, Explosivo
+  fogo: { nome: 'Duplo, Cadência ×2, Incendiário, Combustão (com o Em Cadeia dentro, 28/11), Explosivo', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_004', 'EFF_006', 'EFF_001'] },
+  semcomb: { nome: 'Duplo, Cadência ×2, Incendiário, Explosivo (sem a Combustão)', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_004', 'EFF_001'] },
   // Duplo, Cadência ×2, Elétrico, Arco em Cadeia, Sobrecarga
   eletrico: { nome: 'Duplo, Cadência ×2, Elétrico, Arco em Cadeia, Sobrecarga', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_011', 'EFF_012', 'EFF_013'] },
 };

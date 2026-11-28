@@ -99,8 +99,6 @@ export class InputReader {
       // A bomba é BORDA: segurar não pode gastar o estoque inteiro.
       bombPressed: apertou('bomba') || apertouC('bomba'),
       dashPressed: apertou('dash') || apertouC('dash'),
-      flarePressed: apertou('flare') || apertouC('flare'),
-      missilPressed: apertou('missil') || apertouC('missil'),
     };
   }
 }

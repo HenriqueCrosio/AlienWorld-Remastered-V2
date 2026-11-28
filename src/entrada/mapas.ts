@@ -1,16 +1,17 @@
 /**
  * THE MAPS OF KEYS AND BUTTONS (14/11, block M2 — spec `2026-11-14-bloco-m2-controles-design.md` §4.1).
  *
- * PURE module (the tests import it in node). The player remaps ACTIONS — fire, bomb, dash, flare, missile — one key
- * (or one button) each. The MOVEMENT is fixed (his words: *"quero que seja fixo o movimento"*) and so are the menu
+ * PURE module (the tests import it in node). The player remaps ACTIONS — fire, bomb, dash — one key (or one button)
+ * each. (28/11: the flare and the missile left with their cards; a saved map that still names them stays valid — the
+ * extra keys are ignored.) The MOVEMENT is fixed (his words: *"quero que seja fixo o movimento"*) and so are the menu
  * keys (*"sempre serão ESC para teclado e controles usam os padrões da fábrica"*).
  *
  * Keyboard keys are NAMES of `Phaser.Input.Keyboard.KeyCodes`; controller buttons are indexes of the browser's
  * "standard" gamepad mapping, the same for Xbox and PlayStation.
  */
-export type AcaoRemap = 'tiro' | 'bomba' | 'dash' | 'flare' | 'missil';
-export const ACOES_REMAP: readonly AcaoRemap[] = ['tiro', 'bomba', 'dash', 'flare', 'missil'];
-export const NOME_DA_ACAO: Record<AcaoRemap, string> = { tiro: 'TIRO', bomba: 'BOMBA', dash: 'DASH', flare: 'FLARE', missil: 'MÍSSIL' };
+export type AcaoRemap = 'tiro' | 'bomba' | 'dash';
+export const ACOES_REMAP: readonly AcaoRemap[] = ['tiro', 'bomba', 'dash'];
+export const NOME_DA_ACAO: Record<AcaoRemap, string> = { tiro: 'TIRO', bomba: 'BOMBA', dash: 'DASH' };
 
 export type MapaTeclado = Record<AcaoRemap, string>;
 export type MapaControle = Record<AcaoRemap, number>;
@@ -20,8 +21,8 @@ export type PerfilControle = 'moderno' | 'arcade';
 
 /** The two keyboard profiles of 03/10 (`src/controles.ts` builds its full maps from these). */
 export const TECLADO_FABRICA: Record<PerfilTeclado, MapaTeclado> = {
-  padrao: { tiro: 'SPACE', bomba: 'SHIFT', dash: 'E', flare: 'F', missil: 'Q' },
-  classico: { tiro: 'Z', bomba: 'X', dash: 'C', flare: 'F', missil: 'V' },
+  padrao: { tiro: 'SPACE', bomba: 'SHIFT', dash: 'E' },
+  classico: { tiro: 'Z', bomba: 'X', dash: 'C' },
 };
 
 /** The standard mapping. The names are the Xbox ones; PlayStation has the same buttons in the same places. */
@@ -31,8 +32,8 @@ export const BOTAO = {
 
 /** MODERNO: fire on the trigger (the modern shooter). ARCADE: fire on the face button (the classic shmup). */
 export const CONTROLE_FABRICA: Record<PerfilControle, MapaControle> = {
-  moderno: { tiro: BOTAO.RT, missil: BOTAO.LT, dash: BOTAO.A, bomba: BOTAO.X, flare: BOTAO.B },
-  arcade: { tiro: BOTAO.A, missil: BOTAO.RB, dash: BOTAO.B, bomba: BOTAO.X, flare: BOTAO.Y },
+  moderno: { tiro: BOTAO.RT, dash: BOTAO.A, bomba: BOTAO.X },
+  arcade: { tiro: BOTAO.A, dash: BOTAO.B, bomba: BOTAO.X },
 };
 
 /** Keys the game keeps for itself: the movement and the menu. */

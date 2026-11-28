@@ -13,8 +13,11 @@ const unicos = (m) => new Set(Object.values(m)).size === ACOES_REMAP.length;
 ok(Object.values(TECLADO_FABRICA).every(unicos) && Object.values(CONTROLE_FABRICA).every(unicos), 'no factory profile gives one key to two actions');
 ok(Object.values(TECLADO_FABRICA).every(mapaTecladoValido) && Object.values(CONTROLE_FABRICA).every(mapaControleValido), 'every factory profile is a valid map');
 ok(TECLADO_FABRICA.padrao.tiro === 'SPACE' && TECLADO_FABRICA.classico.tiro === 'Z', 'the keyboard profiles of 03/10: SPACE and Z fire');
-ok(CONTROLE_FABRICA.moderno.tiro === BOTAO.RT && CONTROLE_FABRICA.moderno.missil === BOTAO.LT && CONTROLE_FABRICA.moderno.dash === BOTAO.A, 'MODERNO: fire on RT, missile on LT, dash on A');
-ok(CONTROLE_FABRICA.arcade.tiro === BOTAO.A && CONTROLE_FABRICA.arcade.missil === BOTAO.RB && CONTROLE_FABRICA.arcade.flare === BOTAO.Y, 'ARCADE: fire on A, missile on RB, flare on Y');
+ok(CONTROLE_FABRICA.moderno.tiro === BOTAO.RT && CONTROLE_FABRICA.moderno.dash === BOTAO.A, 'MODERNO: fire on RT, dash on A');
+ok(CONTROLE_FABRICA.arcade.tiro === BOTAO.A && CONTROLE_FABRICA.arcade.dash === BOTAO.B, 'ARCADE: fire on A, dash on B');
+// 28/11: the flare and the missile left with their cards — the remappable actions are fire, bomb and dash.
+ok(JSON.stringify(ACOES_REMAP) === JSON.stringify(['tiro', 'bomba', 'dash']), 'three remappable actions: fire, bomb, dash');
+ok(mapaTecladoValido({ tiro: 'SPACE', bomba: 'SHIFT', dash: 'E', flare: 'F', missil: 'Q' }), 'a saved map that still names the flare and the missile stays valid');
 
 // the swap
 {

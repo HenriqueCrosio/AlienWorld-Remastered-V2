@@ -731,9 +731,7 @@ export class GameScene extends Phaser.Scene {
       // O sandbox não abre mesa no meio da fase: a build é a da montagem (o C de dev ainda abre).
       semMesas: !!this.sandbox,
       medir: (fonte, dano) => this.medidas?.dano(fonte, dano),
-      motorMudou: () => this.tocarMotor(),
     });
-    // As cartas da mão já valem desde o início da fase: o jato azul se os Propulsores vieram de antes.
     this.tocarMotor();
     // A BOMBA DE QUEDA (03/10): cai na atmosfera, é arremessada no vácuo, explode no solo, no pavio ou no contato.
     this.bombaModo = BOMBA.modo;
@@ -2310,7 +2308,6 @@ export class GameScene extends Phaser.Scene {
     // tiro tocou (27/10, ver `bulletHitBoss`).
     const onde = this.marcarGolfinho(origem ?? 'tiro', de, dano);
     this.fx.hit(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
-    this.cartas.aoAcertarChefe(bullet.x, bullet.y, origem);
     this.medidas?.dano(`${origem ?? 'tiro'} (chefão)`, dano);
     if (g.damage(dano)) this.matarGolfinho();
   }
@@ -2491,7 +2488,6 @@ export class GameScene extends Phaser.Scene {
     if (this.boss.targets && noAlvo) this.destrocos.respingo(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
     else this.fx.hit(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
     Som.tocar(somDoAcerto(this.materialDoChefe()), { x: bullet.x });
-    this.cartas.aoAcertarChefe(bullet.x, bullet.y, origem);
 
     this.medidas?.dano(`${origem ?? 'tiro'} (chefão)`, dano);
     if (this.boss.damage(dano, noAlvo ? 'alvo' : 'corpo')) this.killBoss();
@@ -3380,15 +3376,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * O MOTOR da nave: a propulsão dela — e AZUL com os Propulsores (04/10, ele: *"ao escolher o propulsor, o jato da
-   * nave humana receba a coloração azul"*), quando a nave tem a versão `-azul` (as humanas; a manta nada, não tem
-   * jato). Chamado no início da fase e quando uma carta entra (`motorMudou`).
+   * O MOTOR da nave: a propulsão dela, no início da fase. (O jato AZUL dos Propulsores, de 04/10, saiu com a carta
+   * em 28/11; as folhas `-azul` ficaram no disco.)
    */
   private tocarMotor(): void {
     if (!this.animMotor) return;
-    const azul = `${this.animMotor}-azul`;
-    const chave = this.cartas?.temPropulsores && this.anims.exists(azul) ? azul : this.animMotor;
-    if (this.ship.anims.currentAnim?.key !== chave) this.ship.play(chave);
+    if (this.ship.anims.currentAnim?.key !== this.animMotor) this.ship.play(this.animMotor);
   }
 
   /**

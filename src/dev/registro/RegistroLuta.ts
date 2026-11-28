@@ -37,7 +37,7 @@ export interface ResumoLuta {
 
 const AMOSTRA_MS = 100;
 /** The damage sources that are the ship's pool projectiles (the scene's `${origem ?? 'tiro'} (chefão)`). */
-const PROJETEIS = /^(tiro|missil|flare|drone|estilhaco) \(chefão\)$/;
+const PROJETEIS = /^(tiro|drone|estilhaco) \(chefão\)$/;
 const LARGURA = 384;
 const ALTURA = 216;
 

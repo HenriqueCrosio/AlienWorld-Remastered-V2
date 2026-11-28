@@ -35,7 +35,7 @@ await page.click('.no[data-id="WPN_004"]');
 await page.click('.no[data-id="WPN_004"]');
 await page.click('.no[data-id="EFF_004"]', { button: 'right' }); // segura a Combustão: não sai
 const pontos = await page.textContent('#sandbox .pontos');
-conferir(pontos === 'PONTOS 6/7', 'a árvore soma pelo clique, o atalho monta a cadeia, e quem segura outro não sai', pontos);
+conferir(pontos === 'PONTOS 5/7', 'a árvore soma pelo clique, o atalho monta a cadeia, e quem segura outro não sai', pontos);
 
 // ── 2. JOGAR: a build na mão, as ondas saindo ──
 await jogar();
@@ -49,7 +49,7 @@ const jogo = await page.evaluate(() => {
   return { mao: g.registry.get('cartas'), stage: s.stage.id, onda1: s.arena.ondas[0]?.membros.length, total, roteiro: s.director.events?.length };
 });
 conferir(
-  JSON.stringify(jogo.mao) === JSON.stringify(['WPN_004', 'WPN_004', 'EFF_001', 'EFF_004', 'EFF_006', 'EFF_007']),
+  JSON.stringify(jogo.mao) === JSON.stringify(['WPN_004', 'WPN_004', 'EFF_001', 'EFF_004', 'EFF_006']),
   'a build da montagem chega à mão (na ordem da árvore, com os níveis)',
   jogo.mao,
 );

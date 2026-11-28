@@ -23,7 +23,7 @@ const GRUPOS: { cat: Categoria; nome: string }[] = [
 ];
 const NOME_CATEGORIA: Record<Categoria, string> = { arma: 'ARMAMENTO', efeito: 'EFEITO', defesa: 'DEFESA', movimento: 'MOVIMENTO' };
 /** As cartas ATIVAS e a ação do mapa de teclas de cada uma: a ficha mostra a tecla do perfil ativo. */
-const TECLA_DA_CARTA: Partial<Record<string, Acao>> = { WPN_009: 'missil', EFF_010: 'flare', MOV_003: 'dash' };
+const TECLA_DA_CARTA: Partial<Record<string, Acao>> = { MOV_003: 'dash' };
 
 /**
  * A GEOMETRIA (px do mundo, 384×216). A grade à esquerda (7 por linha, células de 29px, título de grupo de 9px); à
@@ -54,7 +54,7 @@ interface Celula {
 }
 
 /**
- * O ARQUIVO DE CARTAS — a wiki das 24 cartas, aberta do menu (spec `2026-10-04-arquivo-de-cartas-design.md`).
+ * O ARQUIVO DE CARTAS — a wiki das cartas (24 de 01/10, 20 desde 28/11), aberta do menu (spec `2026-10-04-arquivo-de-cartas-design.md`).
  *
  * Esta cena é do MUNDO: desenha o fundo (o céu do menu sob um véu) e o realce da célula. O texto vai para a irmã HD
  * pelo `pixelText` de sempre; os ÍCONES também vão para a irmã, em `k` px de tela por pixel do ícone (`kDoIcone`) —

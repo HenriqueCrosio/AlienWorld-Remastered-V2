@@ -83,7 +83,7 @@ ok(forcaClaroes(PADRAO) === 1 && forcaClaroes({ ...PADRAO, reduzirClaroes: true 
   ok(remapear(g, p, 'controle', 'tiro', BOTAO.START) === p, 'START is refused');
   ok(mudar(g, p, 'controle', 1).controle === 'moderno' && mudar(g, p, 'controle', -1).controle === 'arcade' && mudar(g, p, 'controle', 1).mapaControle === null, 'leaving PERSONALIZADO goes to a factory profile and drops the custom map');
   ok(mudar(g, PADRAO, 'controle', 1).controle === 'arcade' && mudar(g, PADRAO, 'vibracao', 1).vibracao === false, 'the controller profile and the vibration toggle');
-  const r = restaurarControles(g, remapear(g, p, 'teclado', 'flare', 'G'));
+  const r = restaurarControles(g, remapear(g, p, 'teclado', 'dash', 'G'));
   ok(r.teclas === 'padrao' && r.controle === 'moderno' && r.mapaTeclado === null && r.mapaControle === null, 'RESTORE puts both devices back');
 
   const torto = ler(guarda({ [CHAVE_PREFERENCIAS]: JSON.stringify({ v: 2, teclas: 'personalizado', mapaTeclado: { tiro: 'W', bomba: 'X', dash: 'C', flare: 'F', missil: 'V' }, controle: 'personalizado', mapaControle: { tiro: 0 } }) }));

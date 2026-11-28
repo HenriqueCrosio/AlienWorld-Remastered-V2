@@ -2,12 +2,12 @@ import { CARTAS, type Categoria } from '../data/catalogoCartas.ts';
 
 /**
  * A ÁRVORE DO SANDBOX (spec `2026-10-02-sandbox-dev-design.md` §2) — estilo WoW clássico, 4 árvores por categoria,
- * com as REGRAS DO JOGO (requisito, máximo, Triplo tranca Duplo, `semF1`): não há "gaste X para abrir o andar", porque
+ * com as REGRAS DO JOGO (requisito, máximo, `semF1`): não há "gaste X para abrir o andar", porque
  * no jogo isso não existe e o sandbox tem que montar builds REAIS. Módulo PURO — testado em node
  * (`scripts/test-sandbox-arvore.mjs`).
  */
 
-/** Pontos por carta: `{ WPN_004: 2 }` = Cadência 2/3. */
+/** Pontos por carta: `{ WPN_004: 2 }` = Cadência 2/2. */
 export type Niveis = Record<string, number>;
 export type Nave = 'humana' | 'alienigena';
 
@@ -40,18 +40,17 @@ export const ARVORES: Arvore[] = [
     colunas: 3,
     nos: [
       { id: 'WPN_001', col: 0, lin: 0 },
-      { id: 'WPN_002', col: 1, lin: 0 },
-      { id: 'WPN_004', col: 2, lin: 0 },
-      { id: 'WPN_007', col: 0, lin: 1 },
+      { id: 'WPN_004', col: 1, lin: 0 },
+      { id: 'WPN_007', col: 2, lin: 0 },
+      { id: 'WPN_002', col: 0, lin: 1 },
       { id: 'WPN_008', col: 1, lin: 1 },
-      { id: 'WPN_009', col: 0, lin: 2 },
-      { id: 'WPN_010', col: 1, lin: 2 },
+      { id: 'WPN_010', col: 2, lin: 1 },
     ],
   },
   {
     categoria: 'efeito',
     titulo: 'EFEITO',
-    colunas: 4,
+    colunas: 5,
     nos: [
       { id: 'EFF_001', col: 0, lin: 0 },
       { id: 'EFF_004', col: 2, lin: 0 },
@@ -60,9 +59,7 @@ export const ARVORES: Arvore[] = [
       { id: 'EFF_003', col: 1, lin: 1 },
       { id: 'EFF_006', col: 2, lin: 1 },
       { id: 'EFF_012', col: 3, lin: 1 },
-      { id: 'EFF_010', col: 0, lin: 2 },
-      { id: 'EFF_007', col: 2, lin: 2 },
-      { id: 'EFF_013', col: 3, lin: 2 },
+      { id: 'EFF_013', col: 4, lin: 1 },
     ],
   },
   {
@@ -82,8 +79,7 @@ export const ARVORES: Arvore[] = [
     titulo: 'MOVIMENTO',
     colunas: 1,
     nos: [
-      { id: 'MOV_001', col: 0, lin: 0 },
-      { id: 'MOV_003', col: 0, lin: 1 },
+      { id: 'MOV_003', col: 0, lin: 0 },
     ],
   },
 ];
@@ -96,7 +92,7 @@ const PONTOS_REAIS: Record<Nave, number> = { humana: 7, alienigena: 8 };
 
 /** Os atalhos de build: a cadeia inteira de uma vez (somando por cima do que já está). */
 export const ATALHOS: Record<string, string[]> = {
-  FOGO: ['EFF_004', 'EFF_006', 'EFF_007'],
+  FOGO: ['EFF_004', 'EFF_006'],
   'ELÉTRICA': ['EFF_011', 'EFF_012', 'EFF_013'],
   'EXPLOSÕES': ['EFF_001', 'EFF_002', 'EFF_003'],
   CASCO: ['DEF_001', 'DEF_002', 'DEF_004'],
