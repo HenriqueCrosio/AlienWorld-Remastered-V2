@@ -48,12 +48,14 @@
 | A medição das lutas (o "antes" dos chefões, 108 lutas) | `superpowers/folhas/2026-11-26/medicao/` · spec `specs/2026-11-26-medicao-das-lutas-design.md` |
 | O código da colisão | `src/systems/colisao/` · `GameScene.colisoesPeloDesenho` / `emLuta` / `naveMorde` |
 | Os números das cartas | `src/data/numerosCartas.ts` · o catálogo `src/data/catalogoCartas.ts` |
+| O enxame (a nuvem de drones) e a escada de vida (28/11) | `src/systems/enxame.ts` · o evento `enxame` do `StageDirector` · `src/data/vidaInimigos.ts` · as medidas em `scripts/_enxame/` |
 | As leis dos inimigos | memórias `elites-pressionam-sem-punir`, `inimigos-unidos-de-proposito`, `ataque-bullet-hell-geometrico`, `nada-atras-da-nave` |
 
 ## 4. Os testes desta frente (rodar com `npm run dev` no ar)
 
 Puros: `test-catalogo-cartas`, `test-numeros-cartas`, `test-sandbox-arvore`, `test-cartas-regras`,
 `node --experimental-transform-types scripts/test-mascara-pixel.mjs`, `test-dev-atalhos` (idem).
+`test-enxame`, `test-sonda-ondas`, `test-vida-inimigos` (28/11; os três com `--experimental-transform-types`).
 Em jogo (um navegador por vez): `test-casco-teto-jogo`, `test-cartas-saidas-jogo`, `test-colisao-desenho-jogo`,
-`test-colisao-cenario-jogo`, `test-casco-morde-jogo`, `test-torre-cometa-jogo`.
+`test-colisao-cenario-jogo`, `test-casco-morde-jogo`, `test-torre-cometa-jogo`, `test-colisao-furo-jogo` (28/11).
 ⚠️ `test-guardiao-lava-jogo` falha em (60, 60) **desde antes** (conferido no commit `b16b2d34`): não é regressão.

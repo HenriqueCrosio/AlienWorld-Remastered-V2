@@ -94,6 +94,83 @@ folha; onde a caixa sobra (encosta e não toma dano) ou falta (toma sem encostar
 
 ## 3. Popular as fases (o que já está decidido)
 
+- **28/11 — O ENXAME É DE DRONES (substitui o "enxame de batedores" de 21/11).** Com a folha dos inimigos na frente
+  (`folhas/2026-11-28/inimigos/folha.html`), ele: *"como o poder de fogo vai aumentar por causa das cartas (mesmo com o
+  aumento gradual da vida dos inimigos), quero que o drone aumente a quantidade. Quero que ele tome boa parte da tela, um
+  verdadeiro enxame deles… o jogador precisará 'abrir caminho' entre eles. Já que os drones não atiram e só causam dano
+  quando relam na nave, vai ser divertido. Vai ser um estilo hack and slash"*. (A folha mostrou que o batedor não existe
+  na F2 desde 20/11.)
+  As respostas dele (28/11): **F2, F3 e F4** (a F1 do flap fica como está); o enxame **TROCA algumas ondas de drone** de
+  hoje (a duração e o ritmo da fase ficam; os picos enchem). **A F4 com menos** (ele: *"a F4 pode ter menos um
+  pouco"* — lá o corredor já cobra a posição). Os batedores ficam como estão. O caminho: uma formação NOVA
+  (hoje toda onda é uma fila numa altura só) → três formas em GIF jogando (cortina, nuvem, filas paralelas), ele escolhe
+  → medir o desempenho com muitos drones → espalhar pelas fases → a escada de vida.
+  **As três formas gravadas (28/11):** `folhas/2026-11-28/enxame/folha.html` (o GIF por `scripts/_enxame/_gif-enxame.mjs`,
+  só no script, nada no `src`): cortina 21, nuvem 22, filas 25 drones; com a mão mediana, 0–1 encostou na nave.
+  **A ESCOLHA DELE (28/11): a NUVEM** (*"a nuvem fica mais parecida com o padrão que temos hoje"*; perguntado, confirmou
+  que é a escolha, não "muda pouco"): drones espalhados pela altura ao longo de ~2 s, nunca a < 18 px um do outro,
+  densidade irregular.
+  **O custo (28/11):** com muitos drones atingidos a colisão pelo desenho custava ~6 ms/quadro — a cópia furada relida
+  longe da nave; consertado com o ok dele (o registro no plano da hitbox), ~0,03 ms com 66 drones.
+  **Onde (28/11, a regra dele: *"o enxame maior em partes da fase que não fiquem sobrecarregados de outros inimigos,
+  mesmo que tenhamos que aumentar o tempo das fases"*):** a ocupação medida fase a fase (`scripts/_enxame/_ocupacao-fases.mjs`:
+  o pico hoje é de 11 inimigos na tela na F2, 9 na F3, 8 na F4, com a mão mediana) e a folha
+  `folhas/2026-11-28/enxame/distribuicao.html` com os trechos que o roteiro guarda de propósito. A proposta MINHA: F2 t21
+  e F3 t5 e F4 t5 → nuvem média (~12); F2 e F3 ganham um trecho NOVO de +8 s com a nuvem grande (~22) — F2 em t76 (depois
+  da sentinela e da mesa), F3 em t72 (depois do respiro pós-aranha) — e a onda de 8 drones do pico de cada uma sai; os
+  chefões 97 → 105. Ele: *"Boa, pode seguir"*.
+  **FEITO no código (28/11, sem commit):** o evento `enxame` (`StageDirector`; a nuvem em `src/systems/enxame.ts`; os
+  nascimentos no `GameScene.spawnWaves`, na borda direita, na altura exata), o roteiro da F2/F3/F4 como acima (a F3
+  grande nasce até y 168, acima do casco; a F4 em y 64–152, a faixa que o corredor de 126 sempre deixa aberta). Medido
+  no jogo (`ocupacao-depois.json`): os picos de drones na tela 10/17 (F2), 9/16 (F3), 10 (F4); as fases rodam até o
+  chefão. Testes: `test-enxame` (novo, puro), `test-sonda-ondas` (os tempos novos), `test-cartas-saidas-jogo`,
+  `test-destrocos-vaga-jogo`, `test-dev-atalhos` — passando. ⚠️ `test-pausa-jogo` OSCILA desde antes (o sorteio sem
+  semente: duas corridas sem pausa já saem diferentes; no código de antes falhou "o menu recupera o teclado"; com o novo
+  passou numa rodada e falhou na outra) — não é desta etapa. ⏳ ele jogar (menu dev: V = F2, M = F3, L = F4; 8 = a mão).
+  **A F2 mais cheia (28/11, ele: *"Na F2, pode popular mais com os drones, no intervalo dos 21s até os 76, existem gaps
+  que suportam a nuvem média a grande tranquilo… se quiser, até antes dos 20s"*):** t5 e t37 viraram nuvem média (no
+  lugar das ondas de 4 e de 6), e uma nuvem grande NOVA em t44 (o vão mais vazio: 43–47); a F2 não tem mais nenhuma
+  onda de drone, só nuvens (5, 21, 37 médias; 44, 76 grandes). Ficaram intocadas as apresentações SOZINHAS (o minerador
+  13–19, a mina sensora 28–36, a sentinela 63–76) e o cargueiro (52–63). Medido: picos de 9/10/8 drones nas médias e
+  19/19 nas grandes; o pico da fase, 20 na tela (era 11). ⚠️ Visto na medida: a sentinela de t64 ainda está viva quando
+  a nuvem de t76 chega, se o jogador não a matar — para ele olhar jogando.
+  **APROVADO JOGANDO (28/11):** *"Agora sim, percebi que as fases precisavam desse preenchimento. Ele traz satisfação
+  em explodir os inimigos"*. (Sem commit ainda.)
+
+  **As cadeias pulam na nuvem? (28/11, ele: *"Mas no espaço das nuvens atuais, os efeitos conseguem pular?"*)** A
+  minha 1ª resposta, pela distância com a nuvem PARADA (`scripts/_enxame/_vizinhos-nuvem.mjs`), disse que quase não —
+  e estava ERRADA: no jogo a cadeia anda no tempo (o incendiado queima, anda e explode ao lado de outros). O GIF lado a
+  lado (`_gif-cadeia-nuvens.mjs`, `folhas/2026-11-28/enxame/cadeia-fogo.gif` e `cadeia-eletrico.gif`, ~23 MB, fora do
+  git) com a nuvem de hoje × uma de CACHOS (3–4 colados): a de hoje abateu mais (fogo 28 × 22 de 44; elétrica 29 × 21)
+  — os cachos deixam faixas vazias e o da frente protege os de trás. A nuvem ficou como estava.
+  **AS NUVENS MAIS CHEIAS E EM SEQUÊNCIA (28/11, ele, depois do GIF de duas nuvens seguidas: *"deixar esses enxames
+  seguidos, como se fossem nuvens mesmo de drones. Mas popular mais essas nuvens, assim eles ficam mais juntos e o
+  efeito melhora ainda mais. Quero que faça isso na F3 também, aumente os momentos de enxames, popule, mesmo que
+  extenda mais o tempo de cada fase"*):** a média 12 → 16 em 1,5 s, a grande 22 → 30 em 2 s (27 na faixa do casco), a
+  mesma distância mínima de 18 px (sempre nascem todos, 500/500). F2: o trecho de t76 virou uma SEQUÊNCIA de três
+  grandes (76, 79,5, 83; 1,5 s entre elas), +5 s, a Capitânia 105 → 110; a grande de t44 ficou UMA (uma sequência ali
+  empurraria a sentinela sozinha para cima da mesa do meio, fixa em 70 — `CartasEmJogo.MESA_NO_TEMPO`). F3: a fila de
+  7 drones de t35 virou nuvem média (medido: 1–2 inimigos na tela de 27 a 38), t72 virou a sequência de três (72, 75,5,
+  79), +5 s, a Serpente 105 → 110. Medido em jogo (`_ocupacao-fases.mjs` → `ocupacao-sequencias.json`): a sequência
+  ocupa 77–90 na F2 (até 40 drones, nenhum outro inimigo) e 73–86 na F3 (até 36, 1 outro); o passo do quadro ~2–3 ms
+  como antes; com a mão de fogo 67 de 90 abatidos e nenhum encostou na nave parada; com a nave SEM cartas, 16 de 90
+  encostaram (o robô não desvia — para ele olhar jogando). A F4 não mudou. (Sem commit ainda.)
+  **Para depois de popular (ele, 28/11):** *"pensar sobre quando o jogador vai conseguir ter a combustao, arco etc."*
+  — QUANDO as cartas da cadeia chegam na campanha (o draft, etapa 4).
+
+  **A ESCADA DE VIDA (28/11, etapa 3, 2ª parte).** Lido antes: a decisão de 21/11 (*"Acho interessante que os inimigos
+  ganhem vida ao longo da campanha"*), o "gradual" de 28/11, a pendência de 21/11 sobre o que o chefão solta, o §20 do
+  documento dele (a build cresce fase a fase) e o código (drone, batedor, kamikaze e sonda com 2 da F1 à F4; canhoneira
+  6, água-viva 10, cargueiro 24; elites com a vida da frente B). O ponto mostrado a ele: a cadeia só anda se o golpe
+  MATA (Combustão e Sobrecarga dão 2; com o drone em 3, a elétrica para no 1º vizinho). As respostas dele às opções
+  (todas propostas minhas): **o drone fica 2 sempre**; **o batedor e a sonda sobem 2 · 3 · 4 · 5** (F1 a F4); **o
+  kamikaze fica 2 sempre** (ele: *"Só os kamikazes que eu acho que têm que manter em todas, pq eles são apelões"* — o
+  que a Capitânia solta fica igual por consequência; o Núcleo não solta drones no código de hoje); **os pesados e os
+  elites ficam** (a passada dele decide). No código: `src/data/vidaInimigos.ts` (`VIDA_POR_FASE`, `vidaNaFase`), lido no
+  `EnemySystem.spawn` (a `hp` e a `hpMax`). Testes: `test-vida-inimigos` (novo, puro); em jogo
+  `scripts/_enxame/_probe-vida.mjs` (F1–F4: batedor/sonda 2/3/4/5, o resto igual), `test-cartas-saidas-jogo`,
+  `test-destrocos-vaga-jogo`, `test-colisao-furo-jogo` e o typecheck passando. ⏳ ele jogar. (Sem commit ainda.)
+
 - Os inimigos ganham vida ao longo da campanha (21/11); os batedores em **enxames que tomam a altura da tela**, da F2 em
   diante, para o jogador abrir a passagem atirando (21/11); *"desde o começo eu acho que existem poucos inimigos"*.
 - As leis: a fila colada é de propósito (a reação em cadeia); pressionar sem punir (vão > tiro); o comportamento global
@@ -102,12 +179,55 @@ folha; onde a caixa sobra (encosta e não toma dano) ou falta (toma sem encostar
 
 ## 4. O draft e os números (o que já está decidido)
 
+- **28/11 — o enxame dá sentido às cadeias** (ele, depois de jogar a F2 com as nuvens: *"Isso traz sentido também às
+  cartas de combustão, eletricidade. Que fazem o efeito em cadeia parecer mais recompensador"*). A Combustão, o Em
+  Cadeia, o Arco e a Sobrecarga só rendem com inimigos próximos; com as ondas de antes a cadeia quase não tinha em quem
+  pular (o mesmo motivo da fila colada, 17/10). ⚠️ Ao calibrar essas cartas, medir NO ENXAME (a nuvem do jogo), não
+  num alvo só nem numa fila — o valor delas mudou com a etapa 3.
+
 - Mais mesas por campanha e a **rerrolagem** (21/11). O seu documento: 6–10 cartas por campanha (hoje no máx. 7 na
   humana, 8 na alien).
 - Os efeitos contam contra chefão, **reduzidos** (21/11). As cadeias com peso maior para a continuação (a análise de
   21/11, ×3 por exemplo).
 - A regra registrada: *"Número de carta: medir no sandbox antes de opinar"* (`?sandbox`, painel M).
 - Os anotados: a recarga do Míssil (8 s / 5 s, o ×2 pode virar 2 cargas); a espera do Dash segura o Dash + Casco.
+
+## Anotado depois da passada geral dele (28/11)
+
+- As populações: *"são muito necessárias… foi um verdadeiro hack'n slash saudável"*; *"poderiam ser mais populosos em
+  algumas partes ainda"* — a passada dele aponta onde.
+- 🐞 A luta da Serpente + enguia (F3): uma placa do casco logo à frente do rombo está numa camada À FRENTE da nave — ele
+  "entra dentro" da placa (o print dele de 28/11). Ajustar a camada (fora do momento, mas registrado).
+- 🔺 Os DRONES podem ficar ainda mais numerosos (ele, 28/11): *"o aumento de população de drones pode aumentar mesmo,
+  pois se eles não têm aumento de vida, a ideia é fazer com que o jogador sinta o poder de hack'n slash na pele"*.
+
+## O RUMO DO CHEFÃO — decisão dele (28/11: *"concordo com o rumo"*)
+
+A pergunta dele: *"Será que somente a vida nos bosses já tira essa minha impressão?"* — quer o jogador com recursos
+para os enxames, elites e inimigos, sem que os chefões *"que deram tanto trabalho"* morram ridiculamente fácil.
+
+**Os fatos (28/11, do código e da folha-base de 26/11):**
+- O teto de cartas: **7 na humana, 8 na alien** — uma por mesa (o meio da F1, a Torre, o meio da F2, a Capitânia, a
+  aranha, a Serpente, o golfinho). Chega-se à Torre com 1, à Capitânia com 3, à Serpente com 5, ao Núcleo com 7. A
+  mão FORTE de dev (12) não existe no jogo; a MEDIANA (7) é a mão do fim da F4.
+- Contra o chefão só a ARMA conta (`montarArma`: tiro múltiplo × Cadência 1,15ⁿ × Pesado 2) mais o míssil, o flare,
+  o drone e a bomba; os efeitos (Incendiário, Explosivo, Elétrico, as cadeias) não chegam ao chefão
+  (`GameScene` → `aoAcertarChefe`). A conta minha: mediana ≈ 2,6× o tiro base, forte ≈ 9× — os robôs batem
+  (Capitânia 40 s → 15 s → 4 s).
+- Só a vida não fecha (conta minha): para a forte durar 12 s na Capitânia a vida ×3, e a mediana vai a 45 s e a sem
+  cartas a ~2 min.
+
+**O rumo, na ordem:**
+1. O **draft** (a etapa 4) primeiro: as mesas, a rerrolagem, as cartas → a **mão real de cada chefão** (1·3·5·7).
+2. Um **teto de dano por segundo** em cada chefão (o de Enter the Gungeon): invisível, as cartas iguais nas fases;
+   quem tem pouco dano nem chega perto, quem tem muito vence por ficar vivo e se posicionar.
+3. **Cada ato do chefão acontece**: a Torre e a Capitânia travam no limiar até o ato mostrar o padrão (o Guardião já
+   tem a trava por degrau, a Serpente o teto por golpe).
+4. Só então a **vida** de cada chefão, com a mão real dele, medida pelos robôs.
+5. Ele joga tudo.
+
+O princípio: os EFEITOS são o poder contra a multidão (o hack'n slash das fases); a ARMA é o que chega ao chefão, e o
+teto a segura. A decisão de 21/11 (os efeitos contam contra o chefão, reduzidos) entra sem medo, sob o teto.
 
 ## As leis de sempre
 

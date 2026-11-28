@@ -88,3 +88,13 @@ Fora: o esporo (só deixa lenta) e as peças/estrelas (pegar continua pela caixa
 Menos golpe "sem encostar" (a caixa sobre o vazio: 19% na X-Aelo, 26% na manta) e golpe onde o desenho encosta de
 verdade (o nariz, as asas). O nariz e as asas passam a contar: o jogo fica mais justo e, nas bordas, um pouco mais duro.
 A folha-base de 26/11 (os robôs) fica como o "antes".
+
+## 28/11 — o custo da cópia furada (conserto, com o ok dele)
+
+Achado ao medir o enxame de drones (etapa 3): em `tocaNave`, a máscara da peça era lida ANTES do teste dos retângulos, e
+a cópia furada (`destrocos-furo-*`, o tiro come a peça) é relida a cada chamada — todo inimigo ou rocha já atingido
+relia os pixels (`getImageData`) a cada quadro, em qualquer lugar da tela: ~6 ms por quadro com 22 drones atingidos
+(`scripts/_enxame/_custo-enxame.mjs`, o perfil da CPU: `getImageData` 1236 de ~1300 ms). O conserto: com os retângulos
+separados, a cópia furada responde "não toca" sem ler (o resultado era o mesmo: ela sempre é legível); as máscaras do
+cache ficam na ordem de antes. Depois: ~0,03 ms por quadro com 66 drones. Teste novo `test-colisao-furo-jogo` (falha
+no código antigo: 9 leituras longe da nave; passa no novo: 0); os cinco da colisão de 27/11 seguem passando.
