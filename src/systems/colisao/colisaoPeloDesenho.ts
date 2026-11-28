@@ -29,6 +29,9 @@ export const PERDAO_NAVE_PX = ((): number => {
  */
 const ANIM_CORPO_INTEIRO = new Set(['nave-alien-t2-nado', 'nave-alien-t1-nado']);
 
+/** The key prefix of a HOLED COPY (`Destrocos`): a canvas the shots punch in place, so its mask is never cached. */
+const PREFIXO_FURO = 'destrocos-furo-';
+
 const cacheQuadro = new Map<string, MascaraPx | null>();
 const cacheNave = new Map<string, MascaraPx | null>();
 
@@ -36,7 +39,7 @@ const cacheNave = new Map<string, MascaraPx | null>();
 export function mascaraDoQuadro(scene: Phaser.Scene, chave: string, quadro: string | number, aditivo = false): MascaraPx | null {
   // ⚠️ A HOLED COPY (`Destrocos`, the shots eat the piece) is a canvas punched IN PLACE by every new shot, under the same
   // key: cached, the ship would hit rock that is gone. Read it fresh (only while it touches the ship's bounds).
-  const volatil = chave.startsWith('destrocos-furo-');
+  const volatil = chave.startsWith(PREFIXO_FURO);
   const k = `${chave}#${quadro}#${aditivo ? 'add' : ''}`;
   if (!volatil && cacheQuadro.has(k)) return cacheQuadro.get(k) ?? null;
   let m: MascaraPx | null = null;
@@ -207,15 +210,22 @@ export function tocaNave(nave: Phaser.Physics.Arcade.Sprite, outro: Phaser.Physi
   if (co && outro.getData?.('feresoCorpo') === true && nave.texture && nave.frame) return cascoNoCorpo(nave, co);
   // (the ship only needs a texture: it BLINKS during its i-frames — invisible on some frames — and is the same hull)
   if (!legivel(outro) || !nave.texture || !nave.frame) return !!co && corposSeTocam(cn, co);
-  const mn = mascaraDaNave(nave);
-  const mo = mascaraDoQuadro(outro.scene, outro.texture.key, outro.frame.name, outro.blendMode === Phaser.BlendModes.ADD);
-  if (!mn || !mo) return !!co && corposSeTocam(cn, co);
   nave.getBounds(RA);
   outro.getBounds(RB);
   let x0 = Math.max(RA.left, RB.left);
   let x1 = Math.min(RA.right, RB.right);
   let y0 = Math.max(RA.top, RB.top);
   let y1 = Math.min(RA.bottom, RB.bottom);
+  // ⚠️ THE HOLED COPY WAITS FOR THE BOXES (28/11). Its mask is read FRESH (`mascaraDoQuadro`, a `getImageData` of the
+  // whole frame), and it was read before this test: every shot-damaged enemy or rock re-read its pixels EVERY FRAME,
+  // anywhere on screen — measured ~6 ms a frame with 22 damaged drones (`scripts/_enxame/_custo-enxame.mjs`, the CPU
+  // profile: `getImageData` 1236 of ~1300 ms). A holed copy is a canvas, always readable, so with the boxes apart the
+  // answer was already `false`: the same result, without the read. (The cached masks keep their order: cheap, and a
+  // null one still falls back to the bodies exactly as before.)
+  if ((x0 >= x1 || y0 >= y1) && outro.texture.key.startsWith(PREFIXO_FURO)) return false;
+  const mn = mascaraDaNave(nave);
+  const mo = mascaraDoQuadro(outro.scene, outro.texture.key, outro.frame.name, outro.blendMode === Phaser.BlendModes.ADD);
+  if (!mn || !mo) return !!co && corposSeTocam(cn, co);
   if (soNoCorpo && co) {
     x0 = Math.max(x0, co.left);
     x1 = Math.min(x1, co.right);

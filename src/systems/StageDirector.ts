@@ -5,6 +5,13 @@ import type { Track } from '../som/trilha';
 
 export type StageEvent =
   | { t: number; type: 'wave'; kind: EnemyKind; count: number; spacing: number; y: number }
+  /**
+   * THE DRONE CLOUD (28/11, rebalancing stage 3 — `src/systems/enxame.ts`): `count` drones scattered between heights
+   * `y0` and `y1` over `dur` seconds. His shape (the cloud), his rule for where it goes: *"em partes da fase que não
+   * fiquem sobrecarregados de outros inimigos"*. `y0`/`y1` default to the open sky (22–186); the F4 passes the band
+   * its corridor always keeps open.
+   */
+  | { t: number; type: 'enxame'; count: number; dur: number; y0?: number; y1?: number }
   /** Relevo ANCORADO no chão. Só faz sentido com gravidade (Fase 1). */
   // `'vago'`: a slot of the draw that plants NOTHING (bare hull). See the F3's Act 2.
   | { t: number; type: 'terrain'; rate: number; mix: (PropKind | 'vago')[] }
@@ -254,7 +261,8 @@ export const STAGE_1: StageEvent[] = [
 ];
 
 /**
- * FASE 2 — FROTA MORTA. Duração ~97s (era ~78s; a frente B, 05/10, somou os dois ELITES).
+ * FASE 2 — FROTA MORTA. Duração ~110s (era ~78s; a frente B, 05/10, somou os dois ELITES → 97; 28/11, +8 s da nuvem
+ * grande de drones, antes do pico, e mais +5 s quando ela virou uma SEQUÊNCIA de três nuvens).
  *
  * O vácuo. Sem chão, sem gravidade: a condução é LIVRE, e é a primeira vez que o jogador
  * voa em 8 direções. A Fase 1 acabou de tirar o flap dele — esta fase é onde ele respira.
@@ -276,7 +284,14 @@ export const STAGE_2: StageEvent[] = [
   // Só asteroides: no vácuo o obstáculo não é para desviar, é para ABATER. É a diferença
   // com a Fase 1 e o jogador precisa senti-la antes de qualquer inimigo aparecer.
   { t: 1, type: 'hazard', rate: 1.4, mix: ['asteroid'] },
-  { t: 5, type: 'wave', kind: 'drone', count: 4, spacing: 0.4, y: 80 },
+  // 28/11 — A MEDIUM DRONE CLOUD in place of the 4-drone wave (him: *"no intervalo dos 21s até os 76, existem gaps que
+  // suportam a nuvem média a grande tranquilo… se quiser, até antes dos 20s"*). It crosses and leaves by ~12 s, before
+  // the mining drone is presented ALONE (13).
+  // 28/11, later — EVERY CLOUD FULLER (him, after the GIF of two clouds in a row: *"popular mais essas nuvens, assim eles
+  // ficam mais juntos e o efeito melhora ainda mais"*): the medium 12 → 16 in 1.5 s, the big 22 → 30 in 2 s, the same
+  // 18 px minimum (= the old glued row, 0.25 s × 70). Measured (`scripts/_enxame/_gif-cadeia-nuvens.mjs`): always all
+  // born, the step of the frame unchanged (~2–3 ms).
+  { t: 5, type: 'enxame', count: 16, dur: 1.5 },
   // 20/11 — THE SONDA in place of the DART (spec 2026-11-20-bloco-f-sonda): his dark art, 3 per wave (the darts came
   // 4–6), the same close line.
   { t: 9, type: 'wave', kind: 'sonda', count: 3, spacing: 0.4, y: 130 },
@@ -293,7 +308,9 @@ export const STAGE_2: StageEvent[] = [
   // morto que não se abate, só se contorna. É o cemitério, e ele tem que pesar.
   { t: 19, type: 'banner', text: 'RESTOS DA 3ª FROTA' },
   { t: 20, type: 'hazard', rate: 1.2, mix: ['asteroid', 'asteroid', 'destroco'] },
-  { t: 21, type: 'wave', kind: 'drone', count: 5, spacing: 0.3, y: 60 },
+  // 28/11 — A MEDIUM DRONE CLOUD in place of the 5-drone wave (rebalancing stage 3, sheet `folhas/2026-11-28/enxame/`):
+  // measured, at most 2 enemies on screen from 11.5 to 22 s; only the fleet's wrecks (which cannot be shot) come in.
+  { t: 21, type: 'enxame', count: 16, dur: 1.5 },
   { t: 24, type: 'wave', kind: 'sonda', count: 3, spacing: 0.32, y: 110 },
 
   // ─── A MINA SENSORA ENTRA AQUI, E SOZINHA ───
@@ -310,12 +327,19 @@ export const STAGE_2: StageEvent[] = [
   // a fase deixa de ser "atire no que vem" e passa a exigir que o jogador LIMPE O CAMINHO À
   // FRENTE — que é exatamente o que faltava para ela pesar tanto quanto a Fase 1.
   { t: 36, type: 'hazard', rate: 1.15, mix: ['asteroid', 'sensor', 'mina', 'destroco'] },
-  { t: 37, type: 'wave', kind: 'drone', count: 6, spacing: 0.25, y: 120 },
+  // 28/11 — A MEDIUM DRONE CLOUD in place of the 6-drone wave (his gaps, above): the sensor is now CHARGED, and the
+  // cloud is the air pressure on top.
+  { t: 37, type: 'enxame', count: 16, dur: 1.5 },
 
   // KAMIKAZE: acelera na sua direção. O primeiro inimigo que te CAÇA — e a resposta certa
   // é atirar, não desviar. Entra sozinho, para ser lido.
   { t: 40, type: 'banner', text: 'CONTATO · INTERCEPTADORES' },
   { t: 41, type: 'wave', kind: 'kamikaze', count: 3, spacing: 0.8, y: 90 },
+  // 28/11 — A BIG DRONE CLOUD in the emptiest gap between 21 and 76 (measured 43–47: one kamikaze left), after the
+  // kamikaze was read alone (41) and before the next ones (46) and the charged mining drone (47) come into it.
+  // ⚠️ ONE cloud here, not a sequence: a sequence would push the lone sentinel (64) onto the middle card table, which
+  // opens at a fixed 70 (`CartasEmJogo.MESA_NO_TEMPO`).
+  { t: 44, type: 'enxame', count: 30, dur: 2 },
   { t: 45, type: 'hazard', rate: 1.2, mix: ['asteroid', 'destroco', 'sensor', 'mina'] },
   { t: 46, type: 'wave', kind: 'kamikaze', count: 3, spacing: 0.7, y: 60 },
   // O DRONE COBRADO (frente B): minerando no meio dos kamikazes — quem só desvia deixa ele acordar.
@@ -339,27 +363,41 @@ export const STAGE_2: StageEvent[] = [
   { t: 63.5, type: 'banner', text: 'SENTINELA ORBITAL' },
   { t: 64, type: 'wave', kind: 'sentinela', count: 1, spacing: 0, y: 108 },
 
+  // ─── 28/11: THE BIG DRONE CLOUD, IN A NEW 8 s STRETCH (rebalancing stage 3) ───
+  //
+  // His rule: the big swarm goes *"em partes da fase que não fiquem sobrecarregados de outros inimigos, mesmo que
+  // tenhamos que aumentar o tempo das fases"*. Measured (`scripts/_enxame/_ocupacao-fases.mjs`), the cleanest gap of the
+  // phase is right after the lone sentinel and the card table (70) — only the asteroids of t=63 drift. So 8 s are
+  // INSERTED here and everything below moved +8 (the peak 76 → 84, the Captain 97 → 105); the peak's 8-drone wave
+  // (82, now 90) left: the cloud is its trade.
+  // 28/11, later — A SEQUENCE OF THREE CLOUDS, 1.5 s apart (him, after the GIF: *"deixar esses enxames seguidos, como se
+  // fossem nuvens mesmo de drones"*): 30 each, 90 drones in 9 s; +5 s INSERTED, so the peak moved again (84 → 89, the
+  // Captain 105 → 110). Measured with the chain hand (fire): 67 of 90 shot down, none touched the ship.
+  { t: 76, type: 'enxame', count: 30, dur: 2 },
+  { t: 79.5, type: 'enxame', count: 30, dur: 2 },
+  { t: 83, type: 'enxame', count: 30, dur: 2 },
+
   // PICO DE PRESSÃO: o cinturão inteiro em cima do jogador. Sem chão para raspar e sem
   // rocha para se esconder — no vácuo a cobertura é o próprio destroço.
-  { t: 76, type: 'banner', text: 'ENXAME' },
-  { t: 76.5, type: 'hazard', rate: 0.85, mix: ['asteroid', 'destroco', 'sensor', 'mina'] },
-  { t: 77, type: 'wave', kind: 'canhoneira', count: 1, spacing: 0, y: 70 },
-  { t: 78, type: 'wave', kind: 'droneMineracao', count: 1, spacing: 0, y: 160 },
-  { t: 79, type: 'wave', kind: 'kamikaze', count: 5, spacing: 0.5, y: 100 },
-  { t: 82, type: 'wave', kind: 'drone', count: 8, spacing: 0.2, y: 60 },
-  { t: 84, type: 'wave', kind: 'sonda', count: 3, spacing: 0.25, y: 140 },
-  { t: 86, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.55, y: 80 },
+  { t: 89, type: 'banner', text: 'ENXAME' },
+  { t: 89.5, type: 'hazard', rate: 0.85, mix: ['asteroid', 'destroco', 'sensor', 'mina'] },
+  { t: 90, type: 'wave', kind: 'canhoneira', count: 1, spacing: 0, y: 70 },
+  { t: 91, type: 'wave', kind: 'droneMineracao', count: 1, spacing: 0, y: 160 },
+  { t: 92, type: 'wave', kind: 'kamikaze', count: 5, spacing: 0.5, y: 100 },
+  { t: 97, type: 'wave', kind: 'sonda', count: 3, spacing: 0.25, y: 140 },
+  { t: 99, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.55, y: 80 },
   // A SENTINELA COBRADA no lugar da 2ª canhoneira (frente B §3.4).
-  { t: 87, type: 'wave', kind: 'sentinela', count: 1, spacing: 0, y: 120 },
+  { t: 100, type: 'wave', kind: 'sentinela', count: 1, spacing: 0, y: 120 },
 
   // Silêncio — o mesmo telégrafo da Fase 1. Funciona; não se conserta o que não quebrou.
-  { t: 92, type: 'hazard', rate: 0, mix: [] },
-  { t: 94, type: 'banner', text: 'ALERTA · CANHONEIRA-CAPITÂNIA' },
-  { t: 97, type: 'boss' },
+  { t: 105, type: 'hazard', rate: 0, mix: [] },
+  { t: 107, type: 'banner', text: 'ALERTA · CANHONEIRA-CAPITÂNIA' },
+  { t: 110, type: 'boss' },
 ];
 
 /**
- * FASE 3 — O CASCO. Duração ~95s (era ~88 até 17/10: o rabo andou de 38 para 45, ver o fim do ato 1). DOIS ATOS
+ * FASE 3 — O CASCO. Duração ~110s (era ~88 até 17/10: o rabo andou de 38 para 45, ver o fim do ato 1; 09/11 +2 s da
+ * virada; 28/11 +8 s da nuvem grande de drones, antes do pico, e mais +5 s quando ela virou uma SEQUÊNCIA de três). DOIS ATOS
  * (design fechado com o Henrique). Os tempos abaixo já são os novos.
  *
  * ATO 1 (0–49s): DENTRO da nebulosa. O impacto visual que tira o jogo do tom monótono — e a
@@ -382,7 +420,9 @@ export const STAGE_3: StageEvent[] = [
 
   // Dentro da nuvem: asteroides e drones — o básico da F2, mas com véus na frente.
   { t: 2, type: 'hazard', rate: 1.3, mix: ['asteroid'] },
-  { t: 5, type: 'wave', kind: 'drone', count: 5, spacing: 0.35, y: 80 },
+  // 28/11 — A MEDIUM DRONE CLOUD in place of the 5-drone wave (rebalancing stage 3): measured, empty until 9.5 s; the
+  // short sight of the fog makes the swarm come up all at once. 28/11, later: fuller, 16 (see the F2's t=5).
+  { t: 5, type: 'enxame', count: 16, dur: 1.5 },
   // ─── A ÁGUA-VIVA: a vida da nebulosa, e o único ritmo lento do Ato 1 ───
   //
   // ⚠️ ELAS CAEM EM CIMA DAS ONDAS RÁPIDAS DE PROPÓSITO. Lento e rápido no mesmo quadro é o
@@ -440,7 +480,10 @@ export const STAGE_3: StageEvent[] = [
   { t: 28, type: 'banner', text: 'CARGUEIRO NA NEBULOSA' },
   { t: 29, type: 'wave', kind: 'cargueiro', count: 1, spacing: 0, y: 90 },
   { t: 32, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.55, y: 70 },
-  { t: 35, type: 'wave', kind: 'drone', count: 7, spacing: 0.22, y: 120 },
+  // 28/11, later — A MEDIUM CLOUD in place of the 7-drone row (him: *"faça isso na F3 também, aumente os momentos de
+  // enxames"*): measured, 1–2 enemies on screen from 27 to 38 s (the freighter's peak thins out fast). Born by 36.5,
+  // near the row's last drone (36.3): the empty frame before the tail (45) keeps its margin.
+  { t: 35, type: 'enxame', count: 16, dur: 1.5 },
   // ─── O FIM DO ATO 1, ESTICADO (17/10) ───
   //
   // ⚠️ O RABO ANDOU DE 38 PARA 45, E O ATO 2 INTEIRO ANDOU OS MESMOS 7s. Ele jogou e anotou que o rabo *"chegou rápido
@@ -525,27 +568,39 @@ export const STAGE_3: StageEvent[] = [
   // contraste que faz o pico final pesar.
   { t: 63, type: 'terrain', rate: 0, mix: [] },
 
-  { t: 72, type: 'terrain', rate: 3.0, mix: ['vago', 'lancaMisseis'] },
+  // ─── 28/11: THE BIG DRONE CLOUD, IN A NEW 8 s STRETCH (rebalancing stage 3) ───
+  //
+  // Between the post-spider breather (63–72, kept whole) and the peak, which was already the fullest stretch of the
+  // phase (9 on screen, measured): 8 s INSERTED here, the missile launchers still off, and everything below moved +8
+  // (the launchers 72 → 80, the peak, the arena sky 91 → 99, the Serpent 97 → 105). The peak's 8-drone wave (82, now
+  // 90) left: the cloud is its trade. `y1` 168: the hull's top is at ~190, and a drone there would sink into it.
+  // 28/11, later — A SEQUENCE OF THREE (as the F2's t=76): 27 each (the band is 146 px, not 164: the F2's density),
+  // 1.5 s apart; +5 s INSERTED, everything below moved again (the launchers 80 → 85, the arena sky 99 → 104, the
+  // Serpent 105 → 110).
+  { t: 72, type: 'enxame', count: 27, dur: 2, y1: 168 },
+  { t: 75.5, type: 'enxame', count: 27, dur: 2, y1: 168 },
+  { t: 79, type: 'enxame', count: 27, dur: 2, y1: 168 },
+
+  { t: 85, type: 'terrain', rate: 3.0, mix: ['vago', 'lancaMisseis'] },
   // (12/10: o elite do casco saiu do jogo — a F3 fica só com a lula. Os batedores de t=64 e os kamikazes de t=67, que
   // tinham cedido o lugar a ele em 07/10, voltaram.)
-  { t: 73, type: 'wave', kind: 'batedor', count: 5, spacing: 0.28, y: 110 },
-  { t: 76, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.55, y: 80 },
+  { t: 86, type: 'wave', kind: 'batedor', count: 5, spacing: 0.28, y: 110 },
+  { t: 89, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.55, y: 80 },
   // 20/11 — THE RUST SONDA (spec 2026-11-20-bloco-f-sonda): its own waves, beside the purple batedores
-  { t: 78, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 140 },
-  { t: 79, type: 'banner', text: 'DEFESAS DO CASCO' },
-  { t: 80, type: 'wave', kind: 'canhoneira', count: 1, spacing: 0, y: 70 },
-  { t: 82, type: 'wave', kind: 'drone', count: 8, spacing: 0.2, y: 120 },
-  { t: 85, type: 'wave', kind: 'kamikaze', count: 5, spacing: 0.5, y: 100 },
-  { t: 87, type: 'wave', kind: 'batedor', count: 6, spacing: 0.25, y: 60 },
+  { t: 91, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 140 },
+  { t: 92, type: 'banner', text: 'DEFESAS DO CASCO' },
+  { t: 93, type: 'wave', kind: 'canhoneira', count: 1, spacing: 0, y: 70 },
+  { t: 98, type: 'wave', kind: 'kamikaze', count: 5, spacing: 0.5, y: 100 },
+  { t: 100, type: 'wave', kind: 'batedor', count: 6, spacing: 0.25, y: 60 },
   // 20/11 — THE RUST SONDA (spec 2026-11-20-bloco-f-sonda): its own waves, beside the purple batedores
-  { t: 89, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 100 },
+  { t: 102, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 100 },
 
   // Silêncio → serpente. O mesmo telégrafo das duas fases.
-  { t: 91, type: 'terrain', rate: 0, mix: [] },
+  { t: 104, type: 'terrain', rate: 0, mix: [] },
   // (08/11) O céu do casco limpa para a luta final no mesmo silêncio — só visual.
-  { t: 91, type: 'ceu', regime: 'arena' },
-  { t: 93, type: 'banner', text: 'ALERTA · SERPENTE DO CASCO' },
-  { t: 97, type: 'boss' },
+  { t: 104, type: 'ceu', regime: 'arena' },
+  { t: 106, type: 'banner', text: 'ALERTA · SERPENTE DO CASCO' },
+  { t: 110, type: 'boss' },
 ];
 
 /**
@@ -593,7 +648,11 @@ export const STAGE_4: StageEvent[] = [
   // margeia a fase, não uma parede que cresce a fase inteira: o aperto do miolo vem do VÃO (76px
   // em t=43), e é o duto — e só ele — que fecha de verdade. Ver a spec de 10/09.
   { t: 1, type: 'moldura', espessura: 16 },
-  { t: 5, type: 'wave', kind: 'drone', count: 4, spacing: 0.4, y: 90 },
+  // 28/11 — A MEDIUM DRONE CLOUD in place of the 4-drone wave (rebalancing stage 3; him: *"a F4 pode ter menos um
+  // pouco"* — so no big one here). The widest corridor of the phase and empty until the tube (9). ⚠️ The band is the
+  // one a 126 px corridor ALWAYS keeps open: its centre runs in [TETO_Y + MARGEM + 63, GROUND_Y − MARGEM − 63], so
+  // every gap covers y 56–160; 64–152 keeps half a drone off the walls.
+  { t: 5, type: 'enxame', count: 12, dur: 1.5, y0: 64, y1: 152 },
   // O TUBO PULSANTE, cedo e SOZINHO (frente B, fatia F4 §4): a 1ª vez com o vão de 126, para o meio-anel ser lido com
   // espaço. No lugar dos batedores de t=9. ⚠️ O `y` dele só escolhe a parede: metade de baixo = CHÃO, de cima = TETO.
   { t: 9, type: 'banner', text: 'TUBO PULSANTE' },

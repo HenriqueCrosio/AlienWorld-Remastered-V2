@@ -26,6 +26,7 @@ import { DerivaF4 } from '../systems/DerivaF4';
 import { RaizesPorta } from '../systems/RaizesPorta';
 import { WeaponSystem, type OrigemProjetil } from '../systems/WeaponSystem';
 import { EnemySystem, type EnemyKind } from '../systems/EnemySystem';
+import { nuvemDeDrones } from '../systems/enxame';
 import { PickupSystem } from '../systems/PickupSystem';
 import { TerrainSystem, GROUND_Y, type PropKind } from '../systems/TerrainSystem';
 import { Bombas } from '../systems/Bombas';
@@ -213,6 +214,8 @@ export class GameScene extends Phaser.Scene {
   private spoolBar!: Phaser.GameObjects.Rectangle;
 
   private waves: PendingWave[] = [];
+  /** The drone clouds' births still to come (`enxame` events, `systems/enxame.ts`): seconds left, height. */
+  private enxame: { timer: number; y: number }[] = [];
   private propRate = 0;
   private propMix: (PropKind | 'vago')[] = [];
   private propTimer = 0;
@@ -398,6 +401,7 @@ export class GameScene extends Phaser.Scene {
     this.golfinhoSeguraEm = Infinity;
     this.golfinhoColliders = [];
     this.waves = [];
+    this.enxame = [];
     this.propRate = 0;
     this.propMix = [];
     this.propTimer = 0;
@@ -1512,6 +1516,9 @@ export class GameScene extends Phaser.Scene {
       case 'wave':
         this.waves.push({ kind: e.kind, left: e.count, spacing: e.spacing, timer: 0, y: e.y });
         break;
+      case 'enxame':
+        for (const n of nuvemDeDrones(e.count, e.dur, e.y0 ?? 22, e.y1 ?? 186)) this.enxame.push({ timer: n.dt, y: n.y });
+        break;
       case 'terrain':
         this.propRate = e.rate;
         this.propMix = e.mix;
@@ -1862,6 +1869,13 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.waves = this.waves.filter((w) => w.left > 0);
+
+    // the drone clouds: each birth at its own height, exactly (the cloud's spacing is the shape — no wave jitter)
+    for (const n of this.enxame) {
+      n.timer -= dt;
+      if (n.timer <= 0) this.enemies.spawn('drone', n.y);
+    }
+    this.enxame = this.enxame.filter((n) => n.timer > 0);
   }
 
   private spawnProps(dt: number): void {

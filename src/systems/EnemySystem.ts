@@ -5,6 +5,7 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { pickVariant } from '../art';
 import { PadroesDeTiro } from './PadroesDeTiro';
 import { ELITES } from '../data/numerosElites';
+import { vidaNaFase } from '../data/vidaInimigos';
 import type { ComportamentoElite, CtxElite, GanchosElite } from '../entities/elites/tipos';
 import { criarTexturasElites } from '../entities/elites/texturasProvisorias';
 import { DRONE_MINERACAO } from '../entities/elites/DroneMineracao';
@@ -458,9 +459,12 @@ export class EnemySystem {
     e.body!.setSize(e.width * 0.6, e.height * 0.55);
 
     e.setData('kind', kind);
-    e.setData('hp', def.hp);
+    // 28/11 — THE LIFE LADDER (`data/vidaInimigos.ts`): the batedor and the sonda climb phase by phase; the rest keep
+    // `def.hp`.
+    const hp = vidaNaFase(kind, this.stageId, def.hp);
+    e.setData('hp', hp);
     // A vida cheia: os DESTROÇOS (26/10) medem os limiares das lascas por ela.
-    e.setData('hpMax', def.hp);
+    e.setData('hpMax', hp);
     e.setData('score', def.score);
     // Guardado para restaurar depois do flash branco de dano.
     // O tint DA PELE, não o do DEFS: é este valor que o flash branco de dano restaura ao
