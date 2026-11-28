@@ -31,10 +31,16 @@
    contra o desenho de inimigos, tiros, destroços e terreno; a borda da F4 e a caverna mordem o casco. **As lutas de chefão
    ficam como estavam** (`GameScene.emLuta`), **menos a Torre**, que ele pediu com os 2 px (o círculo do cometa foi para
    cima da bola).
-3. ⏭️ **Popular as fases:** mais inimigos (enxames de batedores da F2 em diante, ocupando a altura da tela) e mais vida
-   para os inimigos comuns. Em aberto: o que o chefão solta sobe de vida junto?
-4. **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone (a cadência), o
-   1,2 s do Elétrico, o peso das cadeias — medidos no sandbox (`?sandbox`, painel M).
+3. ✅ **Popular as fases** (28/11, aprovado jogando): o ENXAME de drones em NUVEM na F2/F3/F4, cheio e em sequências de
+   três; a escada de vida (batedor e sonda 2·3·4·5, drone e kamikaze 2 sempre, pesados e elites iguais; o que o chefão
+   solta fica como está).
+4. 🔶 **O draft e os números das cartas:** ✅ o CATÁLOGO ENXUTO (28/11, 24 → 20: sem Míssil, Flare e Propulsores; o Em
+   Cadeia dentro da Combustão; os níveis II; árvores de 2 andares; a Cadência +30% máx. 2). ⏭️ **Primeiro ELE JOGA**;
+   depois as mesas por fase e a rerrolagem (o gargalo das cartas de topo, `sim-draft.mts`), o número do Drone, o 1,2 s
+   do Elétrico, o fogo (mais fraco que o elétrico na nuvem) — medidos no sandbox (`?sandbox`, painel M).
+4b. **O rumo do chefão** (decisão dele, 28/11): o TETO DE DANO POR SEGUNDO em cada chefão (o de Enter the Gungeon), cada
+   ato acontece (a Torre e a Capitânia travam no limiar), a vida com a mão REAL de cada chefão (1·3·5·7 cartas) pelos
+   robôs. Os fatos: só a arma chega ao chefão (`montarArma`); o teto de cartas é 7 (humana) / 8 (alien).
 5. **A passada geral dele pelas fases** (a vida dos chefões só se precisar: a enguia dura ~33 s, o alvo da spec era 60–80).
 
 ## 3. Onde está cada coisa
@@ -48,6 +54,7 @@
 | A medição das lutas (o "antes" dos chefões, 108 lutas) | `superpowers/folhas/2026-11-26/medicao/` · spec `specs/2026-11-26-medicao-das-lutas-design.md` |
 | O código da colisão | `src/systems/colisao/` · `GameScene.colisoesPeloDesenho` / `emLuta` / `naveMorde` |
 | Os números das cartas | `src/data/numerosCartas.ts` · o catálogo `src/data/catalogoCartas.ts` |
+| O catálogo enxuto, o rumo do chefão (28/11) | o START §4, "O RUMO DO CHEFÃO", "O CATÁLOGO ENXUTO" · as fotos `scripts/_cartas/_probe-telas.mjs` · a simulação `scripts/_rebalance/sim-draft.mts` (`CATALOGO=`, `CADENCIA=`) |
 | O enxame (a nuvem de drones) e a escada de vida (28/11) | `src/systems/enxame.ts` · o evento `enxame` do `StageDirector` · `src/data/vidaInimigos.ts` · as medidas em `scripts/_enxame/` |
 | As leis dos inimigos | memórias `elites-pressionam-sem-punir`, `inimigos-unidos-de-proposito`, `ataque-bullet-hell-geometrico`, `nada-atras-da-nave` |
 
@@ -58,4 +65,7 @@ Puros: `test-catalogo-cartas`, `test-numeros-cartas`, `test-sandbox-arvore`, `te
 `test-enxame`, `test-sonda-ondas`, `test-vida-inimigos` (28/11; os três com `--experimental-transform-types`).
 Em jogo (um navegador por vez): `test-casco-teto-jogo`, `test-cartas-saidas-jogo`, `test-colisao-desenho-jogo`,
 `test-colisao-cenario-jogo`, `test-casco-morde-jogo`, `test-torre-cometa-jogo`, `test-colisao-furo-jogo` (28/11).
+Dos controles (28/11, sem o flare e o míssil): `test-controles`, `test-mapas`, `test-preferencias`, `test-pausa`; em jogo
+`probe-arquivo`, `probe-sandbox`, `probe-teclas`, `probe-cartas-novas`.
 ⚠️ `test-guardiao-lava-jogo` falha em (60, 60) **desde antes** (conferido no commit `b16b2d34`): não é regressão.
+⚠️ `test-pausa-jogo` falha em "the menu has its keyboard back" **desde antes** do catálogo enxuto (conferido em 28/11).

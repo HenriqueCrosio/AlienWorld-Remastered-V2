@@ -8,7 +8,7 @@ sprite que se desfaz nos próprios pixels).
 
 ---
 
-## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-11-27) — O ESTADO VIVO
+## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-11-28) — O ESTADO VIVO
 
 > ⚠️ **ESTA SEÇÃO JUNTOU TRÊS ROADMAPS QUE VIVIAM SEPARADOS** (23/09): a tabela de conteúdo de
 > julho, a ordem fechada de 24/08 e as dívidas que cada fatia empurrou para depois. Se outra parte
@@ -17,8 +17,27 @@ sprite que se desfaz nos próprios pixels).
 ### A frase de arranque da próxima sessão
 
 > **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e o START
-> `plans/2026-11-27-rebalanceamento-etapas-START.md`. As etapas 1 (as cartas) e 2 (as hitboxes) estão feitas, aprovadas e
-> commitadas (27/11). A próxima é a 3: popular as fases e mais vida para os inimigos comuns."**
+> `plans/2026-11-27-rebalanceamento-etapas-START.md`. Em 28/11 entraram a etapa 3 (o enxame de drones em nuvem e a
+> escada de vida), o RUMO DO CHEFÃO e o CATÁLOGO ENXUTO (24 → 20 cartas). PRIMEIRO EU JOGO: me prepare a passada
+> (as teclas, as mãos, o que olhar) e espere o meu retorno. Depois seguimos: as mesas e a rerrolagem, e o teto de
+> dano por segundo nos chefões."**
+>
+> 📍 **28/11 — A ETAPA 3 FEITA (o enxame aprovado jogando), O RUMO DO CHEFÃO DECIDIDO, O CATÁLOGO ENXUTO FEITO; TUDO
+> COMMITADO E EMPURRADO. A PRÓXIMA SESSÃO COMEÇA COM ELE JOGANDO.** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`
+> §3, §4, "O RUMO DO CHEFÃO", "O CATÁLOGO ENXUTO")
+> - **O enxame:** nuvens de drones na F2/F3/F4, cheias (16/30) e em SEQUÊNCIAS de três; chefões da F2/F3 em 110 s. Ele:
+>   *"foi um verdadeiro hack'n slash saudável"*; os drones podem ser ainda mais numerosos (*"o jogador sinta o poder de
+>   hack'n slash na pele"*).
+> - **A escada de vida:** batedor e sonda 2·3·4·5 (F1→F4); drone e kamikaze 2 sempre (*"eles são apelões"*).
+> - **O rumo do chefão (*"concordo com o rumo"*):** o draft → um TETO DE DANO POR SEGUNDO em cada chefão → cada ato do
+>   chefão acontece (a Torre e a Capitânia travam no limiar) → a vida com a mão real (1·3·5·7 cartas) → ele joga.
+>   O teto de cartas: 7 na humana, 8 na alien.
+> - **O catálogo enxuto (*"aproximar a alguma mecanica que já deu certo"*):** saíram o Míssil, o Flare e os Propulsores
+>   (com as teclas F/Q/V; o menu de controles = TIRO · BOMBA · DASH); o Em Cadeia entrou na Combustão; o Triplo, a
+>   Explosão Maior e a Recarga viraram NÍVEL II (Tiro Duplo II, Explosivo II, Casco II); a Sobrecarga exige só o
+>   Elétrico; a Cadência +30%, máx. 2.
+> - **Anotado da passada dele:** a placa do casco à frente do rombo, na luta da Serpente, está numa camada À FRENTE da
+>   nave (ajustar).
 >
 > 📍 **27/11 — O REBALANCEAMENTO SIMPLIFICADO; AS ETAPAS 1 (AS CARTAS) E 2 (AS HITBOXES) FEITAS, APROVADAS, COMMITADAS E EMPURRADAS.** O mapa: `docs/CONTEXTO-REBALANCEAMENTO.md`. (START
 > `plans/2026-11-27-rebalanceamento-etapas-START.md`; o START da frente 1 ficou como registro)

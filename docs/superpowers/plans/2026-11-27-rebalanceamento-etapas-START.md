@@ -1,8 +1,12 @@
 # START — O REBALANCEAMENTO, A ORDEM NOVA (27/11)
 
-> A frase de arranque: **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. As etapas
-> 1 (as cartas) e 2 (as hitboxes) do rebalanceamento estão FEITAS, aprovadas e commitadas (27/11). A próxima é a 3:
-> popular as fases (enxames de batedores da F2 em diante) e mais vida para os inimigos comuns."**
+> A frase de arranque: **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 28/11 entraram a etapa 3 (o enxame de drones em nuvem e a
+> escada de vida), o RUMO DO CHEFÃO e o CATÁLOGO ENXUTO (24 → 20 cartas). PRIMEIRO EU JOGO: me prepare a passada
+> (as teclas, as mãos, o que olhar) e espere o meu retorno. Depois seguimos: as mesas e a rerrolagem, e o teto de
+> dano por segundo nos chefões."**
+>
+> **A PRÓXIMA SESSÃO (28/11, pedido dele): ele joga PRIMEIRO.** Preparar a passada (§ "A passada dele" no fim deste
+> arquivo), esperar o retorno, e só então seguir: as mesas e a rerrolagem (o draft), o teto de dano por segundo.
 > Substitui o `plans/2026-11-27-rebalanceamento-frente1-START.md` (as frentes 1–5 de 21/11 e os "alvos"), que fica como
 > registro. A análise das cartas de 21/11 e as decisões dele daquele dia continuam em
 > `plans/2026-11-21-rebalanceamento-START.md` (§1, §2). A folha-base de 26/11 (`folhas/2026-11-26/medicao/`) é a medida
@@ -23,8 +27,9 @@ raiz; o jogo: `docs/GDD.md`), as specs, os STARTs, as memórias, e o código de 
 | 0 | Registrar a ordem (este START, o 🧭) | ✅ 27/11 |
 | 1 | **As cartas:** a raridade, mudar ou tirar | ✅ 27/11, testado e commitado (§1) |
 | 2 | **As hitboxes:** a da NAVE primeiro (*"às vezes relam e não tomam dano, ou não relam e tomam dano"*), depois inimigos, destroços, peças das fases | ✅ 27/11, **aprovado jogando** (*"Ficou bom assim"*) e commitado — a colisão pelo DESENHO fora das lutas, 2 px de perdão; os chefões como estão, menos a Torre (plano `plans/2026-11-27-hitbox-pelo-desenho.md`) |
-| 3 | **Popular as fases:** mais inimigos (os enxames de batedores da F2 em diante) e mais vida para os inimigos comuns | ⏭️ **a próxima** (§3) — começar lendo o histórico dos enxames (21/11) e as leis dos inimigos |
-| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | ⬜ (§4) |
+| 3 | **Popular as fases:** mais inimigos e mais vida para os inimigos comuns | ✅ 28/11 — o ENXAME de drones em nuvem, aprovado jogando; a escada de vida; commitado e empurrado (§3) |
+| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | 🔶 28/11 o CATÁLOGO ENXUTO feito (24 → 20); falta **ele jogar**, depois as mesas e a rerrolagem, os números (§4) |
+| 4b | **O rumo do chefão** (decisão dele, 28/11): o teto de dano por segundo, cada ato acontece, a vida com a mão real | ⬜ depois do draft (§ "O RUMO DO CHEFÃO") |
 | 5 | **A passada geral dele pelas fases** (a vida dos chefões só se precisar) | ⬜ |
 
 Depois: o commit do rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy.
@@ -228,6 +233,66 @@ para os enxames, elites e inimigos, sem que os chefões *"que deram tanto trabal
 
 O princípio: os EFEITOS são o poder contra a multidão (o hack'n slash das fases); a ARMA é o que chega ao chefão, e o
 teto a segura. A decisão de 21/11 (os efeitos contam contra o chefão, reduzidos) entra sem medo, sob o teto.
+
+## O CATÁLOGO ENXUTO — feito em 28/11 (etapa 4, 1ª parte; sem commit)
+
+**A pergunta dele:** *"de forma critica, quais cartas são fora do padrao da industria e poderiam ser substituidas"*. A
+crítica (minha, 28/11): 24 cartas para 7 escolhas, várias de "+X%" que não se sentem, e árvores de 3 andares que não
+fecham. **A decisão dele:** *"Perfeito, pode fazer direto. Isso é exatamente o rebalanceamento que o jogo precisava,
+sair do meio do caminho e aproximar a alguma mecanica que já deu certo"*; e o míssil também: *"Até o missel eu acho um
+pouco fora de contexto… já temos a bomba desde o começo, o missel é algo que soma pouco"*.
+
+**O que entrou (24 → 20 cartas, 3·9·5·3):**
+
+| | O quê |
+|---|---|
+| Saíram | o MÍSSIL (WPN_009), o FLARE (EFF_010), os PROPULSORES (MOV_001) — com o código (`Lancadores.ts` apagado, o jato azul), as ações `flare`/`missil` dos controles (F, Q/V, os botões; o menu de config mostra TIRO · BOMBA · DASH; um mapa salvo antigo continua valendo) e a HUD |
+| Entrou em outra | o EM CADEIA (EFF_007) dentro da COMBUSTÃO: a explosão do queimado incendeia quem pega (`ExplosaoDoJogador`); a do Explosivo não incendeia mais |
+| Nível II | TIRO DUPLO II (era o Triplo), EXPLOSIVO II (a Explosão Maior), CASCO II (a Recarga) — o campo `nivel` no catálogo, o nome com "II"; os ids e os ícones são os mesmos |
+| Árvores de 2 andares | a SOBRECARGA exige só o Elétrico (o Arco OU a Sobrecarga em cima); nenhuma carta passa de 2 andares (o teste confere) |
+| Número | a CADÊNCIA +30%, no máx. 2 (era +15%, máx. 3) |
+| Dev | a mão mediana troca os Propulsores pelo Explosivo; a forte fica com Cadência ×2 (11 cartas) |
+
+**As medidas:**
+- A simulação do draft (`sim-draft.mts`, agora com `CATALOGO=`/`CADENCIA=` para comparar), ao acaso: chega ao topo de
+  uma árvore em 45% das campanhas (era 33%); a Sobrecarga 6,9% (era 1,1%), a Combustão 8,7% (era 6,9%), o Arco 14%
+  (era 12%). ⚠️ As cartas de topo ainda são raras: o gargalo agora é o DRAFT (7 mesas de 3, a épica com peso 4) — as
+  mais mesas e a rerrolagem de 21/11 são a próxima parte.
+- ⚠️ O dano no chefão SUBIU com a Cadência nova: o "escolhe a mais forte" chega ao Núcleo com ×5,1 na mediana (era
+  ×3,5), o máximo ×10,1 (era ×9,1). Esperado: quem segura é o TETO DE DANO POR SEGUNDO do rumo do chefão.
+- A Combustão na nuvem (`_gif-cadeia-nuvens.mjs`, a sequência de 3×30, 14 s): com a árvore de fogo, 54–58 abatidos;
+  sem a Combustão, 46; o elétrico (Elétrico, Arco, Sobrecarga), 68. Com o Em Cadeia de antes eram 67 (a Cadência
+  velha) — o fogo ficou mais fraco que o elétrico; o número (a chance do Incendiário, o raio) se mede no sandbox.
+
+**Os testes:** `test-catalogo-cartas`, `test-numeros-cartas`, `test-sandbox-arvore`, `test-controles`, `test-mapas`,
+`test-preferencias`, `test-dev-atalhos`, `test-pausa`, o typecheck; em jogo `test-cartas-saidas-jogo`,
+`test-casco-teto-jogo`, `probe-arquivo`, `probe-sandbox`, `probe-teclas`, `probe-cartas-novas` — passando em 28/11.
+⚠️ `test-pausa-jogo` falha em "the menu has its keyboard back" — falhava igual ANTES da mudança (conferido com as
+edições guardadas), não é dela. As fotos: `scripts/_cartas/_probe-telas.mjs` (o menu de controles, o Arquivo, a mesa
+com os níveis II).
+
+## A passada dele (o começo da próxima sessão, pedido dele em 28/11)
+
+Ele joga ANTES de qualquer mudança. Não editar `src` nem `.html` enquanto ele joga (o Vite recarrega). Subir o
+`npm run dev` e entregar a lista abaixo; depois, ouvir e registrar o que ele disser aqui.
+
+**Como chegar:** no menu de dev, `V` a F2, `M` a F3, `L` a F4; `B` a Torre, `C` a Capitânia, `N` a Serpente, `K` o
+Núcleo; `8` escolhe a mão (nenhuma · mediana · forte · sandbox); `?sandbox` monta a árvore à mão (painel M).
+
+**O que olhar:**
+1. **A campanha de verdade** (do menu, sem atalho): as mesas oferecem as cartas novas? Os NÍVEIS II (Tiro Duplo II,
+   Explosivo II, Casco II) se leem como evolução?
+2. **O fogo no enxame** (sandbox: Incendiário + Combustão + Explosivo): o fogo corre pela nuvem? Na medida ele ficou
+   mais fraco que o elétrico (54–58 contra 68 abatidos na sequência) — se parecer fraco, a chance do Incendiário ou o
+   raio da Combustão.
+3. **A árvore elétrica** (Elétrico → Arco OU Sobrecarga): a Sobrecarga sem o Arco vale a escolha?
+4. **A Cadência +30%** se sente ao pegar?
+5. **O menu de controles** (CONFIGURAÇÕES → CONTROLES): só TIRO · BOMBA · DASH; o F e o Q não fazem mais nada.
+6. **Os chefões com a mão mediana**: ficaram mais fáceis com a Cadência nova (o esperado — o teto de dano vem depois)?
+7. **A população de drones**: onde ainda pode ser mais cheia (*"poderiam ser mais populosos em algumas partes ainda"*).
+
+**Depois da passada:** as mesas e a rerrolagem (o draft), os números (Drone, Elétrico, fogo), o teto de dano por segundo
+e os atos dos chefões, a vida com a mão real; a placa do casco na luta da Serpente.
 
 ## As leis de sempre
 
