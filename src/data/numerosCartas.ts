@@ -45,6 +45,11 @@ export const NUMEROS = {
    */
   casco: { recargaS: [8, 5.5], porFase: 3 },
   dash: { distancia: 40, intocavelMs: 200, esperaMs: 8000 },
+  /**
+   * O DRAFT (29/11, spec `2026-11-29-draft-mesas-rerrolagem` §4.1): a carta que continua uma árvore (com `requer`, e o
+   * jogador tem o pé) pesa ×`continuacao` no sorteio — "a mesa que lê a mão".
+   */
+  draft: { continuacao: 3 },
 };
 
 /** 0,4 / 8 / 5,5 — vírgula decimal, sem zero à toa. */

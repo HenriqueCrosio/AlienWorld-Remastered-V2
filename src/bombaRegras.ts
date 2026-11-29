@@ -6,14 +6,8 @@
  * sentido que for jogada"*). Quem decide é a ZONA, não a condução: no LEGACY a F2 é vácuo.
  */
 export type ZonaBomba = 'atmosfera' | 'vacuo';
-export type ModoBomba = 'queda' | 'panico';
 
 export const BOMBA = {
-  /**
-   * 'panico' DEVOLVE A BOMBA ANTIGA (limpa os tiros, fere todo mundo, 1s invulnerável) — guardada a pedido dele, 03/10:
-   * *"guarde o que temos... se ficar ruim a nova mecânica, voltamos à antiga"*. Com as cartas, ela limpava onda fácil.
-   */
-  modo: 'queda' as ModoBomba,
   raio: 36,
   dano: 12,
   /** A mesma do flap (`FlapController.GRAVITY`): a bomba cai no mesmo mundo que a nave. */
@@ -33,7 +27,21 @@ export const BOMBA = {
   /** No vácuo ela sai RODANDO (graus/s) — *"fica um visual melhor"* (03/10). Na atmosfera o nariz segue a queda. */
   giro: 540,
   pavioMs: 1500,
+  /**
+   * A ESPOLETA DE PROXIMIDADE (29/11, spec `2026-11-29-teto-de-dano-e-bomba-design.md` §3 — ele: *"muitas vezes ela
+   * passa os inimigos e explode fora da tela"*): ela explode quando um alvo chega a esta distância (px), medida até a
+   * BORDA do corpo, como a explosão mede. Era o CENTRO dela dentro do corpo (folga 3×2), e o desenho tem 18×7: passava
+   * por cima de um drone sem detonar. Bem dentro do `raio` (36): quem a dispara leva o dano inteiro.
+   */
+  proximidade: 12,
 };
+
+/** A distância de um ponto até a BORDA de um retângulo (0 = dentro) — a conta da espoleta e a do raio da explosão. */
+export function distanciaAoCorpo(x: number, y: number, c: { left: number; right: number; top: number; bottom: number }): number {
+  const dx = Math.max(c.left - x, 0, x - c.right);
+  const dy = Math.max(c.top - y, 0, y - c.bottom);
+  return Math.hypot(dx, dy);
+}
 
 export interface EstadoBomba {
   x: number;

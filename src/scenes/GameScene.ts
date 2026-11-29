@@ -30,7 +30,7 @@ import { nuvemDeDrones } from '../systems/enxame';
 import { PickupSystem } from '../systems/PickupSystem';
 import { TerrainSystem, GROUND_Y, type PropKind } from '../systems/TerrainSystem';
 import { Bombas } from '../systems/Bombas';
-import { BOMBA, type ModoBomba } from '../bombaRegras';
+import { JanelaDeDano, tetoPorSegundo } from '../tetoDeDano';
 import { DebrisSystem, MINE_BLAST_RADIUS, type HazardKind } from '../systems/DebrisSystem';
 import {
   StageDirector,
@@ -53,6 +53,7 @@ import { Esfincter } from '../entities/esfincter';
 import { SHIPS, DEFAULT_SHIP, naveEscolhida, visualDaNave } from '../ships';
 import { CartasEmJogo } from '../systems/CartasEmJogo';
 import { entrarNaFase } from '../cartas';
+import { definirEstoque } from '../estoqueEstrelas';
 import type { ConfigSandbox } from '../sandbox/config.ts';
 import type { DevSerpente } from '../entities/serpente/atalho';
 import { SandboxArena } from '../systems/SandboxArena';
@@ -173,8 +174,11 @@ export class GameScene extends Phaser.Scene {
   /** PROTÓTIPO DAS CARTAS (feat/cartas-preview): as mesas e os efeitos em jogo. */
   private cartas!: CartasEmJogo;
   private bombas!: Bombas;
-  /** A bomba da partida: a de queda, ou a de pânico guardada (`BOMBA.modo`; a sonda troca aqui). */
-  private bombaModo: ModoBomba = BOMBA.modo;
+  /**
+   * O TETO DE DANO do chefão em luta (29/11, spec `2026-11-29-teto-de-dano-e-bomba-design.md`): a janela de 3 s dele,
+   * presa a QUEM (`destrocos.quem`) — o Guardião que vira a Besta troca de janela; zera quando o chefão nasce.
+   */
+  private tetoChefe: { quem: string; janela: JanelaDeDano | null } | null = null;
   /** PROTÓTIPO DAS CARTAS: as 3 peças da fase (as "moedas-estrela") — a coleção completa evolui a nave. */
   private pecas!: PecasEmJogo;
 
@@ -708,6 +712,11 @@ export class GameScene extends Phaser.Scene {
       this.registry.set('cartas', [...data.devMao]);
       this.registry.set('cartasCheckpoint', { ...cps, [this.stage.id]: [...data.devMao] });
     }
+    // DEV (`?estrelas=N`, spec 2026-11-29 §4.3): N stars in the stock at every stage entry, to test the table's reroll
+    if (import.meta.env.DEV && !this.sandbox) {
+      const n = Number(new URLSearchParams(location.search).get('estrelas'));
+      if (Number.isInteger(n) && n > 0) definirEstoque(this.registry, n, this.stage.id);
+    }
     this.cartas = new CartasEmJogo({
       scene: this,
       fx: this.fx,
@@ -733,8 +742,7 @@ export class GameScene extends Phaser.Scene {
       medir: (fonte, dano) => this.medidas?.dano(fonte, dano),
     });
     this.tocarMotor();
-    // A BOMBA DE QUEDA (03/10): cai na atmosfera, é arremessada no vácuo, explode no solo, no pavio ou no contato.
-    this.bombaModo = BOMBA.modo;
+    // A BOMBA DE QUEDA (03/10): cai na atmosfera, é arremessada no vácuo, explode no solo, no pavio ou perto de alguém.
     this.bombas = new Bombas({
       scene: this,
       nave: () => {
@@ -759,6 +767,8 @@ export class GameScene extends Phaser.Scene {
       ferirConstrucao: (p, dano) => this.ferirConstrucao(p, dano),
       ferirChefe: (dano, de) => {
         if (!this.boss || this.boss.isDead) return;
+        // A BOMBA NO TETO (A′, 29/11): entra sempre inteira, e OCUPA a janela — o tiro logo depois é que é cortado
+        this.janelaDoChefe()?.bomba(dano, this.time.now);
         this.medidas?.dano('bomba (chefão)', dano);
         this.marcarChefe('bomba', de ?? { x: this.ship.x, y: this.ship.y });
         if (this.boss.damage(dano)) this.killBoss();
@@ -2197,6 +2207,8 @@ export class GameScene extends Phaser.Scene {
           : this.stage.id === 2
             ? new BossCapitania(this, this.enemies, 150)
             : new Boss(this, this.enemies.enemyBullets, this.fx, 150);
+    // o chefão que nasce começa com a janela do teto vazia (a tentativa nova, o treino)
+    this.tetoChefe = null;
 
     // 25/11: the narrow phase (the Beast is touched where she is DRAWN — `StageBoss.tocaDesenho`)
     const noDesenho = (o: Phaser.GameObjects.GameObject, nave = false): boolean => {
@@ -2477,6 +2489,10 @@ export class GameScene extends Phaser.Scene {
     const origem = bullet.getData('origem') as OrigemProjetil | null;
     const de = this.deOndeVeio(bullet);
     const dano = (bullet.getData('damage') as number) * vale;
+    // O TETO DE DANO (29/11): só o que cabe na janela de 3 s desce a vida. Invisível — a marca, a fagulha e o som abaixo
+    // seguem com o golpe CHEIO.
+    const janela = this.janelaDoChefe();
+    const cabe = janela ? janela.tiro(dano, this.time.now) : dano;
     this.weapons.release(bullet);
     // A fagulha vai para o pixel da BORDA que o tiro comeu (27/10): a hitbox do chefão não é o desenho — o círculo da
     // cabeça da serpente tem 33 px de raio, e a fagulha acendia no toco da cabeça morta, na frente da viva.
@@ -2489,8 +2505,24 @@ export class GameScene extends Phaser.Scene {
     else this.fx.hit(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
     Som.tocar(somDoAcerto(this.materialDoChefe()), { x: bullet.x });
 
-    this.medidas?.dano(`${origem ?? 'tiro'} (chefão)`, dano);
-    if (this.boss.damage(dano, noAlvo ? 'alvo' : 'corpo')) this.killBoss();
+    this.medidas?.dano(`${origem ?? 'tiro'} (chefão)`, cabe);
+    if (cabe < dano) this.medidas?.dano('cortado pelo teto', dano - cabe);
+    // o golpe que não cabe NADA não chega ao chefão: o Guardião acenderia o brilho frio da TRAVA, que diz outra coisa
+    if (cabe > 0 && this.boss.damage(cabe, noAlvo ? 'alvo' : 'corpo')) this.killBoss();
+  }
+
+  /**
+   * A janela do teto do chefão em luta (`tetoDeDano.ts`), presa a QUEM ele é agora: o Guardião que vira a Besta troca
+   * de janela. `null` = sem teto (o golfinho não passa por aqui; um chefão sem `destrocos` também não).
+   */
+  private janelaDoChefe(): JanelaDeDano | null {
+    const quem = this.boss && !this.boss.isDead ? this.boss.destrocos?.quem : undefined;
+    if (!quem) return null;
+    if (this.tetoChefe?.quem !== quem) {
+      const porSegundo = tetoPorSegundo(quem);
+      this.tetoChefe = { quem, janela: porSegundo ? new JanelaDeDano(porSegundo) : null };
+    }
+    return this.tetoChefe.janela;
   }
 
   /**
@@ -3259,7 +3291,8 @@ export class GameScene extends Phaser.Scene {
    * A BOMBA (Shift / X) — 3 por vida (GDD §5). Ela cobra pelo estoque: acabou, acabou até perder a vida.
    *
    * Desde 03/10 é a BOMBA DE QUEDA (spec `2026-10-03-bomba-de-queda-design.md`): um objeto que cai em parábola na
-   * atmosfera e é arremessado no vácuo (`Bombas`). A de pânico continua aqui, inteira — `bombaModo = 'panico'`.
+   * atmosfera e é arremessado no vácuo (`Bombas`). A de pânico (a limpa-tela de antes) SAIU em 29/11, a pedido dele:
+   * *"ela poderia ser usada caso desse errado, mas deu certo"* (spec `2026-11-29-teto-de-dano-e-bomba-design.md` §3).
    */
   private useBomb(): void {
     if (this.over || this.bombs <= 0) return;
@@ -3277,51 +3310,7 @@ export class GameScene extends Phaser.Scene {
     vibrar('bomba');
     Som.tocar('nave.bomba.lancar', { x: this.ship.x });
     if (this.medidas) this.medidas.bombasUsadas++;
-    if (this.bombaModo === 'panico') this.bombaDePanico();
-    else this.bombas.lancar(this.time.now);
-  }
-
-  /**
-   * A BOMBA DE PÂNICO — a de antes de 03/10, guardada inteira (`BOMBA.modo = 'panico'` a devolve). Ele, ao trocar:
-   * *"com as cartas, a bomba do pânico é mais facilidade para limpar wave"* — e *"se ficar ruim a nova mecânica,
-   * voltamos à antiga"*.
-   *
-   * É a válvula de escape para quando a tela fecha: limpa TODO tiro inimigo em voo e fere tudo
-   * que vive na tela. O dano (12) mata o miúdo e fere o sério sem virar botão de vencer — um
-   * cargueiro (24) sobrevive, um chefão mal sente.
-   *
-   * ⚠️ SEM I-FRAMES desde 03/10 (ela dava 1s): *"tire a invulnerabilidade das naves ao tacar a bomba, deixe isso para
-   * as cartas"* — ficar intocável é do Dash e do Casco. Vale para as duas bombas.
-   */
-  private bombaDePanico(): void {
-    claraoDe(this).impacto(GAME_WIDTH / 2, GAME_HEIGHT / 2, 0xffe8b4, { raio: 120, ms: 220 });
-    this.cameras.main.shake(280, 0.008);
-    this.fx.explode(this.ship.x + 14, this.ship.y, 1.8, 50, 'metal');
-    // A detonação CENTRAL: a bomba é um evento de tela inteira, e a explosão grande no meio
-    // dela é o que vende isso (o efeito existente — flash/shake/limpeza — continua por cima).
-    this.fx.explodeBig(GAME_WIDTH / 2, GAME_HEIGHT / 2, 1.7);
-
-    // Todo tiro inimigo vira fagulha — a bomba é, antes de tudo, a resposta para a parede
-    // de balas que não dá mais para desviar. Snapshot do array: o pool muda no meio do loop.
-    for (const b of [
-      ...this.enemies.enemyBullets.getChildren(),
-    ] as Phaser.Physics.Arcade.Sprite[]) {
-      if (!b.active) continue;
-      this.fx.hit(b.x, b.y);
-      this.enemies.release(b);
-    }
-
-    for (const e of [
-      ...this.enemies.enemies.getChildren(),
-    ] as Phaser.Physics.Arcade.Sprite[]) {
-      this.ferirInimigo(e, 12, 'bomba', { x: this.ship.x, y: this.ship.y });
-    }
-
-    // (a marca da bomba de tela: do lado da nave)
-    if (this.boss && !this.boss.isDead) this.marcarChefe('bomba', { x: this.ship.x, y: this.ship.y });
-    if (this.boss && !this.boss.isDead && this.boss.damage(12)) this.killBoss();
-    if (this.golfinho?.vulneravel) this.marcarGolfinho('bomba', { x: this.ship.x, y: this.ship.y });
-    if (this.golfinho?.vulneravel && this.golfinho.damage(12)) this.matarGolfinho();
+    this.bombas.lancar(this.time.now);
   }
 
   /**

@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { WEAPONS, type WeaponDef } from './systems/WeaponSystem';
-import { RARIDADES, type Raridade } from './raridade';
-import { CARTAS, type CartaDef } from './data/catalogoCartas';
 import { NUMEROS } from './data/numerosCartas';
+import { sortearDaMao, type Mesa } from './draft';
+import { ensinarAgora, entrarNaFaseEstoque, estoque, gastarEstrela } from './estoqueEstrelas';
 
 /**
  * AS CARTAS — o sistema de cartas (branch `feat/cartas-preview`; protótipo de 27/09, catálogo de 24 em 01/10).
@@ -26,8 +26,7 @@ import { NUMEROS } from './data/numerosCartas';
 
 export { COR_RARIDADE, NOME_RARIDADE, RARIDADES, type Raridade } from './raridade';
 export { CARTAS, ICONES_CARTAS, type CartaDef, type Categoria } from './data/catalogoCartas';
-
-const ORDEM = RARIDADES;
+export type { Mesa } from './draft';
 
 // ─── O ESTADO DA JOGADA (registry) ───────────────────────────────────────────────────────────────
 
@@ -57,6 +56,8 @@ export function adicionar(reg: Phaser.Data.DataManager, id: string): void {
  * escolha no meio da fase daria a carta de novo na repetição, e o jogador farmaria cartas morrendo.
  */
 export function entrarNaFase(reg: Phaser.Data.DataManager, fase: number): void {
+  // the star STOCK has the same checkpoint (spec 2026-11-29 §4.3): a retry gives back the stock of the entry
+  entrarNaFaseEstoque(reg, fase);
   const cps = (reg.get(CHAVE_CHECKPOINT) as Record<number, string[]> | undefined) ?? {};
   if (fase <= 1) {
     reg.set(CHAVE, []);
@@ -72,65 +73,39 @@ export function entrarNaFase(reg: Phaser.Data.DataManager, fase: number): void {
 
 // ─── O SORTEIO ───────────────────────────────────────────────────────────────────────────────────
 
-export interface Mesa {
-  /** A fase em que a escolha acontece (a F1 corta movimento). */
-  fase: number;
-  /** Piso de raridade GARANTIDO em pelo menos uma das 3 (recompensa de chefão, §15 do documento). */
-  garante?: Raridade;
-  /** Peso por raridade. Ausente = a curva padrão. */
-  pesos?: Partial<Record<Raridade, number>>;
+/**
+ * Sorteia 3 cartas distintas para a mão de agora (a regra mora em `draft.ts`, puro: o peso da continuação, o
+ * garantido). `evitar` = as cartas da mesa que está sendo REROLADA. Pode devolver menos se o baralho secar.
+ */
+export function sortear(reg: Phaser.Data.DataManager, mesa: Mesa, evitar?: readonly string[]): string[] {
+  return sortearDaMao(mao(reg), mesa, { evitar });
 }
 
-const PESOS_PADRAO: Record<Raridade, number> = { comum: 50, incomum: 32, rara: 14, epica: 4 };
-
-function elegivel(reg: Phaser.Data.DataManager, c: CartaDef, fase: number): boolean {
-  if (quantas(reg, c.id) >= c.max) return false;
-  if (c.requer && !tem(reg, c.requer)) return false;
-  if (c.excluiSe && tem(reg, c.excluiSe)) return false;
-  if (c.semF1 && fase <= 1) return false;
-  return true;
+/**
+ * A REROLAGEM DE UMA MESA (29/11, spec `2026-11-29-draft-mesas-rerrolagem` §4.3): paga com 1 ESTRELA do estoque
+ * (`estoqueEstrelas.ts`). A `CartasScene` só pergunta: quantas há, e "me dê outra mesa".
+ */
+export interface Rerrolagem {
+  estoque: () => number;
+  /** New options for the table, spending 1 star; null when there is no star or nothing new to offer. */
+  rerrolar: (atuais: readonly string[]) => string[] | null;
+  /** Show the one-time teaching line on this table ("as estrelas que você pega pagam a rerrolagem"). */
+  ensinar: boolean;
 }
 
-/** Sorteia 3 cartas distintas. Pode devolver menos se o baralho secar. */
-export function sortear(reg: Phaser.Data.DataManager, mesa: Mesa): string[] {
-  const pesos = { ...PESOS_PADRAO, ...mesa.pesos };
-  const pool = Object.values(CARTAS).filter((c) => elegivel(reg, c, mesa.fase));
-  const escolhidas: CartaDef[] = [];
-
-  const tirar = (candidatas: CartaDef[]): void => {
-    const total = candidatas.reduce((s, c) => s + pesos[c.raridade], 0);
-    let r = Math.random() * total;
-    for (const c of candidatas) {
-      r -= pesos[c.raridade];
-      if (r <= 0) {
-        escolhidas.push(c);
-        return;
-      }
-    }
-    if (candidatas.length) escolhidas.push(candidatas[candidatas.length - 1]);
+export function rerrolagemDa(reg: Phaser.Data.DataManager, mesa: Mesa): Rerrolagem {
+  return {
+    estoque: () => estoque(reg),
+    rerrolar: (atuais) => {
+      if (estoque(reg) <= 0) return null;
+      const novas = sortear(reg, mesa, atuais);
+      // nothing new to offer (a dry deck): the star is not spent
+      if (!novas.length || (novas.length === atuais.length && novas.every((id) => atuais.includes(id)))) return null;
+      gastarEstrela(reg);
+      return novas;
+    },
+    ensinar: ensinarAgora(reg),
   };
-
-  // O GARANTIDO primeiro: uma carta do piso para cima, se existir alguma.
-  if (mesa.garante) {
-    const piso = ORDEM.indexOf(mesa.garante);
-    const altas = pool.filter((c) => ORDEM.indexOf(c.raridade) >= piso);
-    if (altas.length) tirar(altas);
-  }
-  while (escolhidas.length < 3) {
-    const resto = pool.filter((c) => !escolhidas.includes(c));
-    if (!resto.length) break;
-    tirar(resto);
-  }
-  return embaralhar(escolhidas).map((c) => c.id);
-}
-
-function embaralhar<T>(a: T[]): T[] {
-  const b = [...a];
-  for (let i = b.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [b[i], b[j]] = [b[j], b[i]];
-  }
-  return b;
 }
 
 // ─── A ARMA DA NAVE, COM AS CARTAS ───────────────────────────────────────────────────────────────
@@ -196,6 +171,8 @@ export function mesaDaCutscene(
   scene.scene.launch('Cartas', {
     opcoes,
     titulo,
+    // the reroll paid with stars (spec 2026-11-29 §4.3) — the alien's reset tables too
+    rerrolagem: rerrolagemDa(scene.registry, mesa),
     onEscolha: (id: string) => {
       adicionar(scene.registry, id);
       depois();

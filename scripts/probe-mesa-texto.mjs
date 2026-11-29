@@ -134,7 +134,8 @@ for (const [W, H] of JANELAS) {
       }
     }
   }
-  cobrar(grupos >= 24 * 4, `${tag}: ${grupos} grupos medidos (≥96)`);
+  // at least 4 groups per card (name, effect, rarity, icon) — of the catalogue of TODAY (24 → 20 on 28/11)
+  cobrar(grupos >= ids.length * 4, `${tag}: ${grupos} grupos medidos (≥${ids.length * 4})`);
   cobrar(erros.length === 0, `${tag}: zero erro${erros.length ? ` (${erros.slice(0, 3).join(' | ')})` : ''}`);
   console.log(`${tag}: ${grupos} grupos medidos`);
   await page.close();

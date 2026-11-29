@@ -1,5 +1,6 @@
 // A BOMBA DE QUEDA (spec 2026-10-03-bomba-de-queda-design.md): cai em parábola na atmosfera e explode no solo (ou na
-// construção), é arremessada reta no vácuo e explode no pavio, detona no contato, e a de pânico volta pela chave.
+// construção), é arremessada reta no vácuo e explode no pavio, detona PERTO de alguém (a espoleta de proximidade, 29/11)
+// e explode na BORDA da tela em vez de sumir. (A de pânico saiu em 29/11.)
 // Uso: node scripts/probe-bomba-queda.mjs   (com `npm run dev` rodando)
 import { chromium } from 'playwright';
 
@@ -67,10 +68,11 @@ await cena(() => {
 await page.keyboard.press('Shift');
 await page.waitForTimeout(60);
 const f1a = await estado();
-await page.waitForTimeout(250);
+// (120 ms, não 250: com a espoleta de 29/11 ela explode PERTO da torreta, antes do chão)
+await page.waitForTimeout(120);
 const f1b = await estado();
 conferir(f1a.zona === 'atmosfera' && f1a.bombas === 2 && f1a.noAr === 1, 'F1: Shift solta UMA bomba e o estoque cai 1', f1a);
-conferir(f1b.pos && f1a.pos && f1b.pos.y > f1a.pos.y + 10, 'F1: a bomba CAI (desce em parábola)', { antes: f1a.pos, depois: f1b.pos });
+conferir(f1b.pos && f1a.pos && f1b.pos.y > f1a.pos.y + 4, 'F1: a bomba CAI (desce em parábola)', { antes: f1a.pos, depois: f1b.pos });
 await page.waitForTimeout(1200);
 const f1c = await estado();
 const torreta = await cena(() => window.__torreta.active);
@@ -110,18 +112,51 @@ await page.waitForTimeout(700);
 const contato = await cena(() => ({ noAr: window.__game.scene.getScene('Game').bombas.quantas, drone: window.__drone.active }));
 conferir(contato.noAr === 0 && !contato.drone, 'contato: o drone no caminho detona a bomba (antes do pavio) e morre', contato);
 
-// ── 4. A DE PÂNICO volta pela chave ──
+// ── 4. A ESPOLETA (29/11): o drone RASPANDO, ~9 px fora da linha do centro, detona (antes: passava por cima) ──
 await fase(2, 108);
 await cena(() => {
-  window.__game.scene.getScene('Game').bombaModo = 'panico';
+  const s = window.__game.scene.getScene('Game');
+  s.enemies.spawn('drone', 124, 140);
+  const d = s.enemies.enemies.getChildren().at(-1);
+  d.setPosition(160, 124);
+  d.body.setVelocity(0, 0);
+  d.setData('baseY', 124);
+  d.body.updateFromGameObject();
+  window.__drone = d;
+  window.__folga = { top: d.body.top, bottom: d.body.bottom };
 });
 await page.keyboard.press('Shift');
-await page.waitForTimeout(100);
-const panico = await cena(() => {
+let raspou = null;
+for (let t = 0; t < 1200; t += 40) {
+  await page.waitForTimeout(40);
+  const e = await cena(() => ({ noAr: window.__game.scene.getScene('Game').bombas.quantas, drone: window.__drone.active }));
+  if (e.noAr === 0) {
+    raspou = { ...e, t };
+    break;
+  }
+}
+const folga = await cena(() => window.__folga);
+conferir(folga.top > 108, 'espoleta: o centro da bomba (y 108) passa FORA do corpo do drone', folga);
+conferir(raspou && raspou.t < 1000 && !raspou.drone, 'espoleta: o drone raspando detona a bomba antes do pavio, e morre', raspou);
+
+// ── 5. A BORDA: com a nave lá na frente, ela chega à borda da tela e EXPLODE ali (antes: sumia sem explodir) ──
+await fase(2, 108);
+let explosoes = [];
+await cena(() => {
   const s = window.__game.scene.getScene('Game');
-  return { noAr: s.bombas.quantas, bombas: s.bombs };
+  s.ship.setPosition(320, 108);
+  const h = s.bombas.h;
+  const antes = h.explosao;
+  window.__explosoes = [];
+  h.explosao = (x, y) => {
+    window.__explosoes.push({ x, y });
+    antes(x, y);
+  };
 });
-conferir(panico.noAr === 0 && panico.bombas === 2, "bombaModo = 'panico': a bomba antiga (nada no ar, o estoque cai)", panico);
+await page.keyboard.press('Shift');
+await page.waitForTimeout(900);
+explosoes = await cena(() => window.__explosoes);
+conferir(explosoes.length === 1 && explosoes[0].x >= 376, 'borda: a bomba explode NA BORDA da tela (não some)', explosoes);
 
 conferir(erros.length === 0, 'nenhum erro no console', erros);
 console.log(falhas.length ? `\n${falhas.length} FALHA(S)` : '\nTUDO OK');

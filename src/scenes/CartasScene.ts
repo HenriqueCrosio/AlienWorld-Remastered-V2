@@ -5,7 +5,8 @@ import { ligarPausa } from '../pausa/abrirPausa';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { FAMILIA, fontesOk } from '../fonte';
 import { EVENTO_ESCALA, ehHD, escalaHD, jogoHD, mouseHD, pixelFino, prepararCameraHD, registrarTextoHD } from '../uiHD';
-import { CARTAS, COR_RARIDADE, NOME_RARIDADE, type CartaDef } from '../cartas';
+import { CARTAS, COR_RARIDADE, NOME_RARIDADE, type CartaDef, type Rerrolagem } from '../cartas';
+import { texturasDaEstrela } from '../pecas';
 import { mapaAtivo } from '../controles';
 import { Som } from '../som/Som';
 import { ENCAIXE, FOLGA, MOLDURA, type Caixa } from '../molduraCarta';
@@ -43,6 +44,12 @@ export interface CartasData {
    * isto (o sandbox, a montagem), o ESC segue chamando `onSair` direto.
    */
   pausa?: boolean;
+  /**
+   * A REROLAGEM paga com estrelas (29/11, spec `2026-11-29-draft-mesas-rerrolagem` §4.3–4.4): com ela, a mesa mostra
+   * `[R] REROLAR ★ N` acima da ajuda, e o R (ou o botão de cima do controle) troca as 3 cartas. Sem ela (o sandbox, a
+   * montagem), nada disso aparece.
+   */
+  rerrolagem?: Rerrolagem;
 }
 
 type TipoGrupo = 'nome' | 'efeito' | 'requer' | 'raridade' | 'icone';
@@ -109,6 +116,12 @@ export class CartasScene extends Phaser.Scene {
   private faixa!: Phaser.GameObjects.Rectangle;
   private titulo!: Phaser.GameObjects.Text;
   private ajuda!: Phaser.GameObjects.Text;
+  /** The reroll line (`[R] REROLAR`, the star, the stock) and the one-time teaching line; null without a reroll. */
+  private rerrolagem: Rerrolagem | null = null;
+  private rerrolarTexto: Phaser.GameObjects.Text | null = null;
+  private rerrolarEstrela: Phaser.GameObjects.Image | null = null;
+  private rerrolarNumero: Phaser.GameObjects.Text | null = null;
+  private ensino: Phaser.GameObjects.Text | null = null;
 
   constructor() {
     super('Cartas');
@@ -152,6 +165,27 @@ export class CartasScene extends Phaser.Scene {
     // the hint follows the device in use (14/11, block M2)
     dicaViva(this, this.ajuda, () => `[<  >] ESCOLHER   [${DICA.ok()}] CONFIRMAR`);
 
+    // THE REROLL (spec 2026-11-29 §4.4): the stock shows only here, where it is spent — a number with the star, never
+    // the 3 slots of the phase (those live in the HUD and say "3 = a life").
+    this.rerrolagem = data.rerrolagem ?? null;
+    this.rerrolarTexto = this.rerrolarEstrela = this.rerrolarNumero = this.ensino = null;
+    if (this.rerrolagem) {
+      texturasDaEstrela(this);
+      const texto = (this.rerrolarTexto = this.criarTexto('[R] REROLAR', PX_AJUDA, COLORS.metalMid));
+      this.rerrolarEstrela = this.add.image(0, 0, 'estrela-cheia').setOrigin(0);
+      this.rerrolarNumero = this.criarTexto('0', PX_AJUDA, COLORS.metalLight);
+      // the label follows the device (R → the top face button) and the group re-centres when it changes width
+      dicaViva(
+        this,
+        { setText: (s: string) => { texto.setText(s); this.posicionarRerrolar(); }, get active() { return texto.active; } },
+        () => `[${DICA.rerrolar()}] REROLAR`,
+      );
+      if (this.rerrolagem.ensinar) {
+        this.ensino = this.criarTexto('AS ESTRELAS QUE VOCÊ PEGA PAGAM A REROLAGEM', PX_AJUDA, COLORS.hotBright);
+      }
+      this.pintarEstoque();
+    }
+
     this.opcoes.forEach((c, i) => this.montarCarta(c, i));
     this.posicionar();
 
@@ -187,7 +221,13 @@ export class CartasScene extends Phaser.Scene {
     kb.on('keydown-THREE', novo(() => this.confirmar(2)));
     kb.on('keydown-ENTER', novo(() => this.confirmar(this.cursor)));
     // THE CONTROLLER (14/11, block M2): the d-pad or the stick walk, the bottom face button takes the card.
-    controleNoMenu(this, { esquerda: () => mover(-1), direita: () => mover(1), ok: () => this.confirmar(this.cursor) }, () => !this.fechando);
+    controleNoMenu(
+      this,
+      { esquerda: () => mover(-1), direita: () => mover(1), ok: () => this.confirmar(this.cursor), cimaFace: () => this.rerrolar() },
+      () => !this.fechando,
+    );
+    // THE REROLL: R (only a new press, like the confirm — a held key does not spend stars)
+    kb.on('keydown-R', novo(() => this.rerrolar()));
     // A tecla de TIRO do perfil confirma (Espaço no padrão, Z no clássico). O J saiu com o mapa de 03/10.
     for (const t of mapaAtivo().tiro) kb.on(`keydown-${t}`, novo(() => this.confirmar(this.cursor)));
     const sair = data.onSair;
@@ -213,8 +253,14 @@ export class CartasScene extends Phaser.Scene {
 
     this.marcar();
 
-    // Entrada: as cartas sobem para a mesa, uma depois da outra (e terminam em pixel inteiro). O som da mesa (folha 6)
-    // é um só para as três — a versão escolhida já tem os três deslizes.
+    this.entrarCartas();
+  }
+
+  /**
+   * Entrada: as cartas sobem para a mesa, uma depois da outra (e terminam em pixel inteiro). O som da mesa (folha 6)
+   * é um só para as três — a versão escolhida já tem os três deslizes. A rerrolagem entra igual.
+   */
+  private entrarCartas(): void {
     Som.tocar('cartas.mesa');
     this.cartas.forEach((k, i) => {
       const y = k.y;
@@ -222,6 +268,63 @@ export class CartasScene extends Phaser.Scene {
       k.alpha = 0;
       this.tweens.add({ targets: k, y, alpha: 1, duration: 200, delay: 50 * i, ease: 'Quad.easeOut' });
     });
+  }
+
+  // ─── A REROLAGEM ───────────────────────────────────────────────────────────────────────────────
+
+  /** The stock's number and its state: lit with stars, dim (and the star faded) with none. */
+  private pintarEstoque(): void {
+    if (!this.rerrolagem || !this.rerrolarTexto || !this.rerrolarEstrela || !this.rerrolarNumero) return;
+    const n = this.rerrolagem.estoque();
+    this.rerrolarNumero.setText(String(n));
+    const cor = (c: number) => Phaser.Display.Color.IntegerToColor(c).rgba;
+    this.rerrolarTexto.setColor(cor(n > 0 ? COLORS.metalMid : COLORS.metalDark));
+    this.rerrolarNumero.setColor(cor(n > 0 ? COLORS.metalLight : COLORS.metalDark));
+    this.rerrolarEstrela.setAlpha(n > 0 ? 1 : 0.35);
+    this.posicionarRerrolar();
+  }
+
+  /** R / the top face button: a new table for 1 star — or the "no" sound, and nothing changes. */
+  private rerrolar(): void {
+    if (this.fechando || !this.rerrolagem) return;
+    const novas = this.rerrolagem.rerrolar(this.opcoes.map((c) => c.id));
+    if (!novas) {
+      Som.tocar('ui.negar');
+      return;
+    }
+    // the old table goes, the new one is built in its place (the cursor stays on the same slot)
+    this.cartas.forEach((k) => k.destroy());
+    this.realces.forEach((r) => r.forEach((c) => c.destroy()));
+    this.zonas.forEach((z) => z.destroy());
+    this.cartas = [];
+    this.grupos = [];
+    this.realces = [];
+    this.zonas = [];
+    this.opcoes = novas.map((id) => CARTAS[id]).filter(Boolean);
+    this.cursor = Math.min(this.cursor, this.opcoes.length - 1);
+    this.opcoes.forEach((c, i) => this.montarCarta(c, i));
+    this.posicionar();
+    this.marcar();
+    this.entrarCartas();
+    this.pintarEstoque();
+    // the number that dropped flashes gold for a beat: the cost is read where it was paid
+    const numero = this.rerrolarNumero;
+    if (numero) {
+      numero.setColor(Phaser.Display.Color.IntegerToColor(COLORS.hotBright).rgba);
+      this.time.delayedCall(260, () => numero.active && this.pintarEstoque());
+    }
+  }
+
+  /** A geometria da linha da rerrolagem e do ensino, para a sonda (px finos), ou null sem rerrolagem. */
+  geometriaRerrolar(): { texto: string; numero: string; estrelaAlfa: number; ensino: string | null; y: number } | null {
+    if (!this.rerrolarTexto || !this.rerrolarNumero || !this.rerrolarEstrela) return null;
+    return {
+      texto: this.rerrolarTexto.text,
+      numero: this.rerrolarNumero.text,
+      estrelaAlfa: this.rerrolarEstrela.alpha,
+      ensino: this.ensino?.text ?? null,
+      y: this.rerrolarEstrela.y,
+    };
   }
 
   /** A geometria da mesa, para a sonda `probe-mesa-texto` (px finos; as caixas são relativas à carta). */
@@ -298,6 +401,8 @@ export class CartasScene extends Phaser.Scene {
     this.faixa.setSize(L, faixaH);
     this.colocar(this.titulo, PX_TITULO, { x: 0, y: 0, w: L, h: faixaH });
     this.colocar(this.ajuda, PX_AJUDA, { x: 0, y: Math.round(209 * f) - 8, w: L, h: 16 });
+    this.posicionarRerrolar();
+    if (this.ensino) this.colocar(this.ensino, PX_AJUDA, { x: 0, y: faixaH + 2, w: L, h: 14 });
 
     const n = this.cartas.length;
     const total = n * MOLDURA.w + (n - 1) * VAO;
@@ -315,6 +420,28 @@ export class CartasScene extends Phaser.Scene {
       c.setPosition(x - 5, y + MOLDURA.h - 3);
       d.setPosition(x + MOLDURA.w - 3, y + MOLDURA.h - 3);
     });
+  }
+
+  /**
+   * THE REROLL LINE, one line above the help (in fine px, whatever the scale): "[R] REROLAR", the star, the stock —
+   * centred as a group, the star centred on the text's ink. Also called when its text changes (the device in use, the
+   * stock's number), so the group stays centred.
+   */
+  private posicionarRerrolar(): void {
+    if (!this.rerrolarTexto || !this.rerrolarEstrela || !this.rerrolarNumero) return;
+    const f = this.fino;
+    const L = Math.round(GAME_WIDTH * f);
+    const tinta = this.medir(this.rerrolarTexto.text, PX_AJUDA);
+    const num = this.medir(this.rerrolarNumero.text, PX_AJUDA);
+    const larg = (t: { x0: number; x1: number }) => t.x1 - t.x0;
+    const ESPACO = 6, COLADO = 3, ESTRELA_LADO = 9;
+    const total = larg(tinta) + ESPACO + ESTRELA_LADO + COLADO + larg(num);
+    const x0 = Math.round((L - total) / 2);
+    const [p] = posicionar([this.rerrolarTexto.text], PX_AJUDA, this.medir, { x: 0, y: Math.round(209 * f) - 8 - 15, w: L, h: 16 }, 'centro', 0);
+    this.assentar(this.rerrolarTexto, x0 - tinta.x0, p.base);
+    const xEstrela = x0 + Math.round(larg(tinta)) + ESPACO;
+    this.rerrolarEstrela.setPosition(xEstrela, Math.round(p.base - tinta.asc / 2 - ESTRELA_LADO / 2));
+    this.assentar(this.rerrolarNumero, xEstrela + ESTRELA_LADO + COLADO - num.x0, p.base);
   }
 
   // ─── O TEXTO ───────────────────────────────────────────────────────────────────────────────────
@@ -474,6 +601,9 @@ export class CartasScene extends Phaser.Scene {
       else this.tweens.add({ targets: k, alpha: 0, y: k.y + 12, duration: 180 });
     });
     this.realces.forEach((r) => r.forEach((c) => c.setVisible(false)));
+    // the reroll and teaching lines leave with the other cards
+    const linhas = [this.rerrolarTexto, this.rerrolarEstrela, this.rerrolarNumero, this.ensino].filter(Boolean);
+    if (linhas.length) this.tweens.add({ targets: linhas, alpha: 0, duration: 180 });
 
     // ⚠️ FECHA ANTES DE AVISAR: o reset da alien encadeia mesas, e a próxima relança ESTA cena. Avisar primeiro
     // faria o `launch` bater numa cena ainda viva — e o `stop` logo depois mataria a mesa nova.

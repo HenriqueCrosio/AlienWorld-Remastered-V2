@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { BOMBA, lancamento, passo, type EstadoBomba, type ZonaBomba } from '../bombaRegras';
+import { BOMBA, distanciaAoCorpo, lancamento, passo, type EstadoBomba, type ZonaBomba } from '../bombaRegras';
 import { GROUND_Y } from './TerrainSystem';
 
 type Corpo = Phaser.Physics.Arcade.Sprite;
@@ -31,13 +31,13 @@ interface NoAr {
 }
 
 const TEXTURA = 'bomba';
-/** A folga do contato (px): a bomba tem 8×4 e é desenhada pelo centro. */
-const FOLGA_X = 3;
-const FOLGA_Y = 2;
+/** A borda da tela onde ela explode em vez de sumir (px para dentro; 29/11: ela saía da tela e era tirada SEM explodir). */
+const BORDA = 2;
 
 /**
  * AS BOMBAS NO AR (spec `2026-10-03-bomba-de-queda-design.md`): a física é a do `bombaRegras` (parábola na atmosfera,
- * reta no vácuo); aqui ficam o sprite, o SOLO, o PAVIO, o CONTATO e a explosão em raio.
+ * reta no vácuo); aqui ficam o sprite, o SOLO, o PAVIO, a ESPOLETA DE PROXIMIDADE (29/11), a BORDA DA TELA e a
+ * explosão em raio.
  *
  * ⚠️ O RAIO MEDE ATÉ O CORPO, NÃO ATÉ O CENTRO. As construções são altas e ancoradas no PÉ (o `y` delas é o chão), e
  * o chefão é grande: medido até o centro, a bomba que explode no telhado de uma base "erraria" a base.
@@ -77,13 +77,14 @@ export class Bombas {
       if (b.e.giro) b.img.rotation += Phaser.Math.DegToRad(b.e.giro) * dt;
       else b.img.setRotation(Math.atan2(b.e.vy, b.e.vx));
 
-      if (b.e.x < -16 || b.e.x > GAME_WIDTH + 16 || b.e.y < -16 || b.e.y > GAME_HEIGHT + 16) {
-        this.tirar(i);
-        continue;
-      }
+      // NA BORDA DA TELA ela explode ali, à vista (29/11 — saía da tela e era tirada sem explodir: a bomba gasta à toa)
+      const naBorda = b.e.x < BORDA || b.e.x > GAME_WIDTH - BORDA || b.e.y < BORDA || b.e.y > GAME_HEIGHT - BORDA;
       const noSolo = atmosfera && b.e.y >= GROUND_Y;
-      if (noSolo || agora >= b.explodeEm || this.tocou(b.e.x, b.e.y)) {
-        this.explodir(b.e.x, noSolo ? GROUND_Y : b.e.y);
+      if (noSolo || naBorda || agora >= b.explodeEm || this.perto(b.e.x, b.e.y)) {
+        this.explodir(
+          Phaser.Math.Clamp(b.e.x, BORDA, GAME_WIDTH - BORDA),
+          noSolo ? GROUND_Y : Phaser.Math.Clamp(b.e.y, BORDA, GAME_HEIGHT - BORDA),
+        );
         this.tirar(i);
       }
     }
@@ -94,14 +95,13 @@ export class Bombas {
     this.noAr.splice(i, 1);
   }
 
-  /** O ponto da bomba dentro do corpo de alguém (com a folga do tamanho dela). */
-  private tocou(x: number, y: number): boolean {
-    const dentro = (o: Corpo): boolean => {
+  /** A ESPOLETA DE PROXIMIDADE (29/11): alguém a `BOMBA.proximidade` px dela, medidos até a borda do corpo. */
+  private perto(x: number, y: number): boolean {
+    const chegou = (o: Corpo): boolean => {
       const c = o.body as Phaser.Physics.Arcade.Body | null;
-      if (!o.active || !c) return false;
-      return x >= c.left - FOLGA_X && x <= c.right + FOLGA_X && y >= c.top - FOLGA_Y && y <= c.bottom + FOLGA_Y;
+      return o.active && !!c && distanciaAoCorpo(x, y, c) <= BOMBA.proximidade;
     };
-    return this.h.inimigos().some(dentro) || this.h.construcoes().some(dentro) || this.h.alvosDoChefe().some(dentro);
+    return this.h.inimigos().some(chegou) || this.h.construcoes().some(chegou) || this.h.alvosDoChefe().some(chegou);
   }
 
   private explodir(x: number, y: number): void {
@@ -111,9 +111,7 @@ export class Bombas {
       if (!o.active) return false;
       const c = o.body as Phaser.Physics.Arcade.Body | null;
       if (!c) return (o.x - x) ** 2 + (o.y - y) ** 2 <= raio * raio;
-      const px = Phaser.Math.Clamp(x, c.left, c.right);
-      const py = Phaser.Math.Clamp(y, c.top, c.bottom);
-      return (px - x) ** 2 + (py - y) ** 2 <= raio * raio;
+      return distanciaAoCorpo(x, y, c) <= raio;
     };
     // Snapshot: ferir MATA, e matar tira do grupo no meio do laço.
     for (const e of [...this.h.inimigos()]) if (noRaio(e)) this.h.ferirInimigo(e, BOMBA.dano, { x, y });

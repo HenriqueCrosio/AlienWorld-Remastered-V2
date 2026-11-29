@@ -31,12 +31,11 @@ if (await page.evaluate(() => (window.__gameHD ?? window.__game).scene.isActive(
 }
 
 // Vidas para cima: testa-se a MECÂNICA, não a habilidade da sonda (a lição do probe-chain).
-// E a BOMBA DE PÂNICO: esta sonda mede a limpeza dos tiros, que é da bomba antiga — desde 03/10 a padrão é a de queda
-// (a `probe-bomba-queda` mede essa), e a de pânico fica guardada atrás da chave.
+// (29/11: a bomba de pânico SAIU — esta sonda mede o ESTOQUE e o score; o voo e a explosão da bomba de queda são da
+// `probe-bomba-queda`.)
 await page.evaluate(() => {
   const scene = window.__game.scene.getScene('Game');
   scene.lives = 99;
-  scene.bombaModo = 'panico';
 });
 
 // Espera o chefão entrar e cuspir o primeiro leque.
@@ -55,10 +54,12 @@ ok(comBalas.boss, 'o chefão entrou em cena');
 ok(comBalas.balas >= 3, `há tiros inimigos na tela (${comBalas?.balas})`);
 ok(comBalas.bombas === 3, 'o estoque abre com 3 bombas');
 
-const hpAntes = await page.evaluate(
-  () => window.__game.scene.getScene('Game').boss?.hp ?? window.__game.scene.getScene('Game').boss?.vida,
-);
-
+// A nave intocável neste trecho (29/11): a bomba de queda não limpa os tiros como a de pânico limpava, e um golpe do
+// chefão no meio repõe o estoque (3 por vida) — a conta mediria o dano, não a bomba.
+await page.evaluate(() => {
+  const scene = window.__game.scene.getScene('Game');
+  scene.invulnerableUntil = scene.time.now + 2000;
+});
 // K — detona. Segurar alguns frames: `press()` desce e sobe a tecla dentro do MESMO frame
 // do navegador, e o JustDown do Phaser (lido no update seguinte) nunca a vê descida.
 await page.keyboard.down('Shift');
@@ -70,14 +71,12 @@ const depois = await page.evaluate(() => {
   const scene = window.__game.scene.getScene('Game');
   return {
     bombas: scene.bombs,
-    balasAtivas: scene.enemies.enemyBullets.getChildren().filter((b) => b.active).length,
-    iFrames: scene.invulnerableUntil > scene.time.now,
-    hpBoss: scene.boss?.hp ?? scene.boss?.vida,
+    noAr: scene.bombas.quantas,
   };
 });
 
 ok(depois.bombas === 2, `a bomba foi gasta (3 → ${depois.bombas})`);
-ok(depois.balasAtivas === 0, `a tela ficou SEM tiros inimigos (${depois.balasAtivas} ativos)`);
+ok(depois.noAr <= 1, `é a bomba de QUEDA (no ar ou já explodida: ${depois.noAr}), não a limpa-tela`);
 // SEM i-frames desde 03/10: ficar intocável é das cartas (Dash, Casco), não da bomba. Medido NO MESMO quadro, com o
 // relógio de i-frames zerado antes: entre duas leituras o chefão atira, e qualquer golpe dá 1,4s de i-frames.
 const iFramesDaBomba = await page.evaluate(() => {
@@ -91,10 +90,6 @@ const iFramesDaBomba = await page.evaluate(() => {
   return ate;
 });
 ok(iFramesDaBomba === 0, `a bomba NÃO dá i-frames — isso é das cartas (invulnerável até ${iFramesDaBomba})`);
-if (typeof hpAntes === 'number' && typeof depois.hpBoss === 'number') {
-  // ≥ 12, não exato: o tiro automático do flap também acerta o chefão entre as duas medições.
-  ok(hpAntes - depois.hpBoss >= 12, `o chefão pagou ao menos os 12 da bomba (${hpAntes} → ${depois.hpBoss})`);
-}
 
 // K de novo imediatamente: o estoque é gasto de verdade (JustDown, não segurar).
 // A nave intocável SÓ neste trecho: sem os i-frames da bomba (03/10), um golpe do chefão no meio repõe o estoque (3

@@ -3,7 +3,7 @@ import { claraoDe } from './clarao/Clarao';
 import { COLORS } from '../config';
 import type { OrigemProjetil } from './WeaponSystem';
 import type { InputState } from '../flight/FlightController';
-import { CARTAS, adicionar, montarArma, quantas, sortear, tem, type Mesa } from '../cartas';
+import { CARTAS, adicionar, montarArma, quantas, rerrolagemDa, sortear, tem, type Mesa } from '../cartas';
 import type { Contexto, HostCartas, Inimigo } from './cartas/contexto';
 import { ExplosaoDoJogador } from './cartas/ExplosaoDoJogador';
 import { DroneAuxiliar } from './cartas/DroneAuxiliar';
@@ -40,8 +40,12 @@ export type { HostCartas } from './cartas/contexto';
 /**
  * Onde cada fase abre a mesa do MEIO (segundos do roteiro): o silêncio antes do chefão. ⚠️ A F1 anda com a CAVERNA
  * (21/10): o roteiro depois dela foi empurrado, e a mesa fixa nos 63 caía no meio do FOGO CRUZADO.
+ * 29/11 (spec `2026-11-29-draft-mesas-rerrolagem` §4.2, as 9 mesas — o §3 do documento dele: 1–2 escolhas POR FASE além
+ * das recompensas de chefão): a F3 e a F4 ganham a delas, no vão medido (`folhas/2026-11-28/enxame/ocupacao-*.json`) —
+ * F3 em 50 (de 49 a 56 s nenhum inimigo na tela, antes da aranha de t62); F4 em 88 (de 88 a 92 s só destroços, depois
+ * do golfinho e antes da larva de t97).
  */
-const MESA_NO_TEMPO: Record<number, number> = { 1: 63 + CAVERNA_F1.empurra, 2: 70 };
+const MESA_NO_TEMPO: Record<number, number> = { 1: 63 + CAVERNA_F1.empurra, 2: 70, 3: 50, 4: 88 };
 
 /**
  * Os números PROVISÓRIOS das cartas daqui (o Casco e o Casco II, a queima do Incendiário, o tranco)
@@ -175,7 +179,8 @@ export class CartasEmJogo {
   abrirMesa(chave: string, titulo: string, mesa: Partial<Mesa> = {}): void {
     if (this.abertas.has(chave)) return;
     this.abertas.add(chave);
-    const opcoes = sortear(this.reg, { fase: this.h.fase, ...mesa });
+    const completa: Mesa = { fase: this.h.fase, ...mesa };
+    const opcoes = sortear(this.reg, completa);
     if (!opcoes.length) return;
 
     const s = this.h.scene;
@@ -183,6 +188,8 @@ export class CartasEmJogo {
     s.scene.launch('Cartas', {
       opcoes,
       titulo,
+      // the reroll paid with stars (spec 2026-11-29 §4.3)
+      rerrolagem: rerrolagemDa(this.reg, completa),
       // o ESC na mesa abre a PAUSA (14/11); sair dela derruba a partida, como o SAIR da pausa na fase
       pausa: true,
       onSair: () => s.scene.start('Menu'),

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCROLL_SPEED } from './config';
 import type { Fx } from './systems/Fx';
 import { Som } from './som/Som';
+import { guardarEstrela } from './estoqueEstrelas';
 
 /** ms: the 3rd star's own step first, then the jingle of the complete collection (sheet 6). */
 const ESTRELAS_COMPLETAS_APOS_MS = 220;
@@ -78,8 +79,61 @@ const ESTRELA = [
 const EM_ESTRELA = (x: number, y: number) => ESTRELA[y]?.[x] === '#';
 /** Pixel da estrela na borda dela (algum vizinho de fora). */
 const BORDA = (x: number, y: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !EM_ESTRELA(x + dx, y + dy));
-/** O canto do HUD: as 3 estrelas encostadas na direita da faixa do topo, dentro dela (a faixa tem 14px). */
-const HUD_X = GAME_WIDTH - 4, HUD_Y = 2, HUD_PASSO = 11;
+/**
+ * A VIDA DA COLEÇÃO (29/11, spec `2026-11-29-draft-mesas-rerrolagem` §4.4): à direita das 3 casas, uma SETA e uma VIDA
+ * (☆☆☆ → ♦) — as casas dizem, sem texto, para que servem; a 3ª estrela acende a vida. 7×7, o losango da vida.
+ */
+const VIDA = ['...#...', '..###..', '.#####.', '#######', '.#####.', '..###..', '...#...'];
+/** A seta, 3×5. */
+const SETA = ['#..', '##.', '###', '##.', '#..'];
+/**
+ * O canto do HUD: a vida encostada na direita da faixa do topo (a faixa tem 14px), a seta, e as 3 estrelas à esquerda
+ * delas. `HUD_X` é a direita da 3ª estrela.
+ */
+const VIDA_DIR = GAME_WIDTH - 4, VAO_SETA = 2;
+const HUD_X = VIDA_DIR - VIDA[0].length - VAO_SETA - SETA[0].length - VAO_SETA, HUD_Y = 2, HUD_PASSO = 11;
+/** Dim gold (the empty star's border) and the full star's gold. */
+const OURO_APAGADO = 0x6e5a32;
+
+/**
+ * As texturas, desenhadas no código: `peca` (a estrela no ar, com contorno escuro — 11×11, ela voa sobre qualquer
+ * fundo), `estrela-cheia` e `estrela-vazia` (o HUD, 9×9, sobre a faixa escura do topo: a vazia é só a borda, apagada),
+ * `seta-vida`, `vida-apagada` e `vida-acesa` (a coleção). Exportada: a MESA (`CartasScene`) usa a `estrela-cheia` no
+ * contador da rerrolagem — e a camada HD é OUTRO jogo, com as texturas dela.
+ */
+export function texturasDaEstrela(scene: Phaser.Scene): void {
+  if (scene.textures.exists('vida-acesa')) return;
+  const desenhar = (chave: string, w: number, h: number, m: number, cor: (x: number, y: number) => number | null) => {
+    if (scene.textures.exists(chave)) return;
+    const g = scene.make.graphics({}, false);
+    for (let y = -m; y < h - m; y++) for (let x = -m; x < w - m; x++) {
+      const c = cor(x, y);
+      if (c !== null) g.fillStyle(c, 1).fillRect(x + m, y + m, 1, 1);
+    }
+    g.generateTexture(chave, w, h);
+    g.destroy();
+  };
+  const cheia = (x: number, y: number) => {
+    if (!EM_ESTRELA(x, y)) return null;
+    if (BORDA(x, y)) return 0xc98a1c;
+    return y <= 3 && Math.abs(x - 4) <= 1 ? 0xfff2b0 : COR;
+  };
+  const contorno = (x: number, y: number) =>
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => EM_ESTRELA(x + dx, y + dy)) ? 0x1a1208 : null;
+  desenhar('peca', 11, 11, 1, (x, y) => cheia(x, y) ?? contorno(x, y));
+  desenhar('estrela-cheia', 9, 9, 0, cheia);
+  desenhar('estrela-vazia', 9, 9, 0, (x, y) => (EM_ESTRELA(x, y) && BORDA(x, y) ? OURO_APAGADO : null));
+  const naVida = (x: number, y: number) => VIDA[y]?.[x] === '#';
+  const bordaDaVida = (x: number, y: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !naVida(x + dx, y + dy));
+  desenhar('seta-vida', 3, 5, 0, (x, y) => (SETA[y]?.[x] === '#' ? OURO_APAGADO : null));
+  desenhar('vida-apagada', 7, 7, 0, (x, y) => (naVida(x, y) && bordaDaVida(x, y) ? OURO_APAGADO : null));
+  // the lit life: the full star's gold, its border darker, the light at the top (like the star)
+  desenhar('vida-acesa', 7, 7, 0, (x, y) => {
+    if (!naVida(x, y)) return null;
+    if (bordaDaVida(x, y)) return 0xc98a1c;
+    return y <= 2 ? 0xfff2b0 : COR;
+  });
+}
 
 export class PecasEmJogo {
   pegas = 0;
@@ -92,7 +146,7 @@ export class PecasEmJogo {
 
   constructor(private readonly h: HostPecas) {
     this.ativa = FASES_COM_PECAS.has(h.fase);
-    PecasEmJogo.texturas(h.scene);
+    texturasDaEstrela(h.scene);
     this.soltas = h.scene.physics.add.group({ allowGravity: false });
     h.scene.physics.add.overlap(h.nave(), this.soltas, (_n, p) => this.pegar(p as Phaser.Physics.Arcade.Sprite));
     if (this.ativa) {
@@ -101,8 +155,14 @@ export class PecasEmJogo {
         const x = HUD_X - (PECAS_POR_FASE - 1 - i) * HUD_PASSO - 4.5;
         this.hud.push(h.scene.add.image(x, HUD_Y + 4.5, 'estrela-vazia').setDepth(100));
       }
+      // ☆☆☆ → ♦ (spec 2026-11-29 §4.4): the arrow (3×5) centred on the star row, the life (7×7, its centre on .5)
+      h.scene.add.image(HUD_X + VAO_SETA, HUD_Y + 2, 'seta-vida').setOrigin(0).setDepth(100);
+      this.vida = h.scene.add.image(VIDA_DIR - 3.5, HUD_Y + 4.5, 'vida-apagada').setDepth(100);
     }
   }
+
+  /** A vida da coleção, à direita das casas: apagada até a 3ª estrela. */
+  private vida: Phaser.GameObjects.Image | null = null;
 
   get total(): number {
     return this.ativa ? PECAS_POR_FASE : 0;
@@ -111,33 +171,6 @@ export class PecasEmJogo {
   /** A margem esquerda das estrelas do HUD (o medidor da mini-gun encosta nela), ou null sem peças na fase. */
   get hudEsquerda(): number | null {
     return this.ativa ? HUD_X - (PECAS_POR_FASE - 1) * HUD_PASSO - ESTRELA[0].length : null;
-  }
-
-  /**
-   * As texturas, desenhadas no código: `peca` (a estrela no ar, com contorno escuro — 11×11, ela voa sobre qualquer
-   * fundo), `estrela-cheia` e `estrela-vazia` (o HUD, 9×9, sobre a faixa escura do topo: a vazia é só a borda, apagada).
-   */
-  private static texturas(scene: Phaser.Scene): void {
-    if (scene.textures.exists('peca')) return;
-    const desenhar = (chave: string, lado: number, m: number, cor: (x: number, y: number) => number | null) => {
-      const g = scene.make.graphics({}, false);
-      for (let y = -m; y < 9 + m; y++) for (let x = -m; x < 9 + m; x++) {
-        const c = cor(x, y);
-        if (c !== null) g.fillStyle(c, 1).fillRect(x + m, y + m, 1, 1);
-      }
-      g.generateTexture(chave, lado, lado);
-      g.destroy();
-    };
-    const cheia = (x: number, y: number) => {
-      if (!EM_ESTRELA(x, y)) return null;
-      if (BORDA(x, y)) return 0xc98a1c;
-      return y <= 3 && Math.abs(x - 4) <= 1 ? 0xfff2b0 : COR;
-    };
-    const contorno = (x: number, y: number) =>
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => EM_ESTRELA(x + dx, y + dy)) ? 0x1a1208 : null;
-    desenhar('peca', 11, 1, (x, y) => cheia(x, y) ?? contorno(x, y));
-    desenhar('estrela-cheia', 9, 0, cheia);
-    desenhar('estrela-vazia', 9, 0, (x, y) => (EM_ESTRELA(x, y) && BORDA(x, y) ? 0x6e5a32 : null));
   }
 
   tick(elapsed: number): void {
@@ -205,6 +238,9 @@ export class PecasEmJogo {
     this.h.fx.hit(p.x, p.y);
     p.destroy();
     this.pegas++;
+    // every star caught also goes to the campaign STOCK, which pays the table's reroll (spec 2026-11-29 §4.3); the
+    // 1-UP keeps counting `pegas` (the phase's own), so spending never undoes it
+    guardarEstrela(this.h.scene.registry);
     // A estrela do HUD preenche com um estalo curto (a escala volta ao 1 — o canto não fica pulsando).
     const slot = this.hud[this.pegas - 1];
     if (slot) {
@@ -215,6 +251,14 @@ export class PecasEmJogo {
     Som.tocar(`estrela.pegar${Math.min(PECAS_POR_FASE, this.pegas)}`);
     // A estrela do canto já conta 1 e 2; o aviso no meio da tela fica só para a coleção completa.
     if (this.pegas >= PECAS_POR_FASE) {
+      // the collection's life lights up, a beat after the 3rd star fills
+      const vida = this.vida;
+      if (vida) {
+        this.h.scene.time.delayedCall(ESTRELAS_COMPLETAS_APOS_MS, () => {
+          vida.setTexture('vida-acesa');
+          this.h.scene.tweens.add({ targets: vida, scale: { from: 1.8, to: 1 }, duration: 320, ease: 'Back.easeOut' });
+        });
+      }
       this.h.aviso('3 ESTRELAS · +1 VIDA NA PRÓXIMA FASE');
       this.h.scene.time.delayedCall(ESTRELAS_COMPLETAS_APOS_MS, () => Som.tocar('estrela.completa'));
     }

@@ -178,33 +178,14 @@ for (const [arma, forma] of [['duplo', 2], ['triplo', 3]]) {
 }
 await page.evaluate(() => { window.__game.scene.getScene('Game').boss.predador.estadoT = 999; });
 
-// ── the bomb: the returned shots are plain enemy shots (whatever the bomb in force does to those, it does to them).
-// Today's drop bomb hurts by radius and clears no shot; the panic bomb (`BOMBA.modo = 'panico'`) clears them all. ──
-await page.evaluate(() => {
-  const sc = window.__game.scene.getScene('Game');
-  const p = sc.boss.predador;
-  p.hp = 180;
-  window.__volta = [];
-  sc.weapons.equip('hmg');
-  window.__nave.x = 60;
-  p.sede();
-});
-await page.keyboard.down('Space');
-await page.waitForFunction(() => window.__game.scene.getScene('Game').boss.predador.sedeAberta, null, { timeout: 5000, polling: 16 });
-await page.evaluate(() => { window.__nave.y = Math.round(window.__game.scene.getScene('Game').boss.core.y); });
-await page.waitForFunction(() => !window.__game.scene.getScene('Game').boss.predador.sedeAberta, null, { timeout: 5000, polling: 16 });
-await page.keyboard.up('Space');
-await page.waitForFunction(() => window.__volta.length >= 6, null, { timeout: 5000, polling: 16 });
+// ── the bomb: the returned shots are plain enemy shots (whatever the bomb does to those, it does to them). The drop
+// bomb hurts by radius and clears no shot (the panic bomb that cleared them all left on 29/11). ──
 const bomba = await page.evaluate(() => {
   const sc = window.__game.scene.getScene('Game');
-  const vivas = () => sc.boss.predador.lavas.filter((l) => l.tipo === 'gota' && l.b.active);
-  const antes = vivas();
-  const doGrupo = antes.every((l) => sc.enemies.enemyBullets.contains(l.b));
-  sc.bombaDePanico();
-  return { antes: antes.length, doGrupo, depois: vivas().length };
+  const vivas = sc.boss.predador.lavas.filter((l) => l.tipo === 'gota' && l.b.active);
+  return { vivas: vivas.length, doGrupo: vivas.every((l) => sc.enemies.enemyBullets.contains(l.b)) };
 });
-conferir(bomba.doGrupo, 'os devolvidos são tiros inimigos comuns (a bomba que valer vale para eles)', bomba);
-conferir(bomba.antes > 0 && bomba.depois === 0, 'a bomba de pânico limpa a devolução', bomba);
+conferir(bomba.doGrupo, 'os devolvidos que ainda voam são tiros inimigos comuns (a bomba que valer vale para eles)', bomba);
 
 conferir(erros.length === 0, 'nenhum erro no console', erros.slice(0, 5));
 console.log(falhas.length ? `\n${falhas.length} FALHA(S)` : '\ntudo certo');

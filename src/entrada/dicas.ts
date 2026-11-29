@@ -22,6 +22,8 @@ export const DICA = {
   pausa: (): string => (noControle() ? botao(BOTAO.START) : 'ESC'),
   apagar: (): string => (noControle() ? botao(BOTAO.B) : 'BACKSPACE'),
   abas: (): string => (noControle() ? `${botao(BOTAO.LB)}  ${botao(BOTAO.RB)}` : 'Q  E'),
+  /** The card table's reroll (spec 2026-11-29 §4.3): R, or the top face button. */
+  rerrolar: (): string => (noControle() ? botao(BOTAO.Y) : 'R'),
 } as const;
 
 /**

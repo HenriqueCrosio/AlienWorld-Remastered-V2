@@ -1,5 +1,5 @@
 // A BOMBA DE QUEDA (spec 2026-10-03-bomba-de-queda-design.md). Uso, da raiz: node scripts/test-bomba-regras.mjs
-import { BOMBA, lancamento, passo } from '../src/bombaRegras.ts';
+import { BOMBA, distanciaAoCorpo, lancamento, passo } from '../src/bombaRegras.ts';
 
 const falhas = [];
 const conferir = (ok, msg, visto) => {
@@ -11,7 +11,17 @@ const voar = (b, s) => {
   return b;
 };
 
-conferir(BOMBA.modo === 'queda', 'a bomba nova é a padrão (a de pânico fica guardada)', BOMBA.modo);
+conferir(!('modo' in BOMBA), 'a de pânico saiu (29/11): só existe a bomba de queda', Object.keys(BOMBA));
+
+// A ESPOLETA DE PROXIMIDADE (29/11): a distância até a BORDA do corpo, 0 dentro dele.
+const caixa = { left: 100, right: 110, top: 50, bottom: 58 };
+conferir(distanciaAoCorpo(105, 54, caixa) === 0, 'espoleta: dentro do corpo, distância 0', distanciaAoCorpo(105, 54, caixa));
+conferir(distanciaAoCorpo(105, 42, caixa) === 8, 'espoleta: 8 px acima da borda de cima = 8 (não até o centro)', distanciaAoCorpo(105, 42, caixa));
+conferir(distanciaAoCorpo(90, 54, caixa) === 10, 'espoleta: 10 px antes da borda da frente = 10', distanciaAoCorpo(90, 54, caixa));
+conferir(distanciaAoCorpo(97, 46, caixa) === 5, 'espoleta: na quina, a diagonal (3, 4) = 5', distanciaAoCorpo(97, 46, caixa));
+conferir(BOMBA.proximidade >= 9 && BOMBA.proximidade < BOMBA.raio / 2, 'espoleta: passa da metade do desenho (18 px) e fica bem dentro do raio', BOMBA.proximidade);
+// o drone que a bomba RASPA (4 px fora da linha do centro, a falha de antes) agora detona
+conferir(distanciaAoCorpo(105, 46, caixa) <= BOMBA.proximidade, 'espoleta: raspando 4 px por cima, ela detona', distanciaAoCorpo(105, 46, caixa));
 
 const a = lancamento('atmosfera', 100, 80, 40, -50);
 conferir(a.x === 100 && a.y === 86 && a.vx === 40 + BOMBA.soltura && a.vy === -50 && a.pavioMs === null, 'atmosfera: solta da barriga um pouco para a FRENTE (nave + soltura), sem pavio', a);
