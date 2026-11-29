@@ -35,10 +35,14 @@
    três; a escada de vida (batedor e sonda 2·3·4·5, drone e kamikaze 2 sempre, pesados e elites iguais; o que o chefão
    solta fica como está).
 4. 🔶 **O draft e os números das cartas:** ✅ o CATÁLOGO ENXUTO (28/11, 24 → 20: sem Míssil, Flare e Propulsores; o Em
-   Cadeia dentro da Combustão; os níveis II; árvores de 2 andares; a Cadência +30% máx. 2). ⏭️ **Primeiro ELE JOGA**;
-   depois as mesas por fase e a rerrolagem (o gargalo das cartas de topo, `sim-draft.mts`), o número do Drone, o 1,2 s
-   do Elétrico, o fogo (mais fraco que o elétrico na nuvem) — medidos no sandbox (`?sandbox`, painel M).
-4b. **O rumo do chefão** (decisão dele, 28/11): o TETO DE DANO POR SEGUNDO em cada chefão (o de Enter the Gungeon), cada
+   Cadeia dentro da Combustão; os níveis II; árvores de 2 andares; a Cadência +30% máx. 2). ✅ **O DRAFT** (29/11,
+   implementado e commitado — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`): a mesa que lê a mão (×3), as 9
+   mesas (F3 t50, F4 t88), a rerrolagem paga com estrelas (o estoque da campanha; o 1-UP intocado; ☆☆☆ → ♦ na HUD,
+   `[R] REROLAR ★ N` na mesa). ⏭️ **O RETORNO DELE DA PASSADA DE 29/11 (as letras A a E, START § "A PASSADA DE 29/11 — TUDO JUNTO")**; depois o número do Drone, o
+   1,2 s do Elétrico, o fogo (mais fraco que o elétrico na nuvem) — medidos no sandbox (`?sandbox`, painel M).
+4b. **O rumo do chefão** (decisão dele, 28/11; ✅ o TETO implementado e commitado em 29/11 — spec
+   `specs/2026-11-29-teto-de-dano-e-bomba-design.md`: janela de 3 s, ×2·×3·×4·×5, a bomba A′, a espoleta de proximidade, a
+   de pânico fora): o TETO DE DANO POR SEGUNDO em cada chefão (o de Enter the Gungeon), cada
    ato acontece (a Torre e a Capitânia travam no limiar), a vida com a mão REAL de cada chefão (1·3·5·7 cartas) pelos
    robôs. Os fatos: só a arma chega ao chefão (`montarArma`); o teto de cartas é 7 (humana) / 8 (alien).
 5. **A passada geral dele pelas fases** (a vida dos chefões só se precisar: a enguia dura ~33 s, o alvo da spec era 60–80).
@@ -54,6 +58,8 @@
 | A medição das lutas (o "antes" dos chefões, 108 lutas) | `superpowers/folhas/2026-11-26/medicao/` · spec `specs/2026-11-26-medicao-das-lutas-design.md` |
 | O código da colisão | `src/systems/colisao/` · `GameScene.colisoesPeloDesenho` / `emLuta` / `naveMorde` |
 | Os números das cartas | `src/data/numerosCartas.ts` · o catálogo `src/data/catalogoCartas.ts` |
+| O teto de dano e a bomba (29/11) | `src/tetoDeDano.ts` · `GameScene.janelaDoChefe` · `bombaRegras.ts` (`proximidade`) · `Bombas.perto` · testes `test-teto-dano`, `test-bomba-regras`, `probe-bomba-queda`, `scripts/_teto/_probe-teto.mjs --chefe` |
+| O draft (29/11): o sorteio, o estoque de estrelas, a rerrolagem | `src/draft.ts` · `src/estoqueEstrelas.ts` · `cartas.rerrolagemDa` · `CartasScene` (a linha do R) · `pecas.ts` (☆☆☆ → ♦) · testes `test-draft`, `test-estoque-estrelas`, `scripts/_draft/_probe-rerrolagem.mjs` · dev `?estrelas=N` |
 | O catálogo enxuto, o rumo do chefão (28/11) | o START §4, "O RUMO DO CHEFÃO", "O CATÁLOGO ENXUTO" · as fotos `scripts/_cartas/_probe-telas.mjs` · a simulação `scripts/_rebalance/sim-draft.mts` (`CATALOGO=`, `CADENCIA=`) |
 | O enxame (a nuvem de drones) e a escada de vida (28/11) | `src/systems/enxame.ts` · o evento `enxame` do `StageDirector` · `src/data/vidaInimigos.ts` · as medidas em `scripts/_enxame/` |
 | As leis dos inimigos | memórias `elites-pressionam-sem-punir`, `inimigos-unidos-de-proposito`, `ataque-bullet-hell-geometrico`, `nada-atras-da-nave` |

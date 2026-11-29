@@ -8,7 +8,7 @@ sprite que se desfaz nos próprios pixels).
 
 ---
 
-## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-11-28) — O ESTADO VIVO
+## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-11-29) — O ESTADO VIVO
 
 > ⚠️ **ESTA SEÇÃO JUNTOU TRÊS ROADMAPS QUE VIVIAM SEPARADOS** (23/09): a tabela de conteúdo de
 > julho, a ordem fechada de 24/08 e as dívidas que cada fatia empurrou para depois. Se outra parte
@@ -17,10 +17,39 @@ sprite que se desfaz nos próprios pixels).
 ### A frase de arranque da próxima sessão
 
 > **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e o START
-> `plans/2026-11-27-rebalanceamento-etapas-START.md`. Em 28/11 entraram a etapa 3 (o enxame de drones em nuvem e a
-> escada de vida), o RUMO DO CHEFÃO e o CATÁLOGO ENXUTO (24 → 20 cartas). PRIMEIRO EU JOGO: me prepare a passada
-> (as teclas, as mãos, o que olhar) e espere o meu retorno. Depois seguimos: as mesas e a rerrolagem, e o teto de
-> dano por segundo nos chefões."**
+> `plans/2026-11-27-rebalanceamento-etapas-START.md`. Em 29/11 entraram o DRAFT (a mesa que lê a mão, as 9 mesas, a
+> rerrolagem com estrelas, ☆☆☆ → ♦), o TETO DE DANO nos chefões (janela de 3 s, ×2·×3·×4·×5, a bomba A′) e a BOMBA
+> nova (sem a de pânico, a espoleta de proximidade) — tudo commitado. Eu joguei tudo junto: vou te contar o que senti
+> em cada letra da passada (A a E). Registre antes de mexer em qualquer coisa."**
+>
+> ⏭️ **A PRÓXIMA SESSÃO COMEÇA COM O RETORNO DELE DA PASSADA DE 29/11, letra por letra (A a E)** — START § "A PASSADA
+> DE 29/11 — TUDO JUNTO": **A** a campanha do menu (as 9 mesas, a continuação, ☆☆☆ → ♦, a rerrolagem) · **B** os
+> chefões com a mão dele (o teto invisível? a mão forte livre ou "as cartas pararam"?) · **C** a bomba (a espoleta, a
+> borda, a F1, 3 por vida) · **D** a lista de 28/11 (níveis II, fogo no enxame, árvore elétrica, Cadência, controles,
+> drones) · **E** o ♦ da vida. Registrar o que ele disser na própria seção, depois propor uma pergunta de cada vez.
+> Nada em `src` enquanto ele joga.
+>
+> 📍 **29/11 (2ª parte) — O TETO DE DANO E A BOMBA, DECIDIDOS, IMPLEMENTADOS E COMMITADOS.** (spec
+> `specs/2026-11-29-teto-de-dano-e-bomba-design.md`, START § "O TETO DE DANO E A BOMBA")
+> - O teto duro numa janela de 3 s (o do Gungeon), que SOBE: Torre ×2 · Capitânia ×3 · Serpente ×4 · Guardião e Besta
+>   ×5 do tiro base; invisível; a bomba entra inteira mas ocupa a janela (A′); o golfinho fora.
+> - A bomba de pânico SAIU; a bomba de queda ganhou a ESPOLETA DE PROXIMIDADE (12 px) e explode na borda da tela.
+> - Próximo: ele joga tudo junto (o draft, o teto, a bomba, a passada de 28/11); depois o passo 3 (os atos da Torre e da
+>   Capitânia), o 4 (a vida com a mão real) e a folha do símbolo da vida (♦ / coração / a nave).
+>
+> 📍 **29/11 — O DRAFT DECIDIDO, IMPLEMENTADO E COMMITADO (ele joga tudo junto depois).** (spec
+> `specs/2026-11-29-draft-mesas-rerrolagem-design.md`, plano `plans/2026-11-29-draft-mesas-rerrolagem.md`, START § "O
+> DRAFT", folha `folhas/2026-11-29/draft/folha.html`)
+> - **Ele pulou a passada** (*"depois eu verifico tudo junto"*) e pediu o raciocínio de game design sênior da crítica do
+>   catálogo. A correção minha: o "gargalo do draft" de 28/11 era de um robô ao acaso; quem monta build já chegava ao
+>   topo de uma árvore em 88% — o raro é a épica do topo e ir atrás de uma carta.
+> - **A mesa que lê a mão** (×3 na continuação da árvore), **as 9 mesas** (+ o meio da F3 em t50 e da F4 em t88; as
+>   mãos 1 · 3 · 6 · 9) e **a rerrolagem paga com ESTRELAS** (a ideia dele; a opção A: um estoque da campanha, 1 estrela
+>   por rerrolagem, o 1-UP intocado). As vidas desvendadas (3 + Vida Extra + 1-UP, máx. 5, sem teto) e nada mudou nelas.
+> - **A leitura visual** (a pergunta dele sobre a confusão estoque × 1-UP): ☆☆☆ → ♦ na HUD, `[R] REROLAR ★ N` só na
+>   mesa, a linha do ensino uma vez.
+> - Testes verdes (os novos `test-draft`, `test-estoque-estrelas`, `_draft/_probe-rerrolagem.mjs`); a simulação do repo
+>   usa o sorteio do jogo. A "mais forte" chega ao Núcleo com ×6,0 (era ×5,1): o teto de dano segura.
 >
 > 📍 **28/11 — A ETAPA 3 FEITA (o enxame aprovado jogando), O RUMO DO CHEFÃO DECIDIDO, O CATÁLOGO ENXUTO FEITO; TUDO
 > COMMITADO E EMPURRADO. A PRÓXIMA SESSÃO COMEÇA COM ELE JOGANDO.** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`

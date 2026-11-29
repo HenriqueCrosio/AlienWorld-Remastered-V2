@@ -1,12 +1,18 @@
 # START — O REBALANCEAMENTO, A ORDEM NOVA (27/11)
 
-> A frase de arranque: **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 28/11 entraram a etapa 3 (o enxame de drones em nuvem e a
-> escada de vida), o RUMO DO CHEFÃO e o CATÁLOGO ENXUTO (24 → 20 cartas). PRIMEIRO EU JOGO: me prepare a passada
-> (as teclas, as mãos, o que olhar) e espere o meu retorno. Depois seguimos: as mesas e a rerrolagem, e o teto de
-> dano por segundo nos chefões."**
+> A frase de arranque: **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 29/11
+> entraram o DRAFT (a mesa que lê a mão, as 9 mesas, a rerrolagem com estrelas, ☆☆☆ → ♦), o TETO DE DANO nos chefões
+> (janela de 3 s, ×2·×3·×4·×5, a bomba A′) e a BOMBA nova (sem a de pânico, a espoleta de proximidade) — tudo
+> commitado. Eu joguei tudo junto: vou te contar o que senti em cada letra da passada (A a E). Registre antes de mexer
+> em qualquer coisa."**
 >
-> **A PRÓXIMA SESSÃO (28/11, pedido dele): ele joga PRIMEIRO.** Preparar a passada (§ "A passada dele" no fim deste
-> arquivo), esperar o retorno, e só então seguir: as mesas e a rerrolagem (o draft), o teto de dano por segundo.
+> **A PRÓXIMA SESSÃO COMEÇA AQUI (29/11, pedido dele): o retorno dele da § "A PASSADA DE 29/11 — TUDO JUNTO"** (as
+> letras A a E, no fim deste arquivo). Ouvir letra por letra, registrar na própria seção (o que ele disse, entre aspas),
+> e só então propor — uma pergunta de cada vez. Se ele ainda não jogou: subir o `npm run dev` (5173) e entregar a lista
+> de novo. Nada em `src` nem `.html` enquanto ele joga. Depois do retorno: o passo 3 do rumo (os atos da Torre e da
+> Capitânia), o passo 4 (a vida com a mão real, agora com o teto), a folha do símbolo da vida (♦ / coração / nave), os
+> números (Drone, Elétrico, fogo), a placa do casco na luta da Serpente.
+>
 > Substitui o `plans/2026-11-27-rebalanceamento-frente1-START.md` (as frentes 1–5 de 21/11 e os "alvos"), que fica como
 > registro. A análise das cartas de 21/11 e as decisões dele daquele dia continuam em
 > `plans/2026-11-21-rebalanceamento-START.md` (§1, §2). A folha-base de 26/11 (`folhas/2026-11-26/medicao/`) é a medida
@@ -28,8 +34,8 @@ raiz; o jogo: `docs/GDD.md`), as specs, os STARTs, as memórias, e o código de 
 | 1 | **As cartas:** a raridade, mudar ou tirar | ✅ 27/11, testado e commitado (§1) |
 | 2 | **As hitboxes:** a da NAVE primeiro (*"às vezes relam e não tomam dano, ou não relam e tomam dano"*), depois inimigos, destroços, peças das fases | ✅ 27/11, **aprovado jogando** (*"Ficou bom assim"*) e commitado — a colisão pelo DESENHO fora das lutas, 2 px de perdão; os chefões como estão, menos a Torre (plano `plans/2026-11-27-hitbox-pelo-desenho.md`) |
 | 3 | **Popular as fases:** mais inimigos e mais vida para os inimigos comuns | ✅ 28/11 — o ENXAME de drones em nuvem, aprovado jogando; a escada de vida; commitado e empurrado (§3) |
-| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | 🔶 28/11 o CATÁLOGO ENXUTO feito (24 → 20); falta **ele jogar**, depois as mesas e a rerrolagem, os números (§4) |
-| 4b | **O rumo do chefão** (decisão dele, 28/11): o teto de dano por segundo, cada ato acontece, a vida com a mão real | ⬜ depois do draft (§ "O RUMO DO CHEFÃO") |
+| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | 🔶 28/11 o CATÁLOGO ENXUTO feito (24 → 20); 29/11 ele pulou a passada (*"depois eu verifico tudo junto"*) e decidiu o DRAFT: a mesa que lê a mão (×3 na continuação), as 9 mesas (+ o meio da F3 e da F4), a rerrolagem paga com ESTRELAS (o estoque; o 1-UP não muda; ☆☆☆ → ♦ na HUD, ★ N só na mesa) — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`; ✅ **IMPLEMENTADO 29/11** (§ "O DRAFT"), commitado 29/11; falta **o retorno dele da passada de 29/11 (A a E)** (esta etapa + a passada de 28/11); depois os números (§4) |
+| 4b | **O rumo do chefão** (decisão dele, 28/11): o teto de dano por segundo, cada ato acontece, a vida com a mão real | 🔶 29/11 o **TETO DE DANO** decidido, implementado e commitado (§ "O TETO DE DANO E A BOMBA"); falta o passo 3 (os atos da Torre e da Capitânia) e o 4 (a vida) |
 | 5 | **A passada geral dele pelas fases** (a vida dos chefões só se precisar) | ⬜ |
 
 Depois: o commit do rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy.
@@ -124,7 +130,7 @@ folha; onde a caixa sobra (encosta e não toma dano) ou falta (toma sem encostar
   e F3 t5 e F4 t5 → nuvem média (~12); F2 e F3 ganham um trecho NOVO de +8 s com a nuvem grande (~22) — F2 em t76 (depois
   da sentinela e da mesa), F3 em t72 (depois do respiro pós-aranha) — e a onda de 8 drones do pico de cada uma sai; os
   chefões 97 → 105. Ele: *"Boa, pode seguir"*.
-  **FEITO no código (28/11, sem commit):** o evento `enxame` (`StageDirector`; a nuvem em `src/systems/enxame.ts`; os
+  **FEITO no código (28/11, commitado):** o evento `enxame` (`StageDirector`; a nuvem em `src/systems/enxame.ts`; os
   nascimentos no `GameScene.spawnWaves`, na borda direita, na altura exata), o roteiro da F2/F3/F4 como acima (a F3
   grande nasce até y 168, acima do casco; a F4 em y 64–152, a faixa que o corredor de 126 sempre deixa aberta). Medido
   no jogo (`ocupacao-depois.json`): os picos de drones na tela 10/17 (F2), 9/16 (F3), 10 (F4); as fases rodam até o
@@ -234,7 +240,7 @@ para os enxames, elites e inimigos, sem que os chefões *"que deram tanto trabal
 O princípio: os EFEITOS são o poder contra a multidão (o hack'n slash das fases); a ARMA é o que chega ao chefão, e o
 teto a segura. A decisão de 21/11 (os efeitos contam contra o chefão, reduzidos) entra sem medo, sob o teto.
 
-## O CATÁLOGO ENXUTO — feito em 28/11 (etapa 4, 1ª parte; sem commit)
+## O CATÁLOGO ENXUTO — feito em 28/11 (etapa 4, 1ª parte; commitado `a6b28dbd`)
 
 **A pergunta dele:** *"de forma critica, quais cartas são fora do padrao da industria e poderiam ser substituidas"*. A
 crítica (minha, 28/11): 24 cartas para 7 escolhas, várias de "+X%" que não se sentem, e árvores de 3 andares que não
@@ -271,7 +277,43 @@ pouco fora de contexto… já temos a bomba desde o começo, o missel é algo qu
 edições guardadas), não é dela. As fotos: `scripts/_cartas/_probe-telas.mjs` (o menu de controles, o Arquivo, a mesa
 com os níveis II).
 
-## A passada dele (o começo da próxima sessão, pedido dele em 28/11)
+## O DRAFT — decidido e implementado em 29/11 (etapa 4, 2ª parte; commitado 29/11)
+
+**O caminho (29/11):** ele pulou a passada (*"vamo seguir para as mesas e rerrolagem, depois eu verifico tudo junto"*)
+e pediu o mesmo raciocínio da crítica do catálogo (*"seja um desenvolvedor e game design senior"*). A crítica (minha,
+aprovada): a minha frase de 28/11 (*"o gargalo é o draft"*) era de um robô AO ACASO — quem monta build já chegava ao topo
+de uma árvore em 88%; o raro é a ÉPICA do topo e ir atrás de uma carta; o sorteio não sabia o que se monta (o §15 do
+documento dele pedia isso nos minichefes). **As decisões dele:**
+- **A mesa que lê a mão** (×3 na carta cuja árvore ele tem o pé) e **as 9 mesas** (+ o meio da F3 e da F4) — *"Sim,
+  seguem como propôs"*.
+- **A rerrolagem paga com ESTRELAS** — a ideia dele (*"a estrela pode ser a moeda de troca para o rerroll"*), a opção A:
+  cada estrela pega vai a um ESTOQUE da campanha e paga 1 rerrolagem; o 1-UP continua contando as 3 PEGAS NA FASE
+  (gastar nunca o desfaz). O drop do portador fica.
+- **As vidas** (a pergunta dele: *"o cap de vidas ainda é três?"*) — desvendado: 3 por fase + Vida Extra + 1-UP, máx. 5
+  na entrada, sem teto no código, a repetição sem limite; nada muda (o GDD §8 corrigido).
+- **A leitura visual** (*"o jogador tem em estoque 4 estrelas, mas na fase atual pegou apenas duas, ele vai achar que…
+  tem direito ao up"*): um significado, uma forma, e cada conta só onde é usada — ☆☆☆ → ♦ na HUD (casas que montam uma
+  vida), `[R] REROLAR ★ N` só na mesa, e a linha do ensino uma vez.
+
+**O que entrou** (o registro inteiro na §6½ da spec): `src/draft.ts`, `src/estoqueEstrelas.ts`,
+`NUMEROS.draft.continuacao`, `MESA_NO_TEMPO` F3 50 / F4 88 (os vãos medidos em 28/11), a rerrolagem nas duas portas da
+mesa (o meio da fase, a cutscene e o reset da alien), a `CartasScene` (R / botão Y), a HUD (`pecas.ts`), `?estrelas=N`
+(dev). A simulação do repo usa o sorteio do jogo. Folha `folhas/2026-11-29/draft/folha.html`.
+
+**Os testes (29/11):** `test-draft`, `test-estoque-estrelas` (novos), `scripts/_draft/_probe-rerrolagem.mjs` (em jogo,
+21 conferências), `test-cartas-regras`, `test-catalogo-cartas`, `test-numeros-cartas` (diz TUDO OK; o código de saída
+127 vem de antes, igual no HEAD), `test-sandbox-arvore`, `test-dev-atalhos`, `test-controles`, `test-mapas`,
+`test-preferencias`, `test-pausa`, `test-vida-inimigos`, `test-enxame`, `test-sonda-ondas`, `test-mascara-pixel`,
+`test-texto-encaixe`, o typecheck; em jogo `test-cartas-saidas-jogo`, `test-casco-teto-jogo`, `probe-teclas`,
+`probe-cartas-novas`, `probe-sandbox`, `probe-arquivo`, `test-colisao-furo-jogo`, `probe-mesa-texto` (a contagem
+passou a seguir o catálogo de hoje). ⚠️ `test-pausa-jogo`: só a falha antiga do sorteio sem semente; as partes da mesa
+passam.
+
+**Para ele olhar jogando:** a HUD ☆☆☆ → ♦ (lê como "3 = uma vida"?); a mesa com estrelas (o R, o número que cai, o
+ensino na 1ª); as mesas novas da F3 (t50, antes da aranha) e da F4 (t88); as épicas do topo aparecendo mais; se a
+rerrolagem fica generosa demais (o preço pode ir a 2 estrelas). `?estrelas=5` põe 5 no estoque na entrada da fase.
+
+## A passada de 28/11 (ele a pulou: *"depois eu verifico tudo junto"* — entrou na de 29/11 como a letra D)
 
 Ele joga ANTES de qualquer mudança. Não editar `src` nem `.html` enquanto ele joga (o Vite recarrega). Subir o
 `npm run dev` e entregar a lista abaixo; depois, ouvir e registrar o que ele disser aqui.
@@ -293,6 +335,49 @@ Núcleo; `8` escolhe a mão (nenhuma · mediana · forte · sandbox); `?sandbox`
 
 **Depois da passada:** as mesas e a rerrolagem (o draft), os números (Drone, Elétrico, fogo), o teto de dano por segundo
 e os atos dos chefões, a vida com a mão real; a placa do casco na luta da Serpente.
+
+## A PASSADA DE 29/11 — TUDO JUNTO (o draft, o teto, a bomba e a lista de 28/11 acima) ← A PRÓXIMA SESSÃO COMEÇA AQUI
+
+Entregue a ele em 29/11 (*"me prepare a passada para eu jogar tudo junto"*), tudo commitado e empurrado antes. Nada em
+`src` enquanto ele joga. **O retorno dele:** registrar aqui, embaixo de cada letra, o que ele disser (entre aspas),
+antes de propor qualquer mudança.
+
+**A. A campanha do menu, sem atalho (a peça principal):** as 9 mesas (o meio da F3 antes da aranha, o meio da F4 depois
+do golfinho); a mesa oferece a continuação do que ele já tem?; as estrelas ☆☆☆ → ♦ na HUD (lê como "3 = uma vida"?); a
+mesa com `[R] REROLAR ★ N` (o número cai, a linha do ensino só na 1ª vez); a rerrolagem generosa demais (o preço pode ir
+a 2)?; as épicas do topo aparecem?
+**B. Os chefões com a mão que ele montou:** o chefão ainda some rápido? a mão forte se sente forte (folga para desviar)
+ou "as cartas pararam"? o teto é invisível? A régua: Torre ×2 · Capitânia ×3 · Serpente ×4 · Guardião e Besta ×5.
+**C. A bomba:** explode em quem pega pela frente (o drone raspando)? nunca some fora da tela? a F1 (cai e explode perto
+da construção)? 3 por vida basta? Contra o chefão, entra sempre (12), mas não fura o teto.
+**D. A lista de 28/11** (acima): os níveis II, o fogo no enxame, a árvore elétrica, a Cadência, o menu de controles, os
+drones.
+**E. O símbolo da vida:** o ♦ incomoda? (a folha ♦ / coração / nave vem depois.)
+
+**Atalhos:** os de 28/11 (acima) + `?estrelas=5` (5 no estoque ao entrar na fase) + `?fase=capitania1&mao=forte` (direto
+na luta) + o `?sandbox` com o painel M (a linha `cortado pelo teto`).
+
+## O TETO DE DANO E A BOMBA — decidido e implementado em 29/11 (o passo 2 do rumo do chefão; commitado 29/11)
+
+Spec `specs/2026-11-29-teto-de-dano-e-bomba-design.md`. Uma pergunta de cada vez, e ele: *"pode implementar tudo"*.
+
+| Pergunta | A escolha dele |
+|---|---|
+| A forma | o teto DURO numa JANELA de 3 s (o de Enter the Gungeon; fonte `enterthegungeon.wiki.gg/wiki/Bosses`) |
+| O valor | o teto que SOBE: Torre ×2 · Capitânia ×3 · Serpente ×4 · Guardião e Besta ×5 do tiro base (4,5/s) |
+| A bomba | A′ — entra sempre inteira, mas OCUPA a janela (a crítica: fora do teto, 5 bombas × 12 por vida furavam o teto) |
+| A bomba de pânico | SAI inteira (*"ela poderia ser usada caso desse errado, mas deu certo"*) |
+| O pavio que passava dos inimigos | a ESPOLETA DE PROXIMIDADE (12 px até a borda do corpo) + explode na borda da tela em vez de sumir |
+
+A quantidade de bombas fica (3 por vida + Bomba Extra, reposta a cada fase e vida, sem acumular — o modelo das granadas
+do Metal Slug). O ♦ da vida: vem da HUD de 15/07 (`fb05dcee`), não de outro jogo; ele pensa num coração — a folha com ♦,
+coração e a nave miniatura (nos dois lugares juntos) vem depois.
+
+**Onde:** `src/tetoDeDano.ts` (puro) · `GameScene.janelaDoChefe` / `bulletHitBoss` / `ferirChefe` · `bombaRegras.ts`
+(`proximidade`, `distanciaAoCorpo`) · `Bombas.ts` (`perto`, a borda). **Testes:** `test-teto-dano`, `test-bomba-regras`,
+`probe-bomba-queda` (o drone raspando, a borda), `probe-bomba`, `scripts/_teto/_probe-teto.mjs` (em jogo, `--chefe`).
+**Medido (a sonda, a mão forte de dev, a nave parada na linha):** a Capitânia nunca perde mais que 40,5 em 3 s; a mão
+forte perde ~metade do dano; sem cartas nada é cortado; a bomba com a janela cheia tira os 12 e ocupa a janela.
 
 ## As leis de sempre
 

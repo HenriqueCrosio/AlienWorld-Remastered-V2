@@ -189,7 +189,11 @@ pegar outra descarta a atual.
 | Plasma Torch | **F** | 120 | Jato curto e contínuo, DPS brutal, obriga a chegar perto. |
 | Drone | **D** | 30s | Companheiro que espelha seus tiros. Temporário, não é arma — acumula com a atual. |
 
-Bombas: recurso separado (3 por vida), limpa a tela e dá i-frames.
+Bombas: recurso separado — 3 por vida (+1 por Bomba Extra, máx. 2), repostas cheias a cada fase e a cada vida perdida,
+sem acumular. Desde 03/10 é a BOMBA DE QUEDA (cai na atmosfera, é arremessada no vácuo; raio 36, dano 12; não limpa
+tiros nem dá i-frames); desde 29/11 explode PERTO de quem pega pela frente (a espoleta de proximidade, 12 px) e na borda
+da tela em vez de sumir. A limpa-tela antiga (a de pânico) saiu em 29/11. Contra o chefão ela entra sempre inteira, mas
+ocupa a janela do teto de dano (spec `superpowers/specs/2026-11-29-teto-de-dano-e-bomba-design.md`).
 
 ### A mini-gun COBRA — giro e calor
 
@@ -309,7 +313,9 @@ obstáculo está errado, não a condução.
 
 ## 8. Progressão e feedback
 
-- **Vidas:** 3 por run na campanha. Morrer reinicia a fase (não a campanha).
+- **Vidas:** 3 por FASE (cada fase, e cada repetição dela, começa com 3), + 1 com a carta Vida Extra, + 1 na fase
+  seguinte a uma coleção de 3 estrelas (o 1-UP) — no máximo 5 na entrada. Perder todas reinicia a fase (não a campanha),
+  sem limite de repetições. (Corrigido em 29/11: dizia "3 por run".)
 - **Score:** por inimigo + bônus de no-hit + multiplicador de condução (Flap = ×1.25).
 - **Medalhas:** preservadas do v2 — bronze/prata/ouro por faixa de score, na tela de fim.
 - **Persistência:** `localStorage` (recorde por modo e por condução, fases desbloqueadas, opções).

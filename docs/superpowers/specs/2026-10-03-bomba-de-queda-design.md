@@ -1,5 +1,8 @@
 # A bomba de queda — cai na atmosfera, é arremessada no vácuo (03/10/2026)
 
+> **29/11:** a de pânico SAIU (o `modo` não existe mais), e o CONTATO virou a ESPOLETA DE PROXIMIDADE (12 px até a borda
+> do corpo) + a explosão na borda da tela em vez de sumir — spec `2026-11-29-teto-de-dano-e-bomba-design.md` §3.
+
 > Etapa 1.5 do 🧭. Pedido dele ao testar a bomba no mapa de teclas novo: *"não existe nenhuma animação de bomba caindo
 > e ela mais parece um míssil do que uma bomba... bomba se solta da nave para cair em algum lugar, na F1 temos bases,
 > torres e artilharia, a bomba é para acertar solo"*. Brainstorming com ele em 03/10.
