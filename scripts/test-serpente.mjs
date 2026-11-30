@@ -6,6 +6,7 @@
 // body takes damage and the head about to fall is worth more, not double; each form's life doubles (provisional).
 //   node scripts/test-serpente.mjs
 import { LUTA, FORMAS, romboY, escondidaRombo, pulso, freadaDe, golpeMax } from '../src/entities/numerosSerpente.ts';
+import { exigidasDaForma, faltando, pisoDaForma, cortaPeloPiso } from '../src/entities/serpente/trava.ts';
 
 let falhas = 0;
 const ok = (c, m) => { console.log(c ? 'ok  ' : 'FALHA', m); if (!c) falhas++; };
@@ -20,7 +21,23 @@ ok(!('investida' in LUTA) && !('chuva' in LUTA), 'a investida saiu dos números 
 ok(romboY() === 142, 'o posto é o das maquetes (y 142): as habilidades tocam nele');
 ok(!('trocaPosto' in LUTA) && !('postosRombo' in LUTA), 'um posto só: sem troca de altura (ele: "movimento muito irreal")');
 ok(LUTA.cabecaVale > 1 && LUTA.cabecaVale < 2, `a cabeça que vai cair vale mais, mas não o dobro (${LUTA.cabecaVale}×)`);
-ok(LUTA.vida.A === 100 && LUTA.vida.B === 100 && LUTA.vida.C === 100 && LUTA.vida.fusao === 120, 'a vida de cada forma dobrou (o corpo inteiro leva dano)');
+// 30/11 (path A, spec 2026-11-30-trava-serpente-enguia): each form's life is its act's (A 45.7 s, B 25.7 s × 15/s), the
+// eel's too; C's act is short and keeps 100
+ok(LUTA.vida.A === 700 && LUTA.vida.B === 400 && LUTA.vida.C === 100 && LUTA.vida.fusao === 400, 'a vida do ato (30/11): A 700 · B 400 · C 100 · a enguia 400');
+// THE LOCK PER FORM (30/11): the head falls only after every skill of the form has ENDED once
+ok(exigidasDaForma('A', ['chuva', 'raio', 'gas']).join() === 'chuva,raio', 'a trava: a A (cai a ciano) espera a chuva e o raio dela — o gás é da verde e da laranja (30/11, noite)');
+ok(exigidasDaForma('A', ['gas']).length === 0 && exigidasDaForma('A', ['raio']).join() === 'raio', 'a trava: só o que está no ciclo (o atalho de dev filtra)');
+ok(exigidasDaForma('B', ['chuva', 'gas']).join() === 'chuva,gas', 'a trava: a B espera a chuva e o gás');
+ok(exigidasDaForma('C', []).join() === 'rajada,leque', 'a trava: a C espera a rajada e o leque');
+ok(exigidasDaForma('fusao', []).length === 0, 'a trava: a fusão não trava (a enguia tem a dela)');
+{
+  const vistas = new Set(['chuva']);
+  ok(faltando(['chuva', 'raio', 'gas'], vistas) === 'raio' && pisoDaForma(['chuva', 'raio', 'gas'], vistas) === 1, 'a trava: falta o raio → piso 1');
+  ok(pisoDaForma(['chuva'], vistas) === 0 && faltando(['chuva'], vistas) === null, 'a trava: tudo visto → sem piso');
+  ok(pisoDaForma([], vistas) === 0, 'a trava: nada exigido (o atalho hab=tiros) → sem piso');
+}
+ok(cortaPeloPiso(50, 10, 1) === 10 && cortaPeloPiso(5, 10, 1) === 4 && cortaPeloPiso(1, 10, 1) === 0, 'a trava: o piso corta o golpe (o resto bate no casco)');
+ok(cortaPeloPiso(5, 10, 0) === 5 && cortaPeloPiso(0.5, 10, 1) === 0, 'a trava: sem piso leva o que há; abaixo do piso nunca sobe');
 ok(golpeMax(LUTA.vida.A) >= 12, 'a bomba (12) cabe no teto por golpe de uma forma');
 // the brake: from the full scroll, the distance it takes is where the breach must be when it starts
 {

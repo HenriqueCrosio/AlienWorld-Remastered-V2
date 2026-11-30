@@ -41,6 +41,8 @@ export interface EstadoEnguia {
   hab: string | null;
   imune: boolean;
   podeMorrer: boolean;
+  /** her whole first cycle is over (30/11: the final-stretch lock, `LutaEnguia.cicloInteiro`) */
+  cicloInteiro: boolean;
   morta: boolean;
   acabou: boolean;
   final: boolean;
@@ -57,6 +59,8 @@ export interface EstadoEnguia {
 export interface RespostaPasso {
   estado: EstadoEnguia;
   cima: Uint8ClampedArray;
+  /** the breach lip and what lies on it (30/11: under the ship) */
+  labio: Uint8ClampedArray;
   baixo: Uint8ClampedArray;
   luz: Uint8ClampedArray;
   temLuz: boolean;
@@ -115,11 +119,11 @@ export class MotorEnguia {
     }
     return {
       estado: {
-        t: p.t, trecho: tr.nome, cap: tr.cap, hab: tr.hab ?? null, imune: L.imune, podeMorrer: L.podeMorrer, morta: L.morta,
+        t: p.t, trecho: tr.nome, cap: tr.cap, hab: tr.hab ?? null, imune: L.imune, podeMorrer: L.podeMorrer, cicloInteiro: L.cicloInteiro, morta: L.morta,
         acabou: L.acabou, final: L.final, cabeca: { x: (C.pescoco.x + C.focinho.x) / 2, y: (C.pescoco.y + C.focinho.y) / 2 },
         lombada, fissuras: s.fissuras, raspa: L.raspou,
       },
-      cima: this.alvo.cima, baixo: this.alvo.baixo, luz: this.alvo.luz, temLuz: this.alvo.temLuz,
+      cima: this.alvo.cima, labio: this.alvo.lonaLabio, baixo: this.alvo.baixo, luz: this.alvo.luz, temLuz: this.alvo.temLuz,
       caixa, mascara: this.alvo.mascara, perigos: L.agora.map((h) => h.forma),
       vivos: L.agora.filter((h) => h.tipo === 'fogo' || h.tipo === 'geiser' || h.tipo === 'eco')
         .map((h): [string, string, number] => [h.tipo, h.id, Math.round(h.forma.c ? h.forma.c.x : (h.forma.r!.x0 + h.forma.r!.x1) / 2)]),

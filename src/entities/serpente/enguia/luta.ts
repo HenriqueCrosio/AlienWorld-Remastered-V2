@@ -122,6 +122,11 @@ export class LutaEnguia {
   get morrendo(): boolean {
     return this.morta;
   }
+  /** her whole first cycle is over (30/11, the final-stretch lock): the pipes, the dive, the Echo and the run under the
+   * hull — the 2nd cycle was already asked, on the 1st one's way back (~42 s); or the final stretch is on */
+  get cicloInteiro(): boolean {
+    return this.ciclo >= 2 || this.final;
+  }
   /** nothing hurts her: the fusion's pause and the death */
   get imune(): boolean {
     return this.morta || this.trecho.hab === 'fusao';

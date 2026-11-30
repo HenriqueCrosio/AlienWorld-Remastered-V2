@@ -19,19 +19,32 @@ export function estagioDaFase(fase: string): Estagio | null {
   return null;
 }
 
+/**
+ * THE MOMENTS OF A STAGE THE DEV URL KNOWS (30/11, spec 2026-11-30-aranha-arena §2.5): not a boss phase — the stage
+ * itself, its clock jumped to `t` (out of the practice). `aranha` = the F3 2 s before the spider's name, 3 s before her.
+ */
+export const MOMENTOS_DEV: Record<string, { stage: Estagio; t: number }> = {
+  aranha: { stage: 3, t: 59 },
+};
+
 export interface AtalhoFase {
   stage: Estagio;
   fase: string;
   /** null = keep the registry's hand */
   mao: NomeMao | null;
+  /** a stage MOMENT (`MOMENTOS_DEV`): the clock jumps here, out of the practice; absent = a boss phase */
+  salto?: number;
 }
 
 /** `?fase=besta3&mao=mediana`. No (or an unknown) `fase` = no shortcut; an unknown `mao` = keep the hand. */
 export function lerAtalhoFase(qs: URLSearchParams): AtalhoFase | null {
   const fase = qs.get('fase');
   if (fase === null) return null;
+  const m = qs.get('mao');
+  const mao = ehNomeMao(m) ? m : null;
+  const momento = MOMENTOS_DEV[fase];
+  if (momento) return { stage: momento.stage, fase, mao, salto: momento.t };
   const stage = estagioDaFase(fase);
   if (stage === null) return null;
-  const m = qs.get('mao');
-  return { stage, fase, mao: ehNomeMao(m) ? m : null };
+  return { stage, fase, mao };
 }

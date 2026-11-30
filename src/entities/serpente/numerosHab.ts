@@ -18,7 +18,10 @@ export const HAB = {
   /** the gas counter takes this share of the form's HP */
   contra: 0.15,
   /** the pixel layer's two canvases: over her body, and under the ship (the ship is at depth 1, her at 30, the lip 35) */
-  profundidade: { cima: 36, baixo: 0.9 },
+  profundidade: { cima: 36, baixo: 0.9, labio: 0.97 },
+  // (`labio`, 30/11 — him: the plate in front of the breach was a layer in front of the ship, *"eu consigo entrar dentro
+  // da placa"*: the breach's lip is the HULL, under the ship (1) and over `baixo` and the eel's light (0.95); what of HER
+  // passed behind it is cut by its shape — `BossSerpente.cortarPeloLabio`, and the eel's own lip canvas)
   tiros: {
     variacoes: { A: ['mirado', 'leque', 'cerco'], B: ['mirado', 'leque', 'cerco'] } as Record<'A' | 'B', Variacao[]>,
     /** today's aimed shot: one head in turn, ±0.35 rad, 140 px/s */
@@ -110,6 +113,14 @@ export const HAB = {
     frente: 170,
     /** the thermometer: a shot through the thick gas adds this much (~12 shots); it cools this much per s */
     termoTiro: 1 / 12,
+    /**
+     * INCENDIÁRIO in the hand: each shot heats it this many times as much (~6 shots). ⚠️ 30/11, night — him: *"deixar o
+     * queimar interromper a skill do gas e do fogo da serpente é injusto para quem nao segue essa carta"* (his option 1):
+     * until then the card lit the gas at the FIRST touch (round 7: *"Caso tenha incendiar, a barrinha de termometro pega
+     * fogo e explode"*) — the orange never struck, and with the lock per head one shot "ended" the gas and freed the
+     * green's fall. The full thermometer still catches fire and bursts with the card (the round-7 look).
+     */
+    termoCarta: 2,
     termoEsfria: 0.04,
     /** the breath: down from her jaws (rad: 0.87 under the horizontal), a fan of ±0.22, particles per mock frame */
     vapor: { eixo: Math.PI - 0.87, abre: 0.22, taxa: 11 },

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { claraoDe } from '../systems/clarao/Clarao';
 import { CLARAO } from '../systems/clarao/claraoRegras';
-import { BARRA_CHEFAO_Y, GAME_HEIGHT, GAME_WIDTH, SCROLL_SPEED } from '../config';
+import { BARRA_CHEFAO_Y, COLORS, GAME_HEIGHT, GAME_WIDTH, SCROLL_SPEED } from '../config';
 import type { EnemySystem } from '../systems/EnemySystem';
 import type { Fx } from '../systems/Fx';
 import { Som } from '../som/Som';
@@ -24,6 +24,7 @@ import { Chuva } from './serpente/chuva';
 import { Raio } from './serpente/raio';
 import { Gas } from './serpente/gas';
 import { Tocador } from './serpente/tocador';
+import { cortaPeloPiso, exigidasDaForma, faltando, pisoDaForma } from './serpente/trava';
 import type { NomeHab, Ponto } from './serpente/tipos';
 import { FORMAS, LUTA, escondidaRombo, freadaDe, golpeMax, pulso, romboY, type FormaLuta } from './numerosSerpente';
 
@@ -147,6 +148,14 @@ export class BossSerpente implements StageBoss {
 
   /** O ROMBO: a faixa do casco que entra INTEIRA e estoura na chegada (S1b); o LÁBIO nasce no estouro. */
   private romboLabio: Phaser.GameObjects.Image | null = null;
+  /**
+   * O LÁBIO RECORTA ELA (30/11 — ele, de 28/11: a placa em frente ao rombo estava uma camada à frente da nave, *"eu
+   * consigo entrar dentro da placa"*). O lábio é o CASCO: desceu para baixo da nave (`HAB.profundidade.labio`), e o que é
+   * DELA e passava atrás dele é recortado pela forma dele — um stencil invertido (a máscara de bitmap perderia a mistura
+   * aditiva das veias e dos fios). A forma é a dos pixels opacos da textura (o alfa dela é só 0 ou 255).
+   */
+  private formaLabio: Phaser.GameObjects.Graphics | null = null;
+  private mascaraLabio: Phaser.Display.Masks.GeometryMask | null = null;
   /** A CHEGADA: o rombo entra com o casco (`chegando`), o mundo freia (`freando`), o casco treme (`tremendo`) e estoura,
    * e ela sobe (`subindo`). `velMundo` é a velocidade do mundo que ela deixa (px/s) — a cena a lê em `mundo`. */
   private entrada: 'chegando' | 'freando' | 'tremendo' | 'subindo' | null = 'chegando';
@@ -173,7 +182,26 @@ export class BossSerpente implements StageBoss {
   private readonly sombra: Phaser.GameObjects.Image;
 
   private readonly barBg: Phaser.GameObjects.Rectangle;
+  /** A BARRA EM CAMADAS (30/11): a da Serpente (azul, por cima) e a da enguia (vermelha, por baixo), com a borda */
   private readonly bar: Phaser.GameObjects.Rectangle;
+  private readonly barFim: Phaser.GameObjects.Rectangle;
+  private readonly barBorda: Phaser.GameObjects.Rectangle;
+  private static readonly BARRA_AZUL = 0x3f8fd8;
+  private static readonly BORDA_AZUL = 0x8cc8ff;
+  /**
+   * A TRAVA POR FORMA (30/11, spec `2026-11-30-trava-serpente-enguia`): as habilidades da forma que já TERMINARAM (a C:
+   * a rajada e o leque que já saíram) — a cabeça só cai depois de todas. O golpe que o piso segura bate no casco: o
+   * brilho frio do Guardião, aceso enquanto os golpes seguem batendo (sem pisca-pisca, a lição de 03/11).
+   */
+  private readonly vistasForma = new Set<string>();
+  /** os padrões da C já disparados que ainda não voaram o bastante para contar (`vistoDepoisDoVoo`) */
+  private readonly noAr = new Set<string>();
+  private static readonly VOO_VISTO_S = 1;
+  private frioAte = 0;
+  private static readonly CASCO_FRIO = 0x7a8290;
+  private static readonly FRIO_MS = 120;
+  /** o nome do TETO DE DANO (29/11) a luta inteira: o da Serpente — a enguia também (30/11, spec §4.5) */
+  readonly quemTeto = 'serpente';
   /** UM de cada, criados aqui e reaproveitados a luta inteira (armadilha nº 5). */
   private readonly muzzleFx: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly smokeFx: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -295,16 +323,26 @@ export class BossSerpente implements StageBoss {
       })
       .setDepth(29);
 
-    this.barBg = scene.add.rectangle(GAME_WIDTH / 2, BARRA_CHEFAO_Y, 160, 4, 0x531a30).setDepth(100);
-    this.bar = scene.add
-      .rectangle(GAME_WIDTH / 2 - 80, BARRA_CHEFAO_Y, 160, 4, 0xff3a78)
+    // A BARRA EM CAMADAS (30/11, as cores do Guardião — `BossNucleo`): a da Serpente por cima da da enguia
+    this.barBg = scene.add.rectangle(GAME_WIDTH / 2, BARRA_CHEFAO_Y, 160, 4, COLORS.enemyDark).setDepth(100);
+    this.barFim = scene.add
+      .rectangle(GAME_WIDTH / 2 - 80, BARRA_CHEFAO_Y, 160, 4, COLORS.enemyBright)
       .setOrigin(0, 0.5)
       .setDepth(101);
+    this.bar = scene.add
+      .rectangle(GAME_WIDTH / 2 - 80, BARRA_CHEFAO_Y, 160, 4, BossSerpente.BARRA_AZUL)
+      .setOrigin(0, 0.5)
+      .setDepth(102);
+    this.barBorda = scene.add
+      .rectangle(GAME_WIDTH / 2, BARRA_CHEFAO_Y, 162, 6)
+      .setStrokeStyle(1, BossSerpente.BORDA_AZUL)
+      .setDepth(103);
 
     // AS HABILIDADES (02/11): a camada de pixels, o tocador dos conjuntos, as luzes, e a fachada
     this.camada = new CamadaPixels(scene);
     this.tocador = new Tocador(this.sprite, () => this.fase.anim);
     this.luzes = new Luzes(scene);
+    this.cortarPeloLabio();
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const self = this;
     this.corpoHab = {
@@ -468,6 +506,11 @@ export class BossSerpente implements StageBoss {
     this.t += dt;
     if (this.imune > 0) this.imune -= dt;
     this.alvo = target;
+    // o brilho frio da trava: some ~120 ms depois do último golpe que o casco segurou
+    if (this.frioAte && this.scene.time.now >= this.frioAte) {
+      this.frioAte = 0;
+      if (this.sprite.active) this.sprite.clearTint();
+    }
 
     // a enguia: a arte dela lida aos poucos (uns PNGs por quadro, até mandar ao worker); depois, o relógio dela anda
     // desde as luzes da fusão (a resposta do worker chega num quadro seguinte)
@@ -626,7 +669,30 @@ export class BossSerpente implements StageBoss {
 
   private criarLabio(): void {
     if (this.romboLabio || !this.rombo || !this.scene.textures.exists('serpenteRomboLabio')) return;
-    this.romboLabio = this.scene.add.image(this.rombo.x, this.rombo.y, 'serpenteRomboLabio').setOrigin(0.5, 1).setDepth(35);
+    this.romboLabio = this.scene.add.image(this.rombo.x, this.rombo.y, 'serpenteRomboLabio').setOrigin(0.5, 1).setDepth(HAB.profundidade.labio);
+    this.formaLabio = formaOpaca(this.scene, 'serpenteRomboLabio');
+    this.mascaraLabio = this.formaLabio.createGeometryMask().setInvertAlpha(true);
+    this.moverLabio();
+    this.cortarPeloLabio();
+  }
+
+  /** o lábio e a forma dele no rombo (o rombo anda com o mundo até ele parar); a forma no pixel inteiro, como o
+   * `roundPixels` desenha a imagem */
+  private moverLabio(): void {
+    const l = this.romboLabio;
+    if (!l || !this.rombo) return;
+    l.setPosition(this.rombo.x, this.rombo.y);
+    this.formaLabio?.setPosition(Math.round(l.x - l.displayOriginX), Math.round(l.y - l.displayOriginY));
+  }
+
+  /** tudo o que é dela e fica entre o lábio e a camada de cima (36): o corpo, as veias, a sombra, as luzes, a fumaça dos
+   * cotos, o cascalho e os fios da fusão (o clarão da boca, a 50, e o pó, a −0,3, nunca passaram atrás do lábio) */
+  private cortarPeloLabio(): void {
+    const m = this.mascaraLabio;
+    if (!m) return;
+    // (no treino velho o lábio nasce no construtor, antes das veias, da sombra e das luzes: o fim do construtor chama de novo)
+    const dela = [this.sprite, this.veias, this.sombra, this.smokeFx, this.cascalhoFx, ...(this.luzes?.objetos() ?? []), ...this.fusaoObjs];
+    for (const o of dela) if (o && 'setMask' in o) (o as Phaser.GameObjects.Image).setMask(m);
   }
 
   /** O CASCO EXPLODE E O BURACO SE ABRE (ele): os pixels da faixa inteira onde o rombo vai ser voam, e ela vira o rombo. */
@@ -689,16 +755,19 @@ export class BossSerpente implements StageBoss {
     if (l === 'C') return this.atacarC(dt);
     if (l === 'fusao') return this.atacarFusao(dt, target);
     // A e B: O CICLO (spec §2.1–2.2). O atalho de dev força uma habilidade (ou só as pausas: `tiros`)
-    const ciclo = HAB.ciclo[l];
-    const lista = this.dev?.hab === 'tiros' ? [] : this.dev?.hab ? ciclo.filter((n) => n === this.dev?.hab) : ciclo;
+    const lista = this.listaDoCiclo();
     const c = this.ciclo;
     c.t += dt;
     switch (c.estado) {
       case 'pausa': {
-        if (HAB.pausa.tiros.some((tt) => cruza(c.t - dt, c.t, tt))) this.tiros.comum();
+        // A TRAVA SE ENCURTA SOZINHA (30/11, a regra do Guardião): com a vida no piso, sem pausa — vem a que falta
+        const travada = this.travada;
+        if (travada) c.t = Math.max(c.t, HAB.pausa.dur);
+        else if (HAB.pausa.tiros.some((tt) => cruza(c.t - dt, c.t, tt))) this.tiros.comum();
         if (c.t < HAB.pausa.dur) return;
         c.t = 0;
-        const nome = lista.length ? rodizio(lista, c.passo) : null;
+        const quer = travada ? (faltando(exigidasDaForma(l, lista), this.vistasForma) as NomeHab | null) : null;
+        const nome = quer ?? (lista.length ? rodizio(lista, c.passo) : null);
         c.passo++;
         // (sem o módulo dela ainda — ou nenhuma: outra pausa)
         if (!nome || !this.habs[nome]) return;
@@ -713,6 +782,8 @@ export class BossSerpente implements StageBoss {
       case 'hab': {
         const h = c.hab ? this.habs[c.hab] : undefined;
         if (!h || !h.viva) {
+          // a habilidade TERMINOU: conta para a trava da forma
+          if (c.hab) this.vistasForma.add(c.hab);
           if (h?.restos) this.rescaldo = h;
           c.estado = 'pausa';
           c.t = 0;
@@ -721,6 +792,52 @@ export class BossSerpente implements StageBoss {
         return;
       }
     }
+  }
+
+  /**
+   * Um padrão da C conta para a trava depois de o último tiro dele VOAR `VOO_VISTO_S` (a fusão apaga os tiros em voo:
+   * contado no disparo, a mão forte matava a C em 0,6 s e o jogador não via nada). Enquanto voa, a trava não o repete.
+   */
+  private vistoDepoisDoVoo(nome: string, ateOUltimoS: number): void {
+    const forma = this.faseIdx;
+    this.noAr.add(nome);
+    this.scene.time.delayedCall((ateOUltimoS + BossSerpente.VOO_VISTO_S) * 1000, () => {
+      this.noAr.delete(nome);
+      if (this.faseIdx === forma && !this.dead) this.vistasForma.add(nome);
+    });
+  }
+
+  /** as habilidades do ciclo desta forma (o atalho de dev força uma, ou nenhuma com `hab=tiros`) */
+  private listaDoCiclo(): NomeHab[] {
+    const ciclo = HAB.ciclo[this.fase.luta];
+    return this.dev?.hab === 'tiros' ? [] : this.dev?.hab ? ciclo.filter((n) => n === this.dev?.hab) : ciclo;
+  }
+
+  /** o piso da vida da forma agora (a trava por forma): 1 enquanto falta uma habilidade terminar */
+  private get pisoForma(): number {
+    if (this.emEnguia) return 0;
+    return pisoDaForma(exigidasDaForma(this.fase.luta, this.listaDoCiclo()), this.vistasForma);
+  }
+
+  /** a trava segura a vida (está no piso): o ciclo puxa a habilidade que falta */
+  private get travada(): boolean {
+    const p = this.pisoForma;
+    return p > 0 && this.hpFase <= p + 1e-6;
+  }
+
+  /**
+   * A BARRA EM CAMADAS (30/11, as cores do Guardião): a da Serpente (o que resta de A + B + C; azul, borda azul) por cima
+   * da da enguia (vermelha, cheia); acabada a Serpente, a borda fica vermelha e a barra é a dela (sem a enguia, a da fusão).
+   */
+  private atualizarBarra(): void {
+    const formas = BossSerpente.FASES.slice(0, -1);
+    const total = formas.reduce((s, f) => s + f.hp, 0);
+    const naSerpente = this.faseIdx < formas.length;
+    const resta = naSerpente ? Math.max(0, this.hpFase) + formas.slice(this.faseIdx + 1).reduce((s, f) => s + f.hp, 0) : 0;
+    const fim = this.vidaEnguia ? this.vidaEnguia.fracao : naSerpente ? 1 : Math.max(0, this.hpFase / LUTA.vida.fusao);
+    this.barFim.width = 160 * fim;
+    this.bar.width = 160 * Math.max(0, resta / total);
+    this.barBorda.setStrokeStyle(1, resta > 0 ? BossSerpente.BORDA_AZUL : COLORS.enemyBright);
   }
 
   private comecarHab(): void {
@@ -743,13 +860,26 @@ export class BossSerpente implements StageBoss {
     this.cdPrincipal -= dt;
     this.cdSecundario -= dt;
     const C = HAB.tiros.C;
+    // a trava da C (30/11): a rajada e o leque saem uma vez — e VOAM (a fusão apaga os tiros em voo) — antes da cabeça
+    // cair; travada, o que falta (e não está no ar) vem agora
+    if (this.travada) {
+      const f = faltando(exigidasDaForma('C', []), this.vistasForma);
+      if (f === 'rajada' && !this.noAr.has(f)) this.cdPrincipal = Math.min(this.cdPrincipal, 0);
+      if (f === 'leque' && !this.noAr.has(f)) this.cdSecundario = Math.min(this.cdSecundario, 0);
+    }
     if (this.cdPrincipal <= 0) {
       this.cdPrincipal = C.rajada.cada;
-      this.comGesto(() => this.tiros.rajadaC());
+      this.comGesto(() => {
+        this.tiros.rajadaC();
+        this.vistoDepoisDoVoo('rajada', (C.rajada.n - 1) * C.rajada.entre);
+      });
     }
     if (this.cdSecundario <= 0) {
       this.cdSecundario = C.leque.cada;
-      this.comGesto(() => this.tiros.lequeC());
+      this.comGesto(() => {
+        this.tiros.lequeC();
+        this.vistoDepoisDoVoo('leque', 0);
+      });
     }
   }
 
@@ -963,7 +1093,7 @@ export class BossSerpente implements StageBoss {
   private sincronizarCabeca(): void {
     const p = this.posCabeca();
     this.cabeca.setPosition(p.x, p.y);
-    if (this.romboLabio && this.rombo) this.romboLabio.setPosition(this.rombo.x, this.rombo.y);
+    this.moverLabio();
     this.sprite.setDepth(30);
     this.aplicarCorpo();
     this.sincronizarVeias();
@@ -1066,7 +1196,7 @@ export class BossSerpente implements StageBoss {
     const proxima = this.faseIdx === BossSerpente.FASES.length - 2 ? 'enguia' : BossSerpente.FASES_DEV[this.faseIdx + 1];
     this.hpTotal -= this.hpFase;
     this.hpFase = 0;
-    this.bar.width = 160 * Math.max(0, this.hpTotal / this.maxHpTotal);
+    this.atualizarBarra();
     this.transicao();
     return proxima;
   }
@@ -1076,10 +1206,18 @@ export class BossSerpente implements StageBoss {
     if (this.dead || this.entering || this.imune > 0 || this.corpo === 'nada') return false;
 
     // O TETO POR GOLPE (30/10, `golpeMax`): nenhum acerto tira mais de 1/3 da vida da forma (a bomba tira 12).
-    amount = Math.min(amount, golpeMax(this.fase.hp));
-    this.hpFase -= amount;
-    this.hpTotal -= amount;
-    this.bar.width = 160 * Math.max(0, this.hpTotal / this.maxHpTotal);
+    // A TRAVA POR FORMA (30/11): a vida não passa do piso enquanto falta uma habilidade da forma terminar; o golpe
+    // segurado bate no casco. Um golpe maior que a forma inteira (só os scripts de dev) atravessa, como no Guardião.
+    const golpe = Math.min(amount, golpeMax(this.fase.hp));
+    const tirado = cortaPeloPiso(this.hpFase, golpe, amount >= this.fase.hp ? 0 : this.pisoForma);
+    if (tirado <= 0) {
+      this.frioAte = this.scene.time.now + BossSerpente.FRIO_MS;
+      this.sprite.setTint(BossSerpente.CASCO_FRIO);
+      return false;
+    }
+    this.hpFase -= tirado;
+    this.hpTotal -= tirado;
+    this.atualizarBarra();
 
     // O clarão de dano só no acerto da CABEÇA (03/11): com o corpo inteiro levando dano, piscar a cada tiro no corpo
     // virava um pisca-pisca rosa a luta toda (medido no filme da sonda `corpo`: 1 quadro em 3). No corpo, a fagulha e a
@@ -1113,9 +1251,9 @@ export class BossSerpente implements StageBoss {
     const e = this.enguia?.estado, v = this.vidaEnguia;
     if (this.dead || !e || !v || !this.enguia) return false;
     const antes = v.hp;
-    const r = v.fere(Math.min(amount, golpeMax(LUTA.vida.fusao)), { podeMorrer: e.podeMorrer, imune: e.imune });
+    const r = v.fere(Math.min(amount, golpeMax(LUTA.vida.fusao)), { podeMorrer: e.podeMorrer, imune: e.imune, cicloInteiro: e.cicloInteiro });
     this.hpTotal -= antes - v.hp;
-    this.bar.width = 160 * Math.max(0, this.hpTotal / this.maxHpTotal);
+    this.atualizarBarra();
     if (this.dev?.roteiro !== 'maquete') {
       for (const pct of r.mordidas) this.enguia.mordida(pct);
       if (r.morreu) this.enguia.mata();
@@ -1126,7 +1264,7 @@ export class BossSerpente implements StageBoss {
   /** A cabeça-alvo e o casco seguem a enguia (o último quadro pronto do worker). */
   private sincronizarEnguia(): void {
     const e = this.enguia?.estado;
-    if (this.romboLabio && this.rombo) this.romboLabio.setPosition(this.rombo.x, this.rombo.y);
+    this.moverLabio();
     this.veias.setVisible(false);
     this.sombra.setVisible(false);
     if (!e) return;
@@ -1197,6 +1335,8 @@ export class BossSerpente implements StageBoss {
     this.faseIdx = i;
     const f = this.fase;
     this.hpFase = f.hp;
+    this.vistasForma.clear();
+    this.noAr.clear();
     this.tocador.soltar();
     this.ciclo = { estado: 'pausa', t: 0, passo: 0, hab: null };
     // PARAR A ANIMACAO ANTES DA TEXTURA (armadilha 26): sem o stop, o Phaser repoe o quadro da animacao velha por cima
@@ -1325,6 +1465,7 @@ export class BossSerpente implements StageBoss {
     if (comEnguia) this.enguia?.comeca();
     const nucleo = comEnguia ? null : this.scene.add.image(cx, cy, 'fusaoNucleo').setDepth(34).setScale(0).setAlpha(0).setName('nucleoDaFusao');
     if (nucleo) this.fusaoObjs.push(nucleo);
+    if (nucleo && this.mascaraLabio) nucleo.setMask(this.mascaraLabio);
     origens.forEach((o, i) => {
       const fio = this.scene.add
         .image(o.x, o.y, 'spark')
@@ -1335,12 +1476,14 @@ export class BossSerpente implements StageBoss {
         .setAlpha(0)
         .setName('fioDaFusao');
       this.fusaoObjs.push(fio);
+      if (this.mascaraLabio) fio.setMask(this.mascaraLabio);
       // acende NO LUGAR, espera, e só então viaja (acender e viajar ao mesmo tempo esconderia de onde ele saiu)
       // (no filme da 1ª versão, a 2,4, eram quadradinhos no fundo do buraco: maiores, e com o halo do `flash`)
       this.scene.tweens.add({ targets: fio, scale: 3.6, alpha: 1, duration: 200, ease: 'Quad.easeOut' });
       // (o halo é o `puff`, redondo — o `flash` é a ESTRELA que ele tirou do jogo na S1, e voltava aqui dentro do rombo)
       const halo = this.scene.add.image(o.x, o.y, 'puff').setTint(BossSerpente.CORES_CABECAS[i]).setBlendMode(Phaser.BlendModes.ADD).setDepth(34).setScale(0).setAlpha(0.6);
       this.fusaoObjs.push(halo);
+      if (this.mascaraLabio) halo.setMask(this.mascaraLabio);
       this.scene.tweens.add({ targets: halo, scale: 0.9, duration: 200, ease: 'Quad.easeOut' });
       this.scene.tweens.add({ targets: halo, x: cx, y: cy, delay: 300, duration: conv * 1000 - 200, ease: 'Quad.easeIn', onComplete: () => halo.destroy() });
       this.scene.tweens.add({ targets: fio, x: cx, y: cy, delay: 300, duration: conv * 1000 - 200, ease: 'Quad.easeIn', onComplete: () => fio.destroy() });
@@ -1382,7 +1525,7 @@ export class BossSerpente implements StageBoss {
       const inicio = this.dev?.vida != null ? Math.max(0.01, Math.min(1, this.dev.vida / 100)) : 1;
       this.vidaEnguia = new VidaEnguia(LUTA.vida.fusao, inicio);
       this.hpTotal -= LUTA.vida.fusao * (1 - inicio);
-      this.bar.width = 160 * Math.max(0, this.hpTotal / this.maxHpTotal);
+      this.atualizarBarra();
       this.sprite.anims.stop();
       this.sprite.setVisible(false);
       this.definirCorpo('nada');
@@ -1428,9 +1571,13 @@ export class BossSerpente implements StageBoss {
     this.sprite.destroy();
     if (this.cabeca.active) this.cabeca.destroy();
     this.romboLabio?.destroy();
+    this.mascaraLabio?.destroy();
+    this.formaLabio?.destroy();
     this.veias.destroy();
     this.sombra.destroy();
     this.bar.destroy();
+    this.barFim.destroy();
+    this.barBorda.destroy();
     this.barBg.destroy();
     this.muzzleFx.destroy();
     this.smokeFx.destroy();
@@ -1443,4 +1590,31 @@ export class BossSerpente implements StageBoss {
     this.enguia?.destroy();
     this.enguia = null;
   }
+}
+
+/**
+ * A FORMA OPACA de uma textura (alfa ≥ 128), em retângulos de uma linha — para a máscara de stencil do lábio
+ * (`BossSerpente.cortarPeloLabio`). Fora da lista de exibição; o topo-esquerdo dela é o da textura.
+ */
+function formaOpaca(scene: Phaser.Scene, chave: string): Phaser.GameObjects.Graphics {
+  const src = scene.textures.get(chave).getSourceImage() as CanvasImageSource & { width: number; height: number };
+  const cv = document.createElement('canvas');
+  cv.width = src.width;
+  cv.height = src.height;
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(src, 0, 0);
+  const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  const g = scene.make.graphics({}, false).fillStyle(0xffffff, 1);
+  for (let y = 0; y < cv.height; y++) {
+    let x0 = -1;
+    for (let x = 0; x <= cv.width; x++) {
+      const cheio = x < cv.width && d[(y * cv.width + x) * 4 + 3] >= 128;
+      if (cheio && x0 < 0) x0 = x;
+      else if (!cheio && x0 >= 0) {
+        g.fillRect(x0, y, x - x0, 1);
+        x0 = -1;
+      }
+    }
+  }
+  return g;
 }

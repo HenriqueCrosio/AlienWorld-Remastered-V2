@@ -257,7 +257,9 @@ async function matarCabeca(formaEsperada) {
             ? '1c'
             : 'base';
       if (forma === alvo) return { fim: false, forma };
-      b.damage(4);
+      // (30/11: the lock per form holds the head until its skills end — a dev hit bigger than the form passes it, the
+      // Guardian's rule; the per-hit cap makes it three hits)
+      b.damage(999);
       return { fim: false, forma };
     }, formaEsperada);
     if (r.fim) return 'morto';

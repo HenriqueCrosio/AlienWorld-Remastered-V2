@@ -2,9 +2,10 @@
  * THE PIXEL LAYER, the pure part (spec §5.1). The mock blends every effect onto the finished frame (`put`:
  * out = out + (c − out)·a). In the game the effects live on their own transparent canvases, composited over the scene:
  * `sobre` is Porter-Duff "over" with straight alpha, which composites to the same colour. Two canvases
- * (`HAB.profundidade`): a pixel over HER BODY (or the breach lip) goes to the upper one, over her; any other to the lower
- * one, under the ship — the mock's order (scene, her, lip, effects, the ship on top). The ship sits at depth 1, under
- * her (the squid's ink rule), so one canvas could not be both over her and under the ship.
+ * (`HAB.profundidade`): a pixel over HER BODY goes to the upper one, over her; any other to the lower one, under the
+ * ship — the mock's order (scene, her, lip, effects, the ship on top). The ship sits at depth 1, under her (the squid's
+ * ink rule), so one canvas could not be both over her and under the ship. 30/11: a third, for a pixel over the breach
+ * LIP — the lip went under the ship (`HAB.profundidade.labio`), and what lies on it goes over it and under the ship.
  */
 import type { Put, RGB } from './tipos';
 
@@ -83,14 +84,17 @@ export function acertoNoCorpo(
 
 export class Lona {
   readonly cima = new Uint8ClampedArray(W * H * 4);
+  /** 30/11: what lies on the breach LIP — the lip went under the ship (`HAB.profundidade.labio`), so does this */
+  readonly labio = new Uint8ClampedArray(W * H * 4);
   readonly baixo = new Uint8ClampedArray(W * H * 4);
-  /** 1 where her body (or the breach lip) is opaque this frame */
+  /** where her body is opaque this frame (`CORPO_DELA`), or the breach lip in front of her (`CORPO_LABIO`) */
   readonly corpo = new Uint8Array(W * H);
   /** something was drawn since the last clear */
   sujou = false;
 
   limpar(): void {
     this.cima.fill(0);
+    this.labio.fill(0);
     this.baixo.fill(0);
     this.sujou = false;
   }
@@ -99,8 +103,11 @@ export class Lona {
     x = Math.round(x);
     y = Math.round(y);
     if (x < 0 || x >= W || y < 0 || y >= H) return;
-    const j = y * W + x;
-    sobre(this.corpo[j] ? this.cima : this.baixo, j * 4, c, a);
+    const j = y * W + x, k = this.corpo[j];
+    sobre(k === CORPO_LABIO ? this.labio : k ? this.cima : this.baixo, j * 4, c, a);
     this.sujou = true;
   };
 }
+
+/** the `Lona.corpo` marks: her body; the breach lip (marked after her, so the lip wins where it covers her) */
+export const CORPO_DELA = 1, CORPO_LABIO = 2;

@@ -48,6 +48,7 @@ import { BossSerpente } from '../entities/BossSerpente';
 import { LUTA as LUTA_SERPENTE } from '../entities/numerosSerpente';
 import { BossNucleo } from '../entities/BossNucleo';
 import { Golfinho, type SentidoGolfinho } from '../entities/Golfinho';
+import { BarraCurta } from '../systems/BarraCurta';
 import { Agua } from '../systems/Agua';
 import { Esfincter } from '../entities/esfincter';
 import { SHIPS, DEFAULT_SHIP, naveEscolhida, visualDaNave } from '../ships';
@@ -162,6 +163,13 @@ export class GameScene extends Phaser.Scene {
   private agua!: Agua;
   /** O `t` que o relógio da fase não passa enquanto o golfinho viver (`seguraEm` do roteiro). */
   private golfinhoSeguraEm = Infinity;
+  /**
+   * A ARANHA DO CASCO na arena do golfinho (30/11, spec 2026-11-30-aranha-arena §2.1): a do roteiro (o evento
+   * `miniboss` da F3), o `t` que o relógio não passa enquanto ela viver, e a barra curta dela.
+   */
+  private aranha: Phaser.Physics.Arcade.Sprite | null = null;
+  private aranhaSeguraEm = Infinity;
+  private barraAranha: BarraCurta | null = null;
   private golfinhoColliders: Phaser.Physics.Arcade.Collider[] = [];
   /**
    * O relógio do DUELO (s desde que o golfinho nasceu; bloco H): os outros da espécie passam ao fundo nele, não no da
@@ -194,6 +202,8 @@ export class GameScene extends Phaser.Scene {
   private practice = false;
   /** DEV (spec 2026-11-24-besta-refeita §7): walks the boss to the phase of `?fase=` or of key 8's restart. */
   private devIrPara: IrParaFase | null = null;
+  /** DEV: the stage MOMENT this entry jumped to (`?fase=aranha` → 59; key 8 restarts there); null = none */
+  private devSalto: number | null = null;
   /** Veio do hangar, com a decolagem já ouvida na tela preta. */
   private decolou = false;
   /** O SANDBOX de dev, se a fase foi aberta por ele (ver `src/sandbox/`). */
@@ -381,6 +391,8 @@ export class GameScene extends Phaser.Scene {
     devFase?: string;
     /** DEV: the card hand of this entry (`?mao=`, key 8) — set after `entrarNaFase`, which zeroes the F1. */
     devMao?: string[];
+    /** DEV: a stage MOMENT (`?fase=aranha`, 30/11): the clock jumps to this `t`, out of the practice. */
+    devSalto?: number;
   }): void {
     this.decolou = data.decolou ?? false;
     this.eliteEmCena = false;
@@ -397,6 +409,7 @@ export class GameScene extends Phaser.Scene {
     this.sandbox = data.sandbox ?? null;
     this.serpenteDev = data.serpente ?? null;
     this.devIrPara = import.meta.env.DEV && data.devFase ? new IrParaFase(data.devFase) : null;
+    this.devSalto = import.meta.env.DEV && data.devSalto !== undefined && !this.practice ? data.devSalto : null;
     // A ZONA VEM DA FASE. É ela que decide a condução no modo diegético — e é por isso que a
     // Fase 2 começa em voo livre sem que ninguém escolha nada.
     this.zone = this.stage.zone;
@@ -404,6 +417,9 @@ export class GameScene extends Phaser.Scene {
     this.golfinho = null;
     this.golfinhoSeguraEm = Infinity;
     this.golfinhoColliders = [];
+    this.aranha = null;
+    this.aranhaSeguraEm = Infinity;
+    this.barraAranha = null;
     this.waves = [];
     this.enxame = [];
     this.propRate = 0;
@@ -585,6 +601,21 @@ export class GameScene extends Phaser.Scene {
         this.parallax.regimeDoCeu('arena', 0);
       }
     }
+    // DEV — A STAGE MOMENT (`?fase=aranha`, 30/11, spec 2026-11-30-aranha-arena §2.5): the stage itself, the clock jumped
+    // (out of the practice: no boss phase), with the state the skipped events would leave — the corridor and frame, and in
+    // the F3 the hull already in view where a live run has it (revealed ~10.1 s after the `rabo` event: its crossing,
+    // 9.6 s, and the 0.5 s of darkening; the route counted from there) and the hull's sky in its Act-2 regime.
+    if (this.devSalto !== null) {
+      this.elapsed = this.devSalto;
+      this.clockOffset = this.elapsed;
+      this.director.skipTo(this.elapsed);
+      this.aplicaCorredorEMoldura(this.elapsed);
+      const rabo = this.stage.script.find((e) => e.type === 'rabo');
+      if (rabo && rabo.t < this.elapsed) {
+        this.parallax.cascoJaAVista(Math.max(0, this.elapsed - rabo.t - 10.1) * SCROLL_SPEED);
+        this.parallax.ligarCeuDoCasco();
+      }
+    }
 
     const nave = SHIPS[this.shipId];
 
@@ -741,6 +772,8 @@ export class GameScene extends Phaser.Scene {
       semMesas: !!this.sandbox,
       medir: (fonte, dano) => this.medidas?.dano(fonte, dano),
     });
+    // (the dev jump past the mid-stage table: the dev hand is already the one after it)
+    if (this.devSalto !== null) this.cartas.saltouPara(this.devSalto);
     this.tocarMotor();
     // A BOMBA DE QUEDA (03/10): cai na atmosfera, é arremessada no vácuo, explode no solo, no pavio ou perto de alguém.
     this.bombas = new Bombas({
@@ -979,6 +1012,7 @@ export class GameScene extends Phaser.Scene {
         // teto do relógio seguraria o `elapsed` que a linha abaixo acabou de escrever. Sem reacender
         // o primeiro plano: o chefão o apaga de novo em 1s.
         this.encerrarGolfinho(false);
+        this.encerrarAranha();
         this.elapsed = this.director.bossTime - 1;
         this.director.skipTo(this.elapsed);
         // ⚠️ E O ESTADO QUE OS EVENTOS DESCARTADOS DEIXARIAM, À MÃO — a mesma linha que o modo
@@ -1014,7 +1048,9 @@ export class GameScene extends Phaser.Scene {
       // (a DYNAMIC import: the panel pulls `sandbox/config.ts`, dev-only code, and this scene is in the player's build)
       kb.on('keydown-EIGHT', () => {
         if (this.over) return;
-        void import('../dev/painelMao').then((m) => m.abrirPainelMao(this, (cartas) => this.devTrocarMao(cartas)));
+        void import('../dev/painelMao').then((m) =>
+          m.abrirPainelMao(this, (cartas) => this.devTrocarMao(cartas), this.stage.id as 1 | 2 | 3 | 4, this.devSalto !== null && this.stage.id === 3),
+        );
       });
     }
   }
@@ -1055,9 +1091,13 @@ export class GameScene extends Phaser.Scene {
     // A ARENA DO GOLFINHO: enquanto ele viver, o relógio da fase não passa do `seguraEm` do roteiro.
     // O mundo continua rolando (fundo, parede, física, armas) — só o roteiro, a aproximação, a barra
     // de progresso e os pontos por tempo esperam. `Math.max` porque o teto nunca faz o relógio VOLTAR.
-    this.elapsed = this.golfinho?.vivo
-      ? Math.min(this.elapsed + dt, Math.max(this.elapsed, this.golfinhoSeguraEm))
-      : this.elapsed + dt;
+    // (30/11: a ARANHA DO CASCO também — spec 2026-11-30-aranha-arena §2.1; e a barra curta dela segue a vida.)
+    const segura = this.golfinho?.vivo ? this.golfinhoSeguraEm : this.aranha?.active ? this.aranhaSeguraEm : null;
+    this.elapsed = segura !== null ? Math.min(this.elapsed + dt, Math.max(this.elapsed, segura)) : this.elapsed + dt;
+    if (this.aranha) {
+      if (this.aranha.active) this.barraAranha?.fracao((this.aranha.getData('hp') as number) / (this.aranha.getData('hpMax') as number));
+      else this.encerrarAranha();
+    }
 
     this.starfield.update(dt);
     // No vácuo o fundo quase para: sem chão passando, uma nebulosa correndo denunciaria que a
@@ -1584,7 +1624,13 @@ export class GameScene extends Phaser.Scene {
         // roteiro, não um StageBoss — a fase continua correndo por baixo dela. O GOLFINHO (Fase 4)
         // é outra coisa: ele traz a ARENA, e o relógio segura em `seguraEm` enquanto ele viver.
         if (e.kind === 'golfinho') this.spawnGolfinho(undefined, e.seguraEm);
-        else this.enemies.spawn('aranha', 0);
+        else {
+          // (30/11: a arena do golfinho — o relógio espera por ela, e a barra curta diz isso; spec 2026-11-30-aranha-arena)
+          this.encerrarAranha();
+          this.aranha = this.enemies.spawn('aranha', 0);
+          this.aranhaSeguraEm = e.seguraEm ?? Infinity;
+          this.barraAranha = new BarraCurta(this);
+        }
         break;
       case 'rabo':
         // O quadro tem de estar VAZIO quando o rabo entra: o Caçador vivo some de vez (spec F3 §2.2).
@@ -2516,7 +2562,8 @@ export class GameScene extends Phaser.Scene {
    * de janela. `null` = sem teto (o golfinho não passa por aqui; um chefão sem `destrocos` também não).
    */
   private janelaDoChefe(): JanelaDeDano | null {
-    const quem = this.boss && !this.boss.isDead ? this.boss.destrocos?.quem : undefined;
+    // (30/11: `quemTeto` first — the eel has no `destrocos`, and fights under the Serpent's ceiling)
+    const quem = this.boss && !this.boss.isDead ? (this.boss.quemTeto ?? this.boss.destrocos?.quem) : undefined;
     if (!quem) return null;
     if (this.tetoChefe?.quem !== quem) {
       const porSegundo = tetoPorSegundo(quem);
@@ -3489,6 +3536,11 @@ export class GameScene extends Phaser.Scene {
    * as at a real stage entry.
    */
   private devTrocarMao(cartas: string[]): void {
+    // (a stage moment — `?fase=aranha` — restarts at the same moment, out of the practice)
+    if (this.devSalto !== null) {
+      this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: false, ship: this.shipId, score: this.scoreBase, devSalto: this.devSalto, devMao: cartas });
+      return;
+    }
     this.scene.start('Game', {
       stage: this.stage.id,
       handling: this.handling,
@@ -3498,6 +3550,18 @@ export class GameScene extends Phaser.Scene {
       devFase: this.boss?.devFaseAtual,
       devMao: cartas,
     });
+  }
+
+  /**
+   * A ARANHA SAI DA CONTA DA ARENA: morta (o `update` vê o sprite inativo) ou, pela tecla 5 de dev, retirada calada —
+   * sem mesa (a arena nunca prende a fase, a mesma regra do `encerrarGolfinho`).
+   */
+  private encerrarAranha(): void {
+    this.barraAranha?.destroy();
+    this.barraAranha = null;
+    if (this.aranha?.active) this.aranha.destroy();
+    this.aranha = null;
+    this.aranhaSeguraEm = Infinity;
   }
 
   private voltarMontagem(): void {

@@ -32,7 +32,7 @@ export type StageEvent =
    *
    * `kind` ausente é a ARANHA (Fase 3): o `STAGE_3` não muda uma linha. `golfinho` é o da câmara B
    * da Fase 4 (spec 2026-09-11), e ele traz a ARENA: `seguraEm` é o `t` que o relógio da fase não
-   * passa enquanto ele viver.
+   * passa enquanto ele viver. (30/11: a aranha também — spec 2026-11-30-aranha-arena §2.1.)
    *
    * ⚠️ O TETO É DO ROTEIRO, NÃO DA ENTIDADE, e é "não passa de", não "para quando o duelo começa".
    * O X do golfinho não tem duração exata — cada cambalhota o freia — e, se a pausa esperasse o
@@ -562,7 +562,12 @@ export const STAGE_3: StageEvent[] = [
 
   // O MINI-BOSS: a aranha entra andando no casco. As pernas dela finalmente têm motivo.
   { t: 61, type: 'banner', text: 'SENTINELA DO CASCO' },
-  { t: 62, type: 'miniboss' },
+  // ⚠️ 30/11 — A ARENA DO GOLFINHO (spec 2026-11-30-aranha-arena §2.1; ele: *"o golfinho é um elite que fica atacando
+  // até matá-lo, certo? Pode ser que fique melhor assim com a aranha"*): `seguraEm: 71.5` — o relógio não passa daqui
+  // enquanto ela viver, e a 1ª nuvem (t72) só vem depois da morte dela. Até então ela nunca saía sozinha e sobrava até
+  // na luta da Serpente (a pendência de 10/11). O respiro abaixo (63–72) já era a arena dela; a trava só age se ela
+  // passar dele viva.
+  { t: 62, type: 'miniboss', seguraEm: 71.5 },
 
   // RESPIRO pós-aranha (~9s sem spawns novos): a auditoria pediu, e o silêncio também é o
   // contraste que faz o pico final pesar.

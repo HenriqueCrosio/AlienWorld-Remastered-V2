@@ -164,7 +164,11 @@ const DEFS: Record<EnemyKind, EnemyDef> = {
   // Um ANDADOR: entra pisando no casco do Leviatã (o y dela é cravado na linha do casco pelo
   // spawn), ESTACIONA no terço direito e cospe leques de 3 mirados. 50 HP (auditoria): grande
   // o bastante para pesar, curta o bastante para não roubar o clímax da serpente.
-  aranha: { texture: 'aranha', anim: 'aranha-walk', hp: 50, speed: 30, wave: 0, fireRate: 2.6, score: 500, scale: 0.62, tint: 0xffffff, homing: 0, spawnRate: 0 },
+  // ⚠️ 30/11: 50 → 70 (spec 2026-11-30-aranha-arena §2.4; ele: *"como elite, está sendo obliterada em fração de
+  // segundos"*, e a vida *"pode ser"*). Desde então ela é a ARENA do golfinho: o relógio da fase espera a morte dela
+  // (`seguraEm` no `STAGE_3`), então a vida pode subir sem a mão fraca perder a mesa — só leva mais tempo. Medido com a
+  // mão real na hora dela (~7/s): morre perto do fim do respiro (t72), depois do salto com o anel.
+  aranha: { texture: 'aranha', anim: 'aranha-walk', hp: 70, speed: 30, wave: 0, fireRate: 2.6, score: 500, scale: 0.62, tint: 0xffffff, homing: 0, spawnRate: 0 },
 
   // A ÁGUA-VIVA (Fase 3, Ato 1). A única coisa LENTA da nebulosa.
   //
@@ -578,6 +582,8 @@ export class EnemySystem {
    */
   empurrar(e: Phaser.Physics.Arcade.Sprite, dx: number): void {
     e.setData('tranco', ((e.getData('tranco') as number | undefined) ?? 0) + dx);
+    // (30/11: quando — a aranha volta ao lugar dela só depois que o tranco solta; ver `updateAranha`)
+    e.setData('empurradaEm', this.scene.time.now);
   }
 
   /**
@@ -829,6 +835,27 @@ export class EnemySystem {
 
   /** A linha do casco onde a aranha pisa (os pés dela; ver spawn). */
   private static readonly ARANHA_Y = 170;
+  /** Onde ela estaciona ao chegar (o terço direito); depois, o lugar dela passa a ser onde ela pousou. */
+  private static readonly ARANHA_POSTO_X = 306;
+  /** Quanto tempo sem tranco até ela voltar ao lugar (o Tiro Pesado empurra no máx. a cada 0,25 s). */
+  private static readonly ARANHA_VOLTA_MS = 600;
+  /** Daqui para a direita ela volta já, contra o tranco: o corpo dela (~75 px) fica inteiro na tela (384). */
+  private static readonly ARANHA_X_MAX = 340;
+  /**
+   * A volta ao posto (do pouso ou do tranco), px/s: mais rápida que a entrada (30) — do pouso mais fundo (x 150) ao posto
+   * são ~2,7 s, antes do próximo salto (6–8 s); a 30 ela passaria ~5 s colada na nave. As pernas andam na mesma proporção.
+   */
+  private static readonly ARANHA_VOLTA_VEL = 58;
+
+  private static andarAranha(e: Phaser.Physics.Arcade.Sprite, sentido: 1 | -1): void {
+    e.setVelocityX(sentido * EnemySystem.ARANHA_VOLTA_VEL);
+    e.anims.timeScale = EnemySystem.ARANHA_VOLTA_VEL / DEFS.aranha.speed;
+  }
+
+  private static pararAranha(e: Phaser.Physics.Arcade.Sprite): void {
+    e.setVelocityX(0);
+    e.anims.timeScale = 1;
+  }
 
   /**
    * A ARANHA: anda, estaciona, atira — e PULA (pedido do Henrique: um combo que justifique o
@@ -848,11 +875,41 @@ export class EnemySystem {
     if (estado === 'chao') {
       // Estaciona ao chegar no terço direito (um mini-boss que atravessa e some seria uma
       // canhoneira gorda; parada, ela nega o lado direito — prioridade de alvo, GDD §6).
-      if (e.x <= 306 && body.velocity.x < 0) e.setVelocityX(0);
+      //
+      // ⚠️ O LUGAR DELA (30/11, spec 2026-11-30-aranha-arena §2.2; ele: *"faça com que ela se movimente para o lugar
+      // dela, além de manter o comportamento atual"*): o POSTO DA CHEGADA (x ≤ 306). O tranco do Tiro Pesado continua
+      // empurrando a POSIÇÃO dela (`EnemySystem.empurrar`); empurrada para a direita do posto, ela volta andando quando o
+      // tranco solta. Antes ela ficava onde o tranco a largasse, e com o relógio da fase preso na arena dela uma mão com
+      // Tiro Pesado podia empurrá-la para fora da tela: inacertável, e a fase parada.
+      // ⚠️ E DEPOIS DO SALTO ELA VOLTA AO POSTO (30/11 (2), ele: *"ela está indo muito para frente, deixando o jogador um
+      // pouco encurralado no canto esquerdo"*): até ali ela ficava onde pousou (x 150–300), e com a vida 70 e a fase
+      // esperando, dois saltos a deixavam parada a ~80 px da nave. O salto segue mirando quem acampa na esquerda; agora é
+      // um bote, não uma mudança de lugar.
+      const posto = e.getData('aranhaPosto') as number | undefined;
+      // (parada já é estacionada — uma aranha posta parada por uma sonda, como antes, quando o salto pedia só `vx 0`)
+      if (posto === undefined) {
+        if (body.velocity.x === 0 || (e.x <= EnemySystem.ARANHA_POSTO_X && body.velocity.x < 0)) {
+          e.setVelocityX(0);
+          e.setData('aranhaPosto', e.x);
+        }
+      } else if (e.x < posto - 1) {
+        // (o pouso ficou à esquerda do posto: ela volta de costas, de olho na nave)
+        EnemySystem.andarAranha(e, 1);
+      } else if (e.x > posto + 1) {
+        // O empurrão corre como sempre (ela é jogada para trás a cada tranco); ela volta quando o tranco SOLTA — ou já,
+        // perto da borda, contra o empurrão: nunca sai da tela.
+        const solta = this.scene.time.now - ((e.getData('empurradaEm') as number | undefined) ?? -Infinity) > EnemySystem.ARANHA_VOLTA_MS;
+        if (solta || e.x > EnemySystem.ARANHA_X_MAX) EnemySystem.andarAranha(e, -1);
+        else if (body.velocity.x < 0) EnemySystem.pararAranha(e);
+      } else if (body.velocity.x !== 0) {
+        EnemySystem.pararAranha(e);
+      }
 
       const cd = ((e.getData('puloCd') as number) ?? 6) - dt;
       e.setData('puloCd', cd);
-      if (cd <= 0 && body.velocity.x === 0) {
+      // (30/11: a volta ao lugar não atrasa o salto — antes ele esperava ela estar parada; agora ela para e avisa)
+      if (cd <= 0 && posto !== undefined) {
+        EnemySystem.pararAranha(e);
         e.setData('aranhaEstado', 'telegrafo');
         e.setData('aranhaT', 0.5);
         Som.tocar('aranha.aviso', { x: e.x });
@@ -885,6 +942,7 @@ export class EnemySystem {
       e.setVelocity(0, 0);
       body.setAccelerationY(0);
       e.setData('aranhaEstado', 'chao');
+      // (o posto NÃO muda no pouso: ela volta para ele — ver o lugar dela, acima)
       e.setData('puloCd', Phaser.Math.FloatBetween(6, 8));
       if (this.scene.anims.exists('aranha-walk')) e.play('aranha-walk');
 

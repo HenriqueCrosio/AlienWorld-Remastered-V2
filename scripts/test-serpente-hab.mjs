@@ -235,8 +235,10 @@ ok(rodizio(['a', 'b', 'c'], 4) === 'b', 'o rodízio');
   ok(C.estado === 'estourado' && est.length === 1 && C.cacos.length === 14, 'a carta: ele pega fogo e estoura em cacos');
 }
 
-// ─── the ORACLES of the gas: the port against the approved mock's three logs (round 13: the dodges, the counter, the card) ───
-for (const modo of ['padroes', 'contra', 'carta']) {
+// ─── the ORACLES of the gas: the port against the approved mock's logs (round 13: the dodges, the counter). The CARD's log
+// (the gas lit at the first touch) was retired on 30/11, night, by his decision — the card now heats the thermometer ×2
+// (`HAB.gas.termoCarta`); its own test is below ───
+for (const modo of ['padroes', 'contra']) {
   const { rodarOraculo } = await import('./_serpente/_oraculo.mjs');
   const r = await rodarOraculo({
     hab: 'gas', modo,
@@ -245,6 +247,22 @@ for (const modo of ['padroes', 'contra', 'carta']) {
   });
   ok(r.quadros > 150 && r.gelFora === 0 && r.termoFora === 0 && r.cabFora === 0 && (modo === 'padroes' ? r.contras === 0 : modo === 'contra' ? r.contras === 1 : true),
     `o gás portado (${modo}) = a maquete aprovada, quadro a quadro (${r.quadros} quadros; fora: geleia ${r.gelFora}, termômetro ${r.termoFora}, cabeça ${r.cabFora}; contras ${r.contras}${r.primeiro ? '; o 1º: ' + r.primeiro : ''})`);
+}
+
+// ─── THE CARD (30/11, night — him: *"deixar o queimar interromper a skill do gas e do fogo da serpente é injusto para quem
+// nao segue essa carta"*): the same mock's stream of shots as the counter, with and without INCENDIÁRIO ───
+{
+  const { rodarOraculo } = await import('./_serpente/_oraculo.mjs');
+  const base = { hab: 'gas', pontos: 'docs/superpowers/folhas/2026-10-31/serpente-habilidades/cru3/cabeca-gas/pontos.json' };
+  const sem = await rodarOraculo({ ...base, modo: 'contra', log: 'docs/superpowers/folhas/2026-11-02/serpente-instalacao/oraculo/gas-contra.json' });
+  // (on the counter's log: the same ship and the same stream, long enough for the thermometer; only the card changes)
+  const com = await rodarOraculo({ ...base, modo: 'carta', log: 'docs/superpowers/folhas/2026-11-02/serpente-instalacao/oraculo/gas-contra.json' });
+  const velho = JSON.parse((await import('node:fs')).readFileSync('docs/superpowers/folhas/2026-11-02/serpente-instalacao/oraculo/gas-carta.json', 'utf8'));
+  // when the approved mock's card lit it (the old rule: the thermometer shown jumps to full at the first touch)
+  const kVelho = velho.findIndex((L) => L.termo >= 0.99);
+  ok(com.contras === 1 && com.pegouFogo, `a carta: o contragolpe uma vez e o vidro pega fogo (${com.contras}, ${com.pegouFogo})`);
+  ok(sem.tContra != null && com.tContra != null && com.tContra < sem.tContra, `a carta esquenta mais rápido que sem ela (o contragolpe em ${com.tContra?.toFixed(2)} s × ${sem.tContra?.toFixed(2)} s)`);
+  ok(kVelho >= 0 && com.tContra > velho[kVelho].t + 0.5, `mas não no primeiro toque (a maquete velha acendia em ${velho[kVelho]?.t} s; agora ${com.tContra?.toFixed(2)} s)`);
 }
 
 if (falhas) { console.log(`\n${falhas} falha(s)`); process.exit(1); }

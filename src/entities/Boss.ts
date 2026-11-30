@@ -109,6 +109,11 @@ export interface StageBoss {
     zona?: { x: number; y: number; r: number };
   };
   /**
+   * The DAMAGE CEILING's name (`tetoDeDano.ts`), when it is not `destrocos.quem` — 30/11: the Serpent answers
+   * 'serpente' the whole fight, the eel too (she has no `destrocos`). Absent = `destrocos.quem`.
+   */
+  readonly quemTeto?: string;
+  /**
    * DEV (spec 2026-11-24-besta-refeita §7 — key 7, `?fase=`, key 8): the phase the fight is in now, by the names of
    * `src/dev/fasesDev.ts` ('torre1', 'besta2'…). Absent = the boss has no phases for the dev keys.
    */

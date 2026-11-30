@@ -18,7 +18,12 @@ export function ligarAtalhoFase(game: Phaser.Game): void {
       return;
     }
     game.scene.getScenes(true).forEach((s) => s.scene.stop());
-    const devMao = a.mao ? maoPorNome(a.mao, carregar().niveis) : undefined;
+    const devMao = a.mao ? maoPorNome(a.mao, carregar().niveis, a.stage, a.fase === 'aranha') : undefined;
+    // a stage MOMENT (`?fase=aranha`, 30/11): the stage itself, the clock jumped — not the practice, no boss phase
+    if (a.salto !== undefined) {
+      game.scene.start('Game', { stage: a.stage, ship: 'humana', handling: 'diegetico', practice: false, devSalto: a.salto, devMao });
+      return;
+    }
     game.scene.start('Game', {
       stage: a.stage,
       ship: a.stage === 1 ? undefined : 'humana',

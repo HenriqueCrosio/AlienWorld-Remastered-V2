@@ -409,6 +409,8 @@ if (roda('desenho')) {
       const i = p * 4;
       if (L.baixo[i + 3]) sobre(L.baixo, i, null, L.baixo[i + 3] / 255);
       if (L.luz[i + 3]) for (let q = 0; q < 3; q++) comp[i + q] = Math.min(255, comp[i + q] + L.luz[i + q]);
+      // (30/11: the lip and what lies on it in its own canvas, under the ship — between the light and her)
+      if (L.lonaLabio[i + 3]) sobre(L.lonaLabio, i, null, L.lonaLabio[i + 3] / 255);
       if (L.cima[i + 3]) sobre(L.cima, i, null, L.cima[i + 3] / 255);
       const d = Math.max(Math.abs(comp[i] - a[i]), Math.abs(comp[i + 1] - a[i + 1]), Math.abs(comp[i + 2] - a[i + 2]));
       if (d > pior && d > 2 && process.env.DEPURA) console.log(`  t=${t.toFixed(2)} (${e.trecho.nome}) px ${p % 384},${Math.floor(p / 384)} maquete ${[a[i], a[i + 1], a[i + 2]]} lonas ${[comp[i], comp[i + 1], comp[i + 2]]} baixo ${[...L.baixo.subarray(i, i + 4)]} luz ${[...L.luz.subarray(i, i + 4)]} cima ${[...L.cima.subarray(i, i + 4)]} foto ${[...fundo.subarray(i, i + 3)]}`);
@@ -462,15 +464,19 @@ if (roda('motor')) {
     const m = new MotorEnguia({ imgs, labio, maquete: false });
     const v = new VidaEnguia(120);
     const caps = [], mordidas = [];
-    let eventos = [], k = 0, r, morreuEm = null;
+    let eventos = [], k = 0, r, morreuEm = null, cranioEm = null;
     for (; k < 30 * 400; k++) {
       r = m.passo({ t: k / 30, dt: 1 / 30, nave: { x: 70, y: 100 + 50 * Math.sin(k / 40) }, eventos });
       eventos = [];
       const e = r.estado, vis = e.cabeca.x > 0 && e.cabeca.x < 384 && e.cabeca.y > 0 && e.cabeca.y < 216;
       if (caps.at(-1) !== e.trecho) caps.push(e.trecho);
       if (vis) {
-        const res = v.fere(dano, { podeMorrer: e.podeMorrer, imune: e.imune });
-        for (const p of res.mordidas) { eventos.push({ tipo: 'mordida', pct: p }); mordidas.push(`${p}@${e.t.toFixed(1)}(${e.trecho})`); }
+        const res = v.fere(dano, { podeMorrer: e.podeMorrer, imune: e.imune, cicloInteiro: e.cicloInteiro });
+        for (const p of res.mordidas) {
+          eventos.push({ tipo: 'mordida', pct: p });
+          mordidas.push(`${p}@${e.t.toFixed(1)}(${e.trecho})`);
+          if (p === 5) cranioEm = e.t;
+        }
         if (res.morreu) { eventos.push({ tipo: 'mata' }); morreuEm = `${e.t.toFixed(1)} (${e.trecho})`; }
       }
       if (e.acabou) break;
@@ -478,6 +484,9 @@ if (roda('motor')) {
     console.log(`  ${nome}: mordidas ${mordidas.join(', ')} · morreu ${morreuEm} · acabou ${r.estado.acabou} em ${(k / 30).toFixed(1)} s · anéis ${m.luta.nAneis}`);
     console.log(`    trechos: ${caps.join(' → ').slice(0, 900)}`);
     ok(r.estado.acabou && mordidas.length === 3 && m.luta.nAneis === 14, `${nome}: as três mordidas, a cauda 2× mais curta, a morte no rombo e o fim`);
+    // THE FINAL-STRETCH LOCK (30/11, spec 2026-11-30-trava-serpente-enguia §4.2): the skull's bite (5 %) only after her
+    // whole first cycle — the pipes, the dive, the Echo and the run under the hull (~42 s, the way back)
+    ok(cranioEm != null && cranioEm >= 42, `${nome}: a mordida dos 5 % só depois do ciclo inteiro (em ${cranioEm?.toFixed(1)} s)`);
   }
 }
 

@@ -22,6 +22,7 @@ async function luta(mao) {
   const erros = [];
   page.on('pageerror', (e) => erros.push(String(e)));
   await page.goto(`http://localhost:${porta}/?fase=${CHEFE}&mao=${mao}`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate((c) => { window.__chefePedido = c; }, CHEFE);
   await page.waitForFunction(() => window.__game?.scene?.getScene('Game')?.cartas, null, { timeout: 120000 });
   // the practice clock jumps past the mid-stage table: any table that opens is closed (the hand is the dev one)
   await page.waitForFunction(() => {
@@ -33,7 +34,9 @@ async function luta(mao) {
       g.resume('Game');
     }
     const b = s.boss;
-    if (!g.isActive('Game') || !b || b.entering || !b.destrocos) return false;
+    // (30/11: the eel has no `destrocos` — `quemTeto` names the ceiling; and wait for the asked phase itself)
+    if (!g.isActive('Game') || !b || b.entering || !(b.quemTeto ?? b.destrocos)) return false;
+    if (b.devFaseAtual && b.devFaseAtual !== window.__chefePedido) return false;
     // the Beast is not hittable while she rises (her core closed): wait for her to fight
     const p = b.predador;
     return !p || !['surgindo', 'aviso', 'fora'].includes(p.estado);
@@ -58,7 +61,7 @@ async function luta(mao) {
     s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
     s.lives = 99;
     const vida = () => {
-      const q = b.destrocos.quem;
+      const q = (b.quemTeto ?? b.destrocos?.quem);
       if (q === 'serpente') return b.hpTotal;
       if (q === 'guardiao') return b.hpGuardiao;
       if (q === 'predador') return b.predador.hp;
@@ -66,7 +69,7 @@ async function luta(mao) {
     };
     // the Beast is hit at her core; the others at the first target they report (the Tower's ball), else the body
     const alvo = () => {
-      if (b.destrocos.quem === 'predador' && b.core) return b.core;
+      if ((b.quemTeto ?? b.destrocos?.quem) === 'predador' && b.core) return b.core;
       const t = Array.isArray(b.targets) ? b.targets.find((x) => x.active) : b.targets;
       return t ?? b.sprite;
     };
@@ -78,7 +81,7 @@ async function luta(mao) {
     }
     // the boss's OWN damage windows multiply what the cap let through (the spec: they keep paying) — the Guardian
     // anchored on the cable ×2, the Beast recovering ×2
-    const q = b.destrocos.quem;
+    const q = (b.quemTeto ?? b.destrocos?.quem);
     const multiplicador = q === 'guardiao' ? b.constructor.DANO_CRAVADA : q === 'predador' ? b.predador.constructor.DANO_RECUP : 1;
     // (taken AFTER the boss settles: the Guardian who becomes the Beast gets a new window)
     const janela = s.janelaDoChefe();
@@ -96,7 +99,7 @@ async function luta(mao) {
     const inicio = performance.now();
     const fim = inicio + S * 1000;
     let bomba = null;
-    const quem = b.destrocos.quem;
+    const quem = (b.quemTeto ?? b.destrocos?.quem);
     while (performance.now() < fim && !b.isDead && b.sprite.active) {
       // A′, mid-fight (before any phase change locks the boss): with the window full, the bomb lands whole and fills it
       if (!bomba && janela && performance.now() - inicio > 1500) {

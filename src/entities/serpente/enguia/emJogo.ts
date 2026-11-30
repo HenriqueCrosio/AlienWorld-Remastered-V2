@@ -174,7 +174,7 @@ export class EnguiaEmJogo {
     this.perigos = m.perigos as Forma[];
     this.soar(antes, this.estado, (m.vivos as [string, string, number][] | undefined) ?? []);
     this.mascara = m.mascara as Uint8Array;
-    this.camada.recebe(m.caixa as { x0: number; y0: number; x1: number; y1: number }, m.cima as Uint8ClampedArray, m.luz as Uint8ClampedArray, m.baixo as Uint8ClampedArray);
+    this.camada.recebe(m.caixa as { x0: number; y0: number; x1: number; y1: number }, m.cima as Uint8ClampedArray, m.labio as Uint8ClampedArray, m.luz as Uint8ClampedArray, m.baixo as Uint8ClampedArray);
     this.tempos.push({ t: this.estado.t, ms: m.ms as number });
     if (this.tempos.length > 6000) this.tempos.splice(0, 1000);
   }

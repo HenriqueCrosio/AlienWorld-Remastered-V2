@@ -47,10 +47,11 @@ await page.keyboard.press('8');
 const aberto = await page.waitForSelector('#dev-mao', { timeout: 5000 }).then(() => true, () => false);
 conferir(aberto, 'a tecla 8 abre o painel das mãos', null);
 const botoes = await page.$$eval('#dev-mao button', (bs) => bs.map((b) => b.dataset.mao));
-conferir(botoes.join() === 'nenhuma,mediana,forte,sandbox', 'um botão por mão, na ordem das teclas 1–4', botoes);
+conferir(botoes.join() === 'nenhuma,mediana,forte,sandbox,real', 'um botão por mão, na ordem das teclas 1–5 (a real em 30/11)', botoes);
 conferir(await page.evaluate(() => window.__game.scene.isPaused('Game')), 'com o painel aberto, a fase pausa', null);
 await page.keyboard.press('Escape');
-const fechou = await page.evaluate(() => !document.getElementById('dev-mao') && !window.__game.scene.isPaused('Game'));
+// (the resume lands on the next game step, not at once: wait for it — a key 8 pressed into the still-paused stage is lost)
+const fechou = await page.waitForFunction(() => !document.getElementById('dev-mao') && !window.__game.scene.isPaused('Game'), null, { timeout: 5000 }).then(() => true, () => false);
 conferir(fechou, 'o ESC fecha o painel e a fase volta', null);
 await page.keyboard.press('8');
 await page.waitForSelector('#dev-mao', { timeout: 5000 }).catch(() => {});

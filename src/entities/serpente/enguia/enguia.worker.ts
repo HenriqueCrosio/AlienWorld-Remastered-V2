@@ -40,10 +40,11 @@ ctx.onmessage = (e: MessageEvent) => {
     }
     const c = r.caixa, vazio = c.x1 < c.x0;
     const cima = vazio ? new Uint8ClampedArray(0) : recorta(r.cima, c, 384);
+    const labio = vazio ? new Uint8ClampedArray(0) : recorta(r.labio, c, 384);
     const baixo = vazio ? new Uint8ClampedArray(0) : recorta(r.baixo, c, 384);
     const luz = vazio ? new Uint8ClampedArray(0) : recorta(r.luz, c, 384);
     const mascara = r.mascara.slice();
-    ctx.postMessage({ tipo: 'quadro', estado: r.estado, caixa: c, cima, baixo, luz, mascara, perigos: r.perigos, vivos: r.vivos, ms: r.ms },
-      [cima.buffer, baixo.buffer, luz.buffer, mascara.buffer]);
+    ctx.postMessage({ tipo: 'quadro', estado: r.estado, caixa: c, cima, labio, baixo, luz, mascara, perigos: r.perigos, vivos: r.vivos, ms: r.ms },
+      [cima.buffer, labio.buffer, baixo.buffer, luz.buffer, mascara.buffer]);
   }
 };

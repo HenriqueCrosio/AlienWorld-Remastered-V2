@@ -5,7 +5,8 @@
  */
 export const ELITES = {
   drone: {
-    hp: 10,
+    /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 10: morria no começo do ataque, sem atirar). */
+    hp: 20,
     score: 250,
     /** Acorda quando a nave chega a esta distância. */
     raioAlerta: 90,
@@ -32,7 +33,8 @@ export const ELITES = {
   /** O asteroide minerável (o hazard `mineravel`). */
   rocha: { hp: 8, score: 40 },
   sentinela: {
-    hp: 18,
+    /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 18: morria no começo da sobrecarga). */
+    hp: 32,
     score: 350,
     velRolando: 120,
     /** O giro da roda (graus/s). */
@@ -88,7 +90,8 @@ export const ELITES = {
    * a nave) → TRAVA → RAJADA de agulhas na linha travada → SOME na tinta. 3 ressurgimentos, depois vai embora.
    */
   cacador: {
-    hp: 10,
+    /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 10: a 1ª aparição com 0,2 s de folga). */
+    hp: 14,
     score: 300,
     escondidoS: 1.2,
     surgeS: 0.3,
@@ -129,7 +132,8 @@ export const ELITES = {
    * (o aviso, antes de ela existir) é o `buraco.abreS`.
    */
   larva: {
-    hp: 12,
+    /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 12: a 1ª parada no limite). */
+    hp: 16,
     score: 350,
     saiS: 0.4,
     poeS: 0.9,

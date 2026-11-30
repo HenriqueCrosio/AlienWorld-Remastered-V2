@@ -537,10 +537,8 @@ export class Gas implements Habilidade {
       if (s.contada) continue;
       const c = celula(b.x, b.y);
       if (c >= 0 && densB[c] > G.dVis && !this.engasgou) {
-        if (this.carta && densB[c] > G.dMin) {
-          this.termo.acender(t);
-          this.acende(b.x, b.y, t, 'nave');
-        } else if (!this.carta) {
+        // (30/11, night: the card no longer lights it at the first touch — it heats the thermometer faster, `esquentar`)
+        {
           // the subtle hint stays (the spot it heats); the thermometer takes each shot's heat once
           const cx = c % GW, cy = Math.floor(c / GW), q = G.calorTiro * Math.min(1, densB[c] / 2);
           for (let oy = -3; oy <= 3; oy++) for (let ox = -3; ox <= 3; ox++) {
@@ -562,11 +560,16 @@ export class Gas implements Habilidade {
     }
   }
 
-  /** a shot through: the thermometer takes its heat; full, the flashback */
+  /** a shot through: the thermometer takes its heat (×`termoCarta` with INCENDIÁRIO); full, the flashback — and with the
+   * card the glass catches fire and bursts (the round-7 look) */
   private esquentar(t: number, s: Seguida): void {
     s.contada = true;
     if (!s.dmax || this.engasgou) return;
-    if (this.termo.esquenta(t, G.termoTiro * Math.min(1, s.dmax / 1.2), this.engasgou)) this.acende(s.ox, s.oy, t, 'nave');
+    const q = G.termoTiro * Math.min(1, s.dmax / 1.2) * (this.carta ? G.termoCarta : 1);
+    if (this.termo.esquenta(t, q, this.engasgou)) {
+      if (this.carta) this.termo.acender(t);
+      this.acende(s.ox, s.oy, t, 'nave');
+    }
   }
 
   /** light the cloud at (x, y): a flame front leaves it (the mock 808–819; its pockets' branch is dead since round 7) */

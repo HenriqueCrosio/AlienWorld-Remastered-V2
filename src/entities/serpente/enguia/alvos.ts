@@ -151,18 +151,27 @@ export class AlvoQuadro implements Alvo {
   }
 }
 
-/** THE GAME'S TARGET: `cima` (her, the lip, what lies on them) over the ship; `baixo` (the rest) under it */
+/** `AlvoLonas.solida`: her pixel (in `cima`), the lip's (in `lonaLabio`) */
+export const SOLIDA_DELA = 1, SOLIDA_LABIO = 2;
+
+/**
+ * THE GAME'S TARGET: `cima` (her, what lies on her) over the ship; `lonaLabio` (the breach lip, what lies on it) and
+ * `baixo` (the rest) under it. 30/11 — him: the plate in front of the breach was a layer in front of the ship (*"eu
+ * consigo entrar dentro da placa"*): the lip lived in `cima`; it is the HULL, so it went under the ship, and her pixels
+ * behind it are simply not in `cima` (composed in order — baixo, luz, lonaLabio, cima — the frame is the same as before).
+ */
 export class AlvoLonas implements Alvo {
   readonly W: number;
   readonly H: number;
   readonly cima: Uint8ClampedArray;
+  readonly lonaLabio: Uint8ClampedArray;
   readonly baixo: Uint8ClampedArray;
   /** the pixelfx light that falls on nothing, to be ADDED over `baixo` (under the ship and under `cima`) */
   readonly luz: Uint8ClampedArray;
   temLuz = false;
   readonly bicho: Uint8Array;
   readonly mascara: Uint8Array;
-  /** solid this frame: hers or the lip's (routes the effects to `cima`) */
+  /** solid this frame: `SOLIDA_DELA` (in `cima`) or `SOLIDA_LABIO` (in `lonaLabio`) — routes the effects laid on it */
   readonly solida: Uint8Array;
   /** the lip's colours on screen (RGBA, W × H) */
   private labioTela: Uint8Array | null = null;
@@ -173,6 +182,7 @@ export class AlvoLonas implements Alvo {
     this.W = W;
     this.H = H;
     this.cima = new Uint8ClampedArray(W * H * 4);
+    this.lonaLabio = new Uint8ClampedArray(W * H * 4);
     this.baixo = new Uint8ClampedArray(W * H * 4);
     this.luz = new Uint8ClampedArray(W * H * 4);
     this.bicho = new Uint8Array(W * H);
@@ -182,6 +192,10 @@ export class AlvoLonas implements Alvo {
   /** the breach lip's pixels as they lie on screen (from its texture) */
   defineLabio(labioTela: Uint8Array): void {
     this.labioTela = labioTela;
+  }
+  /** the canvas holding solid pixel j (hers: `cima`; the lip's: `lonaLabio`) */
+  private solidoDe(j: number): Uint8ClampedArray {
+    return this.solida[j] === SOLIDA_LABIO ? this.lonaLabio : this.cima;
   }
   private marca(x: number, y: number): void {
     const s = this.sujo;
@@ -202,13 +216,13 @@ export class AlvoLonas implements Alvo {
       o[i + 1] = Math.round(g);
       o[i + 2] = Math.round(b);
       o[i + 3] = 255;
-      this.solida[j] = 1;
+      this.solida[j] = SOLIDA_DELA;
       this.bicho[j] = 1;
       this.mascara[j] = parte;
       return;
     }
     if (this.solida[j]) { // over hers or the lip: the mock's blend on an opaque pixel
-      const o = this.cima;
+      const o = this.solidoDe(j);
       if (a >= 1) {
         o[i] = Math.round(r);
         o[i + 1] = Math.round(g);
@@ -252,28 +266,31 @@ export class AlvoLonas implements Alvo {
   labio(i: number): void {
     const L = this.labioTela;
     if (!L) return;
-    const j = i * 4, o = this.cima;
+    const j = i * 4, o = this.lonaLabio;
     o[j] = L[j];
     o[j + 1] = L[j + 1];
     o[j + 2] = L[j + 2];
     o[j + 3] = 255;
-    this.solida[i] = 1;
+    // (what of hers was here is behind the lip: out of `cima`, the lip shows from under the ship)
+    this.cima.fill(0, j, j + 4);
+    this.solida[i] = SOLIDA_LABIO;
     if (this.mascara[i]) this.mascara[i] = PARTE_COBERTA;
     this.marca(i % this.W, Math.floor(i / this.W));
   }
   copia(i: number, j: number): void {
-    const o = this.cima;
-    o[i * 4] = o[j * 4];
-    o[i * 4 + 1] = o[j * 4 + 1];
-    o[i * 4 + 2] = o[j * 4 + 2];
+    const o = this.cima, de = this.solidoDe(j);
+    o[i * 4] = de[j * 4];
+    o[i * 4 + 1] = de[j * 4 + 1];
+    o[i * 4 + 2] = de[j * 4 + 2];
     o[i * 4 + 3] = 255;
-    this.solida[i] = 1;
+    this.solida[i] = SOLIDA_DELA;
     this.bicho[i] = 1;
     this.mascara[i] = this.mascara[j];
     this.marca(i % this.W, Math.floor(i / this.W));
   }
   lum(i: number): number {
-    return this.cima[i * 4] + this.cima[i * 4 + 1] + this.cima[i * 4 + 2];
+    const o = this.solidoDe(i);
+    return o[i * 4] + o[i * 4 + 1] + o[i * 4 + 2];
   }
   dela(i: number): boolean {
     return this.bicho[i] === 1;
@@ -285,8 +302,8 @@ export class AlvoLonas implements Alvo {
       if (!c && !l) continue;
       const ca = c >>> 24, i = p * 4;
       this.marca(p % this.W, Math.floor(p / this.W));
-      if (this.solida[p]) { // the mock's composite over the colour under it (`bg` = cima)
-        const o = this.cima;
+      if (this.solida[p]) { // the mock's composite over the colour under it (`bg` = her or the lip)
+        const o = this.solidoDe(p);
         let r: number, g: number, b: number;
         if (ca === 255) {
           r = c & 255; g = (c >>> 8) & 255; b = (c >>> 16) & 255;
@@ -335,6 +352,7 @@ export class AlvoLonas implements Alvo {
       for (let y = s.y0; y <= s.y1; y++) {
         const a = y * W + s.x0, b = y * W + s.x1 + 1;
         this.cima.fill(0, a * 4, b * 4);
+        this.lonaLabio.fill(0, a * 4, b * 4);
         this.baixo.fill(0, a * 4, b * 4);
         this.luz.fill(0, a * 4, b * 4);
         this.solida.fill(0, a, b);
@@ -350,7 +368,7 @@ export class AlvoLonas implements Alvo {
   private misturaPx(j: number, r: number, g: number, b: number, a: number): void {
     const i = j * 4;
     if (this.solida[j]) {
-      const o = this.cima;
+      const o = this.solidoDe(j);
       if (a >= 1) { o[i] = Math.round(r); o[i + 1] = Math.round(g); o[i + 2] = Math.round(b); }
       else { o[i] = Math.round(o[i] + (r - o[i]) * a); o[i + 1] = Math.round(o[i + 1] + (g - o[i + 1]) * a); o[i + 2] = Math.round(o[i + 2] + (b - o[i + 2]) * a); }
       return;

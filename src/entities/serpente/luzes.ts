@@ -46,6 +46,11 @@ export class Luzes {
     return s.setPosition(ela.x, ela.y).setOrigin(ela.originX, ela.originY).setScale(ela.scaleX, ela.scaleY).setFlipX(ela.flipX);
   }
 
+  /** the images drawn over her (the lip cuts them as it cuts her — `BossSerpente.cortarPeloLabio`) */
+  objetos(): Phaser.GameObjects.Image[] {
+    return [...CORES.map((c) => this.sprites[c]), this.quente];
+  }
+
   esconder(): void {
     for (const c of CORES) this.sprites[c].setVisible(false);
     this.quente.setVisible(false);

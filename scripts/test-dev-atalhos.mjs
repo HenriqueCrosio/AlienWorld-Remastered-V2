@@ -1,7 +1,7 @@
 // THE DEV SHORTCUTS, the pure rules (24/11, the Beast's step 1 — spec 2026-11-24-besta-refeita §7): the ready hands are
 // legal hands, the phase names and the URL, and the frame-by-frame jump to a phase.
 //   node --experimental-transform-types scripts/test-dev-atalhos.mjs
-import { MAOS, NOMES_MAO, ehNomeMao, maoPorNome } from '../src/dev/maos.ts';
+import { MAOS, MAO_REAL, MAO_REAL_ARANHA, NOMES_MAO, ehNomeMao, maoPorNome } from '../src/dev/maos.ts';
 import { FASES_DEV, estagioDaFase, lerAtalhoFase } from '../src/dev/fasesDev.ts';
 import { IrParaFase } from '../src/dev/irParaFase.ts';
 import { CARTAS } from '../src/data/catalogoCartas.ts';
@@ -13,10 +13,10 @@ const conferir = (ok, nome, info) => {
 };
 
 // ── the hands ──
-conferir(NOMES_MAO.join(',') === 'nenhuma,mediana,forte,sandbox', 'os 4 nomes de mão, nesta ordem (as teclas 1–4 do painel)', NOMES_MAO);
+conferir(NOMES_MAO.join(',') === 'nenhuma,mediana,forte,sandbox,real', 'os 5 nomes de mão, nesta ordem (as teclas 1–5 do painel; a real em 30/11)', NOMES_MAO);
 conferir(MAOS.nenhuma.length === 0, 'a "nenhuma" não tem carta', MAOS.nenhuma);
-for (const nome of ['mediana', 'forte']) {
-  const m = MAOS[nome];
+for (const nome of ['mediana', 'forte', 'real1', 'real2', 'real3', 'real4']) {
+  const m = nome.startsWith('real') ? MAO_REAL[Number(nome.slice(4))] : MAOS[nome];
   const conta = (id) => m.filter((c) => c === id).length;
   conferir(m.every((id) => CARTAS[id]), `${nome}: toda carta existe no catálogo`, m.filter((id) => !CARTAS[id]));
   conferir(m.every((id) => conta(id) <= CARTAS[id].max), `${nome}: nenhuma carta passa do limite (max)`, m.filter((id) => conta(id) > CARTAS[id].max));
@@ -27,7 +27,10 @@ conferir(MAOS.forte.length > MAOS.mediana.length, 'a forte tem mais cartas que a
 conferir(maoPorNome('mediana') !== MAOS.mediana && maoPorNome('mediana').join() === MAOS.mediana.join(), 'maoPorNome devolve uma CÓPIA (o registry não pode segurar a constante)', null);
 conferir(maoPorNome('sandbox', { WPN_004: 2, DEF_001: 1 }).sort().join() === ['DEF_001', 'WPN_004', 'WPN_004'].join(), 'a "sandbox" é a mão dos níveis da montagem', maoPorNome('sandbox', { WPN_004: 2, DEF_001: 1 }));
 conferir(maoPorNome('sandbox').length === 0, 'a "sandbox" sem montagem é vazia', null);
-conferir(ehNomeMao('forte') && !ehNomeMao('Forte') && !ehNomeMao(null), 'ehNomeMao só aceita os 4 nomes exatos', null);
+conferir(ehNomeMao('forte') && ehNomeMao('real') && !ehNomeMao('Forte') && !ehNomeMao(null), 'ehNomeMao só aceita os 5 nomes exatos', null);
+// THE REAL HAND (30/11): 1 · 3 · 6 · 9 cards, the boss's own; the stage picks it
+conferir([1, 2, 3, 4].map((e) => maoPorNome('real', {}, e).length).join() === '1,3,6,9', 'a real: 1 · 3 · 6 · 9 cartas (Torre, Capitânia, Serpente, Núcleo)', null);
+conferir(maoPorNome('real', {}, 3) !== MAO_REAL[3] && maoPorNome('real').join() === MAO_REAL[4].join(), 'a real devolve uma CÓPIA; sem estágio, a do Núcleo', null);
 
 // ── the phases and the URL ──
 conferir(FASES_DEV[4].join(',') === 'guardiao1,guardiao2,guardiao3,besta1,besta2,besta3', 'as fases da F4: os 3 degraus do Guardião e as 3 da Besta', FASES_DEV[4]);
@@ -39,6 +42,16 @@ conferir(JSON.stringify(u('?fase=besta3&mao=mediana')) === JSON.stringify({ stag
 conferir(JSON.stringify(u('?fase=capitania2')) === JSON.stringify({ stage: 2, fase: 'capitania2', mao: null }), 'sem mão: a mão fica a do registry', u('?fase=capitania2'));
 conferir(u('?fase=besta3&mao=xx').mao === null, 'mão desconhecida = sem mão', u('?fase=besta3&mao=xx'));
 conferir(u('?fase=besta9') === null && u('?mao=forte') === null && u('') === null, 'fase desconhecida ou ausente = nenhum atalho', null);
+// THE SPIDER'S MOMENT (30/11, spec 2026-11-30-aranha-arena §2.5): not a boss phase — the F3 at t59, out of the practice
+conferir(JSON.stringify(u('?fase=aranha&mao=real')) === JSON.stringify({ stage: 3, fase: 'aranha', mao: 'real', salto: 59 }), '?fase=aranha&mao=real: a F3 em t59 (um momento, não uma fase de chefão)', u('?fase=aranha&mao=real'));
+conferir(estagioDaFase('aranha') === null && !FASES_DEV[3].includes('aranha'), 'a aranha não entra nas fases da tecla 7', null);
+{
+  const m = maoPorNome('real', {}, 3, true);
+  const conta = (id) => m.filter((c) => c === id).length;
+  conferir(m.length === 5 && m.join() === MAO_REAL[3].filter((id) => id !== 'EFF_004').join(), 'a real na aranha: a da Serpente sem o Incendiário (a carta da mesa dela) — 5 cartas', m);
+  conferir(m.every((id) => CARTAS[id] && conta(id) <= CARTAS[id].max && (!CARTAS[id].requer || m.includes(CARTAS[id].requer))), 'a real na aranha é uma mão legal', m);
+  conferir(maoPorNome('real', {}, 3, true) !== MAO_REAL_ARANHA, 'e é uma CÓPIA', null);
+}
 
 // ── the jump to a phase ──
 {

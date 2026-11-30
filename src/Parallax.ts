@@ -2084,9 +2084,17 @@ export class Parallax {
    * acesa e a nuvem limpa. A mesma regra do `aplicaCorredorEMoldura`: o treino recebe o estado que o roteiro deixaria.
    */
   cascoNaProa(): void {
+    this.cascoJaAVista(3500);
+  }
+
+  /**
+   * O casco já à vista num ponto `dist` do percurso (a PROA = 3500): o `cascoNaProa` do treino, e o salto de dev a um
+   * momento do Ato 2 (`?fase=aranha`, 30/11), que o recebe onde uma corrida de verdade o deixaria.
+   */
+  cascoJaAVista(dist: number): void {
     this.cascoReveal = 1;
     this.cascoAndando = true;
-    this.cascoDist = 3500;
+    this.cascoDist = dist;
     for (const layer of this.layers) {
       if (!layer.casco) continue;
       for (const s of layer.sprites) s.destroy();

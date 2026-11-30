@@ -275,6 +275,15 @@ export class CartasEmJogo {
     if (tem(this.reg, 'EFF_001')) this.explosao.explodir('explosivo', x, y, Phaser.Math.RadToDeg(angulo), alvo);
   }
 
+  /**
+   * DEV (o salto a um momento da fase, `?fase=aranha`, 30/11): o relógio pulou para `t` — a mesa do meio, se ficou para
+   * trás, conta como já tirada (a mão de dev já é a de depois dela; sem isto ela abriria no primeiro quadro).
+   */
+  saltouPara(t: number): void {
+    const meio = MESA_NO_TEMPO[this.h.fase];
+    if (meio !== undefined && t > meio) this.abertas.add('meio');
+  }
+
   /** Um inimigo morreu. */
   aoMorrer(e: Inimigo): void {
     const queimando = ((e.getData('queimaAte') as number | undefined) ?? 0) > this.h.scene.time.now;

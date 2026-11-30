@@ -43,8 +43,11 @@ export const LUTA = {
   /** 03/11 — THE WHOLE BODY TAKES DAMAGE (him: *"basta acertar o corpo e as cabeças vão caindo conforme a vida desce"*);
    * a hit on the head about to fall is worth more, not double (*"Ele recompensa, mas não facilita o dobro"*) */
   cabecaVale: 1.5,
-  /** each form's life: doubled on 03/11 since nearly every shot now lands (provisional — calibrate playing) */
-  vida: { A: 100, B: 100, C: 100, fusao: 120 },
+  /** each form's life: doubled on 03/11 since nearly every shot now lands. 30/11 (path A, spec
+   * `2026-11-30-trava-serpente-enguia`): the life of its ACT × 15 damage/s (the median hand's pace on form A, 26/11) —
+   * A's act 45.7 s, B's 25.7 s (measured, `_ciclo-formas.mjs`), C's short (kept), the eel ~45 s to her 5 % hittable ~55 %
+   * of it; with the lock per form (`serpente/trava.ts`) as the safety net for the strong hand */
+  vida: { A: 700, B: 400, C: 100, fusao: 400 },
   /** the fusion bursts out of the breach at this speed (px/s; half the old charge's 700) */
   surge: 350,
   /** the heartbeat of the live head's veins (beats per second): at rest, and while a skill runs */

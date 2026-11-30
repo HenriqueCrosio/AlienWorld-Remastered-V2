@@ -107,7 +107,13 @@ export function garantirLuzRadial(scene: Phaser.Scene): void {
 
 export class Predador {
   // ─── Knobs ───
-  static readonly HP = 180;
+  /**
+   * 30/11 (path A step 4, the life with the REAL hand — `MAO_REAL[4]`, 9 cards): 180 → 240. With 180 the real hand sat
+   * on her locks (the pilot robot: 79 / 131 / 77 of damage dealt for 60 of life per phase); 80 a phase is what that hand
+   * deals while the thirst and the heart play — the way round (phase 2, a long move) keeps its lock as the safety net.
+   * (290, the average, was measured too: phase 3 went to 30 s and the robot lost 9 lives in the fight instead of 6.)
+   */
+  static readonly HP = 240;
   /**
    * The new front pose is 148 px of the frame. 1.2 would match the old surge's height (178 px of screen), but the roar
    * lifts the head and spreads the claws: at 1.2 they left the top and the right of the screen (filmed 25/11). 1.0 fits.

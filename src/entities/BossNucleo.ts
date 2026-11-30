@@ -53,7 +53,9 @@ export class BossNucleo implements StageBoss {
    * arma base: ~12 de dano/s) 90 caía em ~8 s. 800 = ~70 s com a mão mediana — e a TRAVA POR DEGRAU (`piso`) garante
    * as camadas novas com qualquer mão. O ajuste fino segue na frente 5 do rebalanceamento.
    */
-  private static readonly HP_GUARDIAO = 800;
+  // 30/11 (path A step 4, the REAL hand — `MAO_REAL[4]`, 9 cards): 800 → 1000. The pilot robot with it dealt 978 over
+  // the three steps (502 in the last, for 264 of life — half of it on the lock waiting for the squeeze and the ceiling).
+  private static readonly HP_GUARDIAO = 1000;
   /**
    * A TRAVA POR DEGRAU (23/11, a escolha dele): a vida não passa de um degrau antes de o ataque NOVO dele aparecer — as
    * serpentes antes de cair abaixo de 33 %, o aperto e o teto antes de morrer. O dano a mais bate no CASCO (o brilho frio,

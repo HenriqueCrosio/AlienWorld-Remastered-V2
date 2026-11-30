@@ -6,7 +6,8 @@
 //   const r = await rodarOraculo({ hab: 'raio', log, pontos, semente: 11 })
 //     → { quadros, piorPosicao, raioFora, cabFora, primeiro }   (`primeiro`: the first frame that differs, and how)
 //   const r = await rodarOraculo({ hab: 'gas', modo: 'padroes' | 'contra' | 'carta', log, pontos })
-//     → { quadros, gelFora, termoFora, cabFora, contras, primeiro }   (the jelly and the thermometer as the log rounds them)
+//     → { quadros, gelFora, termoFora, cabFora, contras, primeiro, tContra, pegouFogo }   (the jelly and the thermometer as
+//       the log rounds them; `tContra` the first counter's time, `pegouFogo` the glass caught fire — the card)
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
@@ -52,7 +53,7 @@ async function oraculoGas({ modo, log, pontos, sementes = [7, 99] }) {
   const NOME = Object.fromEntries(Object.entries(HAB.conjuntos.gas.A).map(([nome, chave]) => [chave, nome]));
   const tAbre = HAB.gas.sopro[0] - HAB.gas.mov.abre;
   const PRE = 0.6 + Math.ceil((9 / 8 - tAbre - 0.6) * 30) / 30; // the mock 1804
-  let k = 0, t = 0, mostrado = null, tIdle = -PRE, ultimo = -9, contras = 0;
+  let k = 0, t = 0, mostrado = null, tIdle = -PRE, ultimo = -9, contras = 0, tContra = null, pegouFogo = false;
   const balas = [];
   const boca = (cor) => {
     if (mostrado) {
@@ -83,7 +84,7 @@ async function oraculoGas({ modo, log, pontos, sementes = [7, 99] }) {
     treme() {},
     balas: () => balas.filter((b) => b.active),
     incendiario: () => modo === 'carta',
-    contra() { contras++; },
+    contra() { contras++; tContra ??= t; },
     gesto() {},
     luz() {},
   };
@@ -107,6 +108,7 @@ async function oraculoGas({ modo, log, pontos, sementes = [7, 99] }) {
     h.t = t;
     h.update(1 / 30);
     h.desenhar(() => {});
+    if (h.termo.estado === 'fogo') pegouFogo = true;
     const L = LOG[k];
     const g = h.geleias.lista.map((g) => ({ id: g.id, x: +g.x.toFixed(1), y: +g.y.toFixed(1), mae: !!g.mae, preso: g.preso ?? null, r: +alcance(g).toFixed(2) }));
     if (JSON.stringify(g) !== JSON.stringify(L.g)) {
@@ -124,7 +126,7 @@ async function oraculoGas({ modo, log, pontos, sementes = [7, 99] }) {
       anota(`cabeça ${JSON.stringify(cab)} × ${JSON.stringify(L.cab)}`);
     }
   }
-  return { quadros: LOG.length, gelFora, termoFora, cabFora, contras, primeiro };
+  return { quadros: LOG.length, gelFora, termoFora, cabFora, contras, primeiro, tContra, pegouFogo };
 }
 
 async function oraculoRaio({ log, pontos, semente }) {
