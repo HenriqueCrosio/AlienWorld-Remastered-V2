@@ -1,17 +1,17 @@
 # START — O REBALANCEAMENTO, A ORDEM NOVA (27/11)
 
-> A frase de arranque: **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 29/11
-> entraram o DRAFT (a mesa que lê a mão, as 9 mesas, a rerrolagem com estrelas, ☆☆☆ → ♦), o TETO DE DANO nos chefões
-> (janela de 3 s, ×2·×3·×4·×5, a bomba A′) e a BOMBA nova (sem a de pânico, a espoleta de proximidade) — tudo
-> commitado. Eu joguei tudo junto: vou te contar o que senti em cada letra da passada (A a E). Registre antes de mexer
-> em qualquer coisa."**
+> A frase de arranque: **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 30/11
+> o rumo do chefão fechou: o caminho A, a aranha na arena do golfinho e os consertos da passada de 30/11 foram aprovados
+> jogando, commitados e empurrados. Agora seguimos a etapa 4: o que ficou da passada de 29/11 e os números das cartas."**
 >
-> **A PRÓXIMA SESSÃO COMEÇA AQUI (29/11, pedido dele): o retorno dele da § "A PASSADA DE 29/11 — TUDO JUNTO"** (as
-> letras A a E, no fim deste arquivo). Ouvir letra por letra, registrar na própria seção (o que ele disse, entre aspas),
-> e só então propor — uma pergunta de cada vez. Se ele ainda não jogou: subir o `npm run dev` (5173) e entregar a lista
-> de novo. Nada em `src` nem `.html` enquanto ele joga. Depois do retorno: o passo 3 do rumo (os atos da Torre e da
-> Capitânia), o passo 4 (a vida com a mão real, agora com o teto), a folha do símbolo da vida (♦ / coração / nave), os
-> números (Drone, Elétrico, fogo), a placa do casco na luta da Serpente.
+> **A PRÓXIMA SESSÃO COMEÇA AQUI (fim de 30/11): a etapa 4 — o que ficou da passada de 29/11** (§ "A PASSADA DE 29/11 —
+> TUDO JUNTO": a letra B virou o caminho A; **A** o draft na campanha — as 9 mesas, a mesa que lê a mão, ☆☆☆ → ♦, a
+> rerrolagem com estrelas e o preço dela; **C** a bomba; **D** a lista de 28/11; **E** o ♦). Perguntar se ele já sentiu
+> essas coisas nas partidas de 30/11 (ele jogou a F3 inteira) ou se quer uma passada pela campanha sem atalho. Ouvir letra
+> por letra, registrar na própria seção, só então propor — uma pergunta de cada vez. Depois, na ordem: **os números** (o
+> Drone, o 1,2 s do Elétrico, o fogo mais fraco que o elétrico na nuvem — medidos no sandbox, `?sandbox`, painel M), **os
+> efeitos contra o chefão, reduzidos** (a decisão dele de 21/11 nunca feita: uma mão sem carta de arma leva ~4 min na
+> Serpente), **a folha do símbolo da vida** (♦ / coração / nave), e a etapa 5 (a passada geral dele pelas fases).
 >
 > Substitui o `plans/2026-11-27-rebalanceamento-frente1-START.md` (as frentes 1–5 de 21/11 e os "alvos"), que fica como
 > registro. A análise das cartas de 21/11 e as decisões dele daquele dia continuam em
@@ -34,8 +34,8 @@ raiz; o jogo: `docs/GDD.md`), as specs, os STARTs, as memórias, e o código de 
 | 1 | **As cartas:** a raridade, mudar ou tirar | ✅ 27/11, testado e commitado (§1) |
 | 2 | **As hitboxes:** a da NAVE primeiro (*"às vezes relam e não tomam dano, ou não relam e tomam dano"*), depois inimigos, destroços, peças das fases | ✅ 27/11, **aprovado jogando** (*"Ficou bom assim"*) e commitado — a colisão pelo DESENHO fora das lutas, 2 px de perdão; os chefões como estão, menos a Torre (plano `plans/2026-11-27-hitbox-pelo-desenho.md`) |
 | 3 | **Popular as fases:** mais inimigos e mais vida para os inimigos comuns | ✅ 28/11 — o ENXAME de drones em nuvem, aprovado jogando; a escada de vida; commitado e empurrado (§3) |
-| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | 🔶 28/11 o CATÁLOGO ENXUTO feito (24 → 20); 29/11 ele pulou a passada (*"depois eu verifico tudo junto"*) e decidiu o DRAFT: a mesa que lê a mão (×3 na continuação), as 9 mesas (+ o meio da F3 e da F4), a rerrolagem paga com ESTRELAS (o estoque; o 1-UP não muda; ☆☆☆ → ♦ na HUD, ★ N só na mesa) — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`; ✅ **IMPLEMENTADO 29/11** (§ "O DRAFT"), commitado 29/11; falta **o retorno dele da passada de 29/11 (A a E)** (esta etapa + a passada de 28/11); depois os números (§4) |
-| 4b | **O rumo do chefão** (decisão dele, 28/11): o teto de dano por segundo, cada ato acontece, a vida com a mão real | 🔶 29/11 o **TETO DE DANO** decidido, implementado e commitado (§ "O TETO DE DANO E A BOMBA"); falta o passo 3 (os atos da Torre e da Capitânia) e o 4 (a vida) |
+| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | 🔶 28/11 o CATÁLOGO ENXUTO feito (24 → 20); 29/11 ele pulou a passada (*"depois eu verifico tudo junto"*) e decidiu o DRAFT: a mesa que lê a mão (×3 na continuação), as 9 mesas (+ o meio da F3 e da F4), a rerrolagem paga com ESTRELAS (o estoque; o 1-UP não muda; ☆☆☆ → ♦ na HUD, ★ N só na mesa) — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`; ✅ **IMPLEMENTADO 29/11** (§ "O DRAFT"), commitado 29/11; ⏭️ **A AGORA: as letras A, C, D, E da passada de 29/11** (a B virou o caminho A); depois os números (§4), os efeitos contra o chefão (21/11) e a folha do ♦ |
+| 4b | **O rumo do chefão** (decisão dele, 28/11): o teto de dano por segundo, cada ato acontece, a vida com a mão real | ✅ **FECHOU 30/11** — 29/11 o TETO; 30/11 o CAMINHO A (a trava da cabeça que cai na Serpente, a enguia com o 1º ciclo inteiro e barra própria, a vida pela mão REAL: Serpente 700/400/100 + enguia 400, Guardião 1.000, Besta 240; Torre e Capitânia ficam), a vida dos elites, a ARANHA na arena do golfinho e o Incendiário no gás ×2; a passada de 30/11 aprovada jogando (A a F); **commitado e empurrado** (`5ee7d0e4`) |
 | 5 | **A passada geral dele pelas fases** (a vida dos chefões só se precisar) | ⬜ |
 
 Depois: o commit do rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy.
@@ -207,8 +207,19 @@ folha; onde a caixa sobra (encosta e não toma dano) ou falta (toma sem encostar
 
 - As populações: *"são muito necessárias… foi um verdadeiro hack'n slash saudável"*; *"poderiam ser mais populosos em
   algumas partes ainda"* — a passada dele aponta onde.
-- 🐞 A luta da Serpente + enguia (F3): uma placa do casco logo à frente do rombo está numa camada À FRENTE da nave — ele
-  "entra dentro" da placa (o print dele de 28/11). Ajustar a camada (fora do momento, mas registrado).
+- ✅ **30/11 CONSERTADO (sem commit):** a placa era o LÁBIO do rombo (`serpente-rombo-labio.png`), na camada 35 (acima
+  dela, 30, e da nave, 1) nas formas, e pintado DENTRO da lona `cima` (36) na enguia. O lábio é o casco: desceu para
+  baixo da nave (`HAB.profundidade.labio` = 0,97), e o que é DELA e passava atrás dele é RECORTADO pela forma dele (stencil
+  invertido, `BossSerpente.cortarPeloLabio`; a lona das habilidades ganhou a tela do que cai sobre o lábio; a enguia, a
+  lona `lonaLabio`). Provado: com a nave longe, 0 pixel diferente em 8 fotos (`scripts/_serpente/_labio-camada.mjs`,
+  antes × depois; o controle sem o recorte muda ~2.100 pixels); a enguia composta = a maquete em 40/40
+  (`test-enguia-porte`); no jogo a nave aparece por cima da placa nas duas lutas (`_labio-enguia.mjs`). Muda de
+  propósito: o que não é dela (os tiros, os inimigos, os destroços, as explosões) passa POR CIMA da placa, como a nave.
+  ~~A luta da Serpente + enguia (F3): uma placa do casco logo à frente do rombo está numa camada À FRENTE da nave — ele
+  "entra dentro" da placa (o print dele de 28/11).~~
+- 🔎 **Achado de 30/11:** no TREINO (`B`/`C`/`N`/`K`, `?fase=`, `?serpente=`), o relógio pula para 1 s antes do chefão e a
+  mesa do meio da fase (`MESA_NO_TEMPO`) ABRE NA HORA — a luta de treino começa com uma carta a mais. As sondas já a
+  fechavam à mão. Perguntar a ele se fica.
 - 🔺 Os DRONES podem ficar ainda mais numerosos (ele, 28/11): *"o aumento de população de drones pode aumentar mesmo,
   pois se eles não têm aumento de vida, a ideia é fazer com que o jogador sinta o poder de hack'n slash na pele"*.
 
@@ -336,7 +347,7 @@ Núcleo; `8` escolhe a mão (nenhuma · mediana · forte · sandbox); `?sandbox`
 **Depois da passada:** as mesas e a rerrolagem (o draft), os números (Drone, Elétrico, fogo), o teto de dano por segundo
 e os atos dos chefões, a vida com a mão real; a placa do casco na luta da Serpente.
 
-## A PASSADA DE 29/11 — TUDO JUNTO (o draft, o teto, a bomba e a lista de 28/11 acima) ← A PRÓXIMA SESSÃO COMEÇA AQUI
+## A PASSADA DE 29/11 — TUDO JUNTO (o draft, o teto, a bomba e a lista de 28/11 acima) — o retorno da letra B veio em 30/11 (o caminho A, abaixo); ⏭️ AS LETRAS A, C, D, E SÃO A PRÓXIMA SESSÃO
 
 Entregue a ele em 29/11 (*"me prepare a passada para eu jogar tudo junto"*), tudo commitado e empurrado antes. Nada em
 `src` enquanto ele joga. **O retorno dele:** registrar aqui, embaixo de cada letra, o que ele disser (entre aspas),
@@ -348,6 +359,35 @@ mesa com `[R] REROLAR ★ N` (o número cai, a linha do ensino só na 1ª vez); 
 a 2)?; as épicas do topo aparecem?
 **B. Os chefões com a mão que ele montou:** o chefão ainda some rápido? a mão forte se sente forte (folga para desviar)
 ou "as cartas pararam"? o teto é invisível? A régua: Torre ×2 · Capitânia ×3 · Serpente ×4 · Guardião e Besta ×5.
+> **O RETORNO DELE (30/11, jogou com a mão MEDIANA de dev):** *"com a mão mediana … ainda os bosses estão sendo
+> derretidos e não chegando em cada fase de mecanica. Isso faz com que o jogador nem consiga ver todos os movimentos que
+> os bosses fazem. A torre e a capitania chegam pois estão marcados pela vida e não têm segundos bosses. Mas a serpente,
+> principalmente, não consegue usar as skills pois as cabeças explodem rapido, a enguia só consegue dar o tubo de lava
+> antes de morrer. O guardiao já está aguentando mais, a besta também. Mesmo morrendo rápido."* — a ideia dele: *"Talvez
+> a serpente + enguia precisem ter o esquema dos dois ultimos bosses -> uma barra extra, assim os dois tipos de bosses
+> lutam com barra individual."* — o teto: *"não senti muito esse teto, a mediana derreteu os bosses de forma fácil."*
+> Os ELITES: *"com a carta mediana, os elites são dizimados, então até podem receber vida a mais."* — e uma ideia maior:
+> *"As cartas viram pontos que você consegue distribuir numa chave de talentos (antigas cartas) e vai montando a arvore
+> que você quiser … Ou manter as cartas, se elas não forem o problema."* Pediu a análise crítica de game design sênior
+> (*"não complacente … de desenvolvedor para desenvolvedor"*); aceita adiar a build final por um jogo balanceado.
+> **A conta (30/11, código + a folha-base de 26/11):** a mediana (Duplo + Cadência ×2) = 2 × 1,3² = 3,38 × o tiro base
+> = **15,2 de dano/s**; os tetos = Torre 9 · Capitânia 13,5 · **Serpente 18 · Guardião/Besta 22,5** → da Serpente em
+> diante o teto fica ACIMA da mediana e não corta nada (só a cabeça, que vale 1,5, passa dele). A forma da Serpente tem
+> 100 de vida (`LUTA.vida`), a A tem 3 habilidades com 2,4 s de pausa entre elas (`HAB.pausa`); a mediana matou as formas
+> em 6,6 / 9,0 / 10,8 s em 26/11, antes da Cadência nova (+28% desde então). Os elites: 10–18 de vida
+> (`numerosElites.ts`) → ~1 s com a mediana. A enguia (`test-enguia-porte`, "dano forte"): as três mordidas (22/13/5 %)
+> caem em 12,7 / 13,4 / 14,0 s, TODAS no primeiro tubo de lava (`canos`) — o que ele viu.
+> **A análise (minha, 30/11):** o que decide se o chefão mostra os golpes é a ESTRUTURA, não as cartas: a Besta (180 de
+> vida, com trava por fase) durou ~66 s com a mediana; a Serpente (420, sem trava) derrete. Três problemas, três botões: ver
+> cada golpe → a TRAVA POR ATO; a mão forte não trivializar → o TETO; quanto dura → a VIDA. Os talentos por pontos não
+> atacam a causa (montam a mesma arma, e a escolha livre otimiza mais); a barra própria da enguia é a cara da trava, não o
+> remédio; os elites vivem ao menos um ciclo do próprio comportamento. E o passo 3 do rumo mirava a Torre e a Capitânia,
+> que ele diz que chegam a todos os atos — o alvo é a Serpente e a enguia.
+> **A DECISÃO DELE (30/11):** *"Perfeito, vamos de A"* — a trava por ato nos chefões que precisam (a Serpente, a enguia
+> com a barra dela), a vida dos elites, o teto como está, a vida por último. Em aberto (a próxima pergunta): a trava da
+> Serpente por FORMA (a cabeça só cai depois de as habilidades dela rodarem — recomendação minha) ou por HABILIDADE (uma
+> fatia da barra para cada uma). **Ele (30/11): *"Vamos de a), mas fazendo com que o teto seja diminuido ou os bosses
+> ganhem vida"*** — a trava por FORMA, e um dos dois botões junto (a pergunta seguinte: qual).
 **C. A bomba:** explode em quem pega pela frente (o drone raspando)? nunca some fora da tela? a F1 (cai e explode perto
 da construção)? 3 por vida basta? Contra o chefão, entra sempre (12), mas não fura o teto.
 **D. A lista de 28/11** (acima): os níveis II, o fogo no enxame, a árvore elétrica, a Cadência, o menu de controles, os
@@ -356,6 +396,117 @@ drones.
 
 **Atalhos:** os de 28/11 (acima) + `?estrelas=5` (5 no estoque ao entrar na fase) + `?fase=capitania1&mao=forte` (direto
 na luta) + o `?sandbox` com o painel M (a linha `cortado pelo teto`).
+
+## O CAMINHO A — decidido e feito em 30/11 (ele estava fora: *"Vou estar fora e você vai fazer enquanto isso"*); aprovado jogando e COMMITADO 30/11 (`5ee7d0e4`)
+
+A partir do retorno dele na letra B (acima). As decisões, na ordem: *"Perfeito, vamos de A"* (a trava por ato, os elites, a
+vida por último; os talentos por pontos descartados) → *"Vamos de a), mas fazendo com que o teto seja diminuido ou os
+bosses ganhem vida"* (a trava por FORMA) → *"Segue pelo caminho A"* (a VIDA, não o teto) → *"Está bom assim, segue para spec
+e implemente. Depois faça a vida dos elites, outros chefoes na sequencia"*.
+
+**1. A trava por forma na Serpente e a enguia com barra própria** (spec `specs/2026-11-30-trava-serpente-enguia-design.md`,
+plano `plans/2026-11-30-trava-serpente-enguia.md`): a cabeça só cai depois de cada habilidade da forma TERMINAR (A: chuva,
+raio, gás; B: chuva, gás; C: a rajada e o leque, depois de voarem 1 s); o golpe segurado acende o brilho frio do Guardião;
+travada, a pausa é pulada. A enguia: a mordida dos 5 % (a reta final) só depois do 1º ciclo inteiro (os canos, o
+mergulho, o Eco, a corrida sob o casco). As vidas pelo ato: A 700 · B 400 · C 100 · a enguia 400. A barra em camadas
+(azul da Serpente sobre a vermelha da enguia). A enguia SOB o teto da Serpente (`quemTeto`). Medido (o robô piloto, a
+luta inteira): mediana 2 min 32 s, forte 2 min 29 s, a mão real (6 cartas) 2 min 34 s — cada forma perto do ato.
+**2. A placa do rombo** (acima, "Anotado depois da passada geral"): o lábio abaixo da nave, ela recortada por ele.
+**3. A vida dos elites** (spec `specs/2026-11-30-vida-dos-elites-design.md`): medida contra a MÃO REAL DA FASE (a mediana
+de dev é uma mão de fim de F4) — drone de mineração 10 → 20, sentinela 18 → 32, lula 10 → 14, larva 12 → 16, tubo 10;
+cada um fecha o ciclo dele (o drone solta a rajada, a sentinela faz a sobrecarga, a lula a 1ª aparição, a larva duas
+paradas).
+**4. Os outros chefões com a mão real** (o passo 4 do rumo): a mão `real` de dev (a 5ª da tecla 8, `?mao=real`; `MAO_REAL`
+em `src/dev/maos.ts`: 1 · 3 · 6 · 9 cartas, a arma ×1,3 · ×2,6 · ×3,9 · ×5,1 das medianas da simulação). Medido:
+- **A Torre** (29,4 s) e **a Capitânia** (17,1 s; o compasso dela é de 4,2/4,0 s): ficam (150). Mostram tudo, e o teto já
+  garante o mínimo por fase a qualquer mão (75 ÷ 9 = 8,3 s; 75 ÷ 13,5 = 5,6 s). O passo 3 do rumo ("a Torre e a
+  Capitânia travam no limiar") não é preciso.
+- **O Guardião** 800 → **1.000**: os degraus ficam no rodízio (20,4 / 22,7 / 33,4 s contra 16,7 / 27,3 / 36,8).
+- **A Besta** 180 → **240** (80 por fase: o que a mão real causa enquanto a sede e o coração tocam; a volta segue com a
+  trava): 17,5 / 24,9 / 22,6 s — os MESMOS tempos da mediana de 26/11, a luta que ele aprovou. (290, a média, foi medida:
+  a fase 3 ia a 30 s e o robô perdia 9 vidas em vez de 6.)
+
+**O que ele olha jogando** (a lista para a próxima sessão, A PASSADA DE 30/11, abaixo).
+
+## A PASSADA DE 30/11 (o caminho A) — FECHADA 30/11: as letras A a F aprovadas jogando, commitado e empurrado (`5ee7d0e4`)
+
+Nada em `src` enquanto ele joga. O retorno dele: registrar aqui, embaixo de cada letra, antes de propor.
+
+**A. A Serpente com a enguia** (`N` no menu de dev, ou `?fase=serpenteA&mao=real`): ela mostra as três habilidades da A e as
+duas da B? o brilho frio se lê como "o casco segurou" (e não como bug)? a luta de ~2,5 min cansa ou cabe? a barra azul por
+cima da vermelha (a mesma do Guardião) se lê como duas criaturas? a enguia mostra os canos, o Eco e a corrida sob o casco?
+> ↳ **Ele (30/11, noite):** *"segui até a luta da serpente que já melhorou...."* (o resto da letra A ainda não comentado).
+> ↳ **Ele (30/11, noite, a trava):** *"mesmo sabendo que a cabeça já teria explodido, ela fica um ciclo inutilizada mas ali
+> ainda. Por exemplo, depois que a primeira cabeça passa o radar e atira os raios, ela normalmente cairia. Agora ela se
+> 'cala' e entra a segunda e terceira cabeça com o gás e o fogo. Mas o ciclo da primeira cabeça é quando ela termina sua
+> skill, o gás e fogo são das duas ultimas"*; *"A luta não ficou ruim mais longa, pelo menos conseguimos ver as mecanicas
+> todas."* **Feito:** a trava passou a ser da CABEÇA QUE CAI — ela espera só as habilidades de que participa: A (cai a ciano)
+> a chuva e o raio dela; B (cai a verde) a chuva e o gás (igual); C (a laranja) igual. Medido (`_trava-forma.mjs A`, mão
+> forte): a ciano cai em 23,35 s, logo depois do raio (23,33); antes, em 40,3 s, depois do gás.
+> ↳ **Ele (30/11, noite, o Incendiário):** *"percebi que deixar o queimar interromper a skill do gas e do fogo da serpente é
+> injusto para quem nao segue essa carta."* O registro: o acender no primeiro toque foi desenho DELE na rodada 7 do gás
+> (*"Caso tenha incendiar, a barrinha de termometro pega fogo e explode"*, `termometro.ts`); e com a trava por cabeça um
+> tiro só "terminava" o gás e liberava a queda da verde. Ele escolheu a opção 1 (*"vamos de 1 entao"*): **o Incendiário só
+> esquenta o termômetro mais rápido** — cada tiro pelo gás vale ×2 (`HAB.gas.termoCarta`; ~6 tiros em vez de 12), nada
+> acende no primeiro toque; cheio, o contragolpe é o de todos, e com a carta o vidro ainda pega fogo e estoura (o visual da
+> rodada 7). Medido (o oráculo do gás, a mesma rajada da maquete): o contragolpe com a carta em 7,2 s, sem ela em 9,8 s (a
+> regra velha: 1,7 s). O oráculo da carta (a maquete velha) saiu do `test-serpente-hab`, trocado pelo teste da regra nova.
+**B. A placa do rombo:** a nave passa por cima dela, nas duas lutas.
+> ↳ **Ele (30/11, noite):** *"O conserto da placa do casco ficou de péssima qualidade, pois o layer que essa placa ficou
+> fez com que o efeito do raspar da borda quando a enguia entra no buraco desaparecesse ou ficasse atrás da placa. Quando a
+> enguia entra na fase do cano que joga lava, a placa ficou na frente, causando um efeito estranho."* **A causa (medida):** a
+> cópia da placa que a ENGUIA compõe (com a fumaça, as faíscas e o fogo dos canos por cima) ficou na MESMA profundidade
+> (0,97) do desenho da placa da Serpente (`serpenteRomboLabio`), e no empate a da Serpente, criada depois, era desenhada por
+> cima e tapava tudo — inclusive um retângulo de 318×100 (a arte da placa) sobre a lava de baixo. Antes de 30/11 a cópia da
+> enguia vivia em 36, acima da placa (35). **O conserto:** a cópia dela em 0,978 (acima da placa e da camada das
+> habilidades, 0,975; abaixo da nave, 1). **Provado na TELA contra o código de antes** (uma cópia do último commit na porta
+> 5174, `scripts/_serpente/_comparar-labio.mjs`, as mesmas horas do relógio dela nas duas): a raspagem da entrada, o mergulho,
+> o afundar e os canos voltaram a ser os de antes; a nave segue por cima da placa. A minha falha: em 30/11 eu tinha
+> conferido o quadro composto da enguia (40/40 iguais), não a tela inteira contra a versão de antes.
+> ↳ **APROVADO por ele jogando (30/11, noite):** *"Testado e aprovado os dois ajustes"*. **A letra B fechou.**
+**C. Os elites** (a campanha, ou o `?sandbox`): a sentinela faz a sobrecarga? o drone de mineração atira? a lula aparece
+mais de uma vez? — e a sentinela de t64 da F2 viva quando chega a sequência de nuvens de t76.
+**D. O Guardião e a Besta** (`K`, ou `?fase=guardiao1&mao=real`): a barra parada menos tempo; a Besta como a de 26/11.
+**E. A mão real** (a tecla 8, a 5ª): ela parece a mão de verdade daquele ponto da campanha?
+> ↳ **Ele (30/11, noite):** *"O restante, C, D e E estão ok. pode commitar e pushar tudo"* — as letras C, D e E fecharam.
+**F. A aranha do casco** (`?fase=aranha&mao=real` — a F3 em t59; a tecla 8 reabre no mesmo ponto): a fase espera por ela
+(a barra curta do golfinho no alto) e a nuvem de t72 só vem depois da morte? ela salta e solta o anel antes de morrer? com o
+Tiro Pesado ela é jogada para trás e volta ao lugar quando o tiro para? (§ "A ARANHA DO CASCO", abaixo)
+> ↳ **Ele (30/11, noite):** *"A aranha ficou melhor assim, ela está indo muito para frente, deixando o jogador um pouco
+> encurralado no canto esquerdo."* **A causa:** ela ficava onde pousava (x 150–300); com a vida 70 e a fase esperando, dois
+> saltos a deixavam parada a ~80 px da nave. **O conserto:** o salto segue mirando quem acampa na esquerda, mas depois do pouso
+> ela volta ao posto da chegada (x 306), de costas, a 58 px/s (as pernas na mesma proporção) — ~2,6 s, antes do próximo salto
+> (6–8 s). Medido (`_aranha-arena.mjs`, sem atirar): duas voltas de 2,6 s; ela passa 19 % do tempo perto da nave (x < 230).
+> ↳ **APROVADO por ele jogando (30/11, noite):** *"Testado e aprovado os dois ajustes"*. **A letra F fechou** (a aranha na
+> arena do golfinho, a volta ao posto, a vida 70).
+**Em aberto, para depois dele jogar:** os efeitos contam contra o chefão, reduzidos (a decisão de 21/11 nunca feita — a mão
+sem cartas de arma leva ~4 min na Serpente); a mesa do meio que abre na hora no treino; o robô que encosta no corpo (os
+golpes "morde") e não lê a enguia.
+⚠️ Quebras ANTIGAS achadas em 30/11 (iguais no código de antes, conferido com `git stash`): `probe-elites` (o drone some
+antes do "pisca"), `probe-stage3` (`layers`), `probe-stage4` (`forma`).
+
+## A ARANHA DO CASCO — decidida e feita em 30/11, com ele (spec `specs/2026-11-30-aranha-arena-design.md`); aprovada jogando e COMMITADA 30/11 (`5ee7d0e4`)
+
+A pendência de 10/11 (ela nunca saía sozinha e sobrava até na Serpente) e a queixa dele de 30/11 (*"como elite, está sendo
+obliterada em fração de segundos"*). Medido (`scripts/_elites/_ttk-aranha.mjs`): com a mão real na hora dela (5 cartas) ela
+vivia 7,2 s e morria no pouso do salto; com a mediana de dev (mão de fim de F4) 2,7 s, sem saltar. Eu propus uma fuga (a
+da lula); ele corrigiu: *"a Lula não segura a mesa.... o golfinho é um elite que fica atacando até matá-lo, certo? Pode ser
+que fique melhor assim com a aranha"*. As decisões dele, uma de cada vez:
+1. **O modelo do golfinho** (*"pode ser o modelo do golfinho"*): o relógio da fase não passa de 71,5 enquanto ela viver (a
+   1ª nuvem é em t72); a barra curta do golfinho; a mesa "DESTROÇOS DA ARANHA" sempre sai (a mão fraca só leva mais tempo).
+2. **O tranco do Tiro Pesado fica, e ela volta ao lugar** (*"faça com que ela se movimente para o lugar dela, além de manter
+   o comportamento atual"*): o lugar = onde ela parou por último (o posto da chegada ou o ponto do pouso); ela volta quando
+   o tranco solta (0,6 s sem tranco) ou já, perto da borda (x > 340). Sem isto, o relógio preso + o Tiro Pesado podiam
+   empurrá-la para fora da tela e prender a fase.
+3. **A vida 50 → 70** (*"pode ser"*).
+
+Feito e medido: o atalho `?fase=aranha&mao=real` (a F3 em t59, fora do treino; a mão real ali = a da Serpente sem o
+Incendiário, 5 cartas); `_aranha-arena.mjs` TUDO OK no jogo de verdade — sem atirar, o relógio para em 71,5 e nenhum drone
+nasce, a barra cheia, ela na tela; morta, a mesa abre, o relógio anda e a nuvem chega; a mão real a mata em t71,0, depois
+do salto com o anel; com o Tiro Pesado ela é empurrada até 24 px e volta ao lugar ao parar o tiro, nunca passando de x 329.
+No sandbox (vida 70): a mão real 8,45 s (o anel e mais 1,65 s), sem cartas 16,8 s (dois saltos), a mediana 3,9 s (antes
+do salto — esperado). O `test-dev-teclas-jogo` estava quebrado pela mão `real` de hoje cedo (4 botões; e o ESC conferido
+antes do quadro que retoma a fase) — consertado, TODOS OK.
 
 ## O TETO DE DANO E A BOMBA — decidido e implementado em 29/11 (o passo 2 do rumo do chefão; commitado 29/11)
 

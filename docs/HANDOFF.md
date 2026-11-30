@@ -1,4 +1,4 @@
-# HANDOFF — estado do projeto (2026-11-27)
+# HANDOFF — estado do projeto (2026-11-30)
 
 Documento de retomada. **Leia o 🧭 logo abaixo primeiro** — ele é o estado vivo e o roadmap
 inteiro. Tudo depois dele é REGISTRO (histórico, lições, armadilhas) e segue valendo como
@@ -8,7 +8,7 @@ sprite que se desfaz nos próprios pixels).
 
 ---
 
-## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-11-29) — O ESTADO VIVO
+## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-11-30) — O ESTADO VIVO
 
 > ⚠️ **ESTA SEÇÃO JUNTOU TRÊS ROADMAPS QUE VIVIAM SEPARADOS** (23/09): a tabela de conteúdo de
 > julho, a ordem fechada de 24/08 e as dívidas que cada fatia empurrou para depois. Se outra parte
@@ -17,17 +17,52 @@ sprite que se desfaz nos próprios pixels).
 ### A frase de arranque da próxima sessão
 
 > **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e o START
-> `plans/2026-11-27-rebalanceamento-etapas-START.md`. Em 29/11 entraram o DRAFT (a mesa que lê a mão, as 9 mesas, a
-> rerrolagem com estrelas, ☆☆☆ → ♦), o TETO DE DANO nos chefões (janela de 3 s, ×2·×3·×4·×5, a bomba A′) e a BOMBA
-> nova (sem a de pânico, a espoleta de proximidade) — tudo commitado. Eu joguei tudo junto: vou te contar o que senti
-> em cada letra da passada (A a E). Registre antes de mexer em qualquer coisa."**
+> `plans/2026-11-27-rebalanceamento-etapas-START.md`. Em 30/11 o rumo do chefão fechou: o caminho A, a aranha na arena do
+> golfinho e os consertos da passada de 30/11 foram aprovados jogando, commitados e empurrados. Agora seguimos a etapa 4:
+> o que ficou da passada de 29/11 e os números das cartas."**
 >
-> ⏭️ **A PRÓXIMA SESSÃO COMEÇA COM O RETORNO DELE DA PASSADA DE 29/11, letra por letra (A a E)** — START § "A PASSADA
-> DE 29/11 — TUDO JUNTO": **A** a campanha do menu (as 9 mesas, a continuação, ☆☆☆ → ♦, a rerrolagem) · **B** os
-> chefões com a mão dele (o teto invisível? a mão forte livre ou "as cartas pararam"?) · **C** a bomba (a espoleta, a
-> borda, a F1, 3 por vida) · **D** a lista de 28/11 (níveis II, fogo no enxame, árvore elétrica, Cadência, controles,
-> drones) · **E** o ♦ da vida. Registrar o que ele disser na própria seção, depois propor uma pergunta de cada vez.
-> Nada em `src` enquanto ele joga.
+> ⏭️ **A PRÓXIMA SESSÃO: A ETAPA 4 DO REBALANCEAMENTO** — START § "A PASSADA DE 29/11 — TUDO JUNTO", as letras que ele
+> não comentou: **A** o draft na campanha (as 9 mesas, a mesa que lê a mão, ☆☆☆ → ♦, a rerrolagem com estrelas e o
+> preço) · **C** a bomba · **D** a lista de 28/11 · **E** o ♦. Depois: os números (Drone, Elétrico, fogo, no sandbox), os
+> efeitos contra o chefão reduzidos (21/11), a folha do ♦, e a etapa 5 (a passada geral dele pelas fases).
+>
+> 📍 **30/11 (5) — TUDO COMMITADO E EMPURRADO** para `origin/feat/cartas-preview`: `5ee7d0e4` (o código: o caminho A, a
+> aranha, a placa, a trava da cabeça que cai, o Incendiário no gás, os testes e as sondas) + o commit dos docs (as specs
+> e o plano de 30/11, o START, o 🧭, o CONTEXTO). Ele: *"O restante, C, D e E estão ok. pode commitar e pushar tudo"* — a
+> passada de 30/11 FECHOU (A a F) e com ela **a etapa 4b, o rumo do chefão**.
+>
+> 📍 **30/11 (2) — A ARANHA DO CASCO NA ARENA DO GOLFINHO, DECIDIDA COM ELE E FEITA (sem commit).** (START § "A ARANHA DO
+> CASCO"; spec `specs/2026-11-30-aranha-arena-design.md`) A pendência de 10/11 (ela nunca saía, sobrava na Serpente) e
+> *"está sendo obliterada em fração de segundos"* (a mediana de dev: 2,7 s; a mão real: 7,2 s, morria no pouso). Eu propus
+> a fuga da lula; ele: *"a Lula não segura a mesa.... o golfinho é um elite que fica atacando até matá-lo"*. Feito: o
+> relógio não passa de 71,5 enquanto ela viver (a nuvem de t72 espera), a barra curta do golfinho, a mesa sempre sai; o
+> tranco do Tiro Pesado fica e ela volta ao lugar quando ele solta (nunca sai da tela); a vida 50 → 70 (a mão real a mata
+> em t71,0, depois do salto com o anel); o atalho `?fase=aranha` (a F3 em t59). Sonda `_aranha-arena.mjs` TUDO OK.
+>
+> 📍 **30/11 (3) — ELE JOGOU (a aranha e a Serpente) e dois consertos** (registrados nas letras A, B e F da passada): a aranha
+> *"indo muito para frente"* → depois do salto ela volta ao posto (x 306, ~2,6 s); a placa *"de péssima qualidade"* (a
+> raspagem e o fogo dos canos atrás dela) → a cópia da placa da enguia empatava em profundidade com a da Serpente; agora
+> acima dela e abaixo da nave, provado na tela contra o último commit. A Serpente: *"já melhorou"*. **Os dois APROVADOS
+> por ele jogando** (*"Testado e aprovado os dois ajustes"*): as letras B e F fecharam; faltam A (o resto), C, D, E.
+> Da letra A: a luta mais longa *"não ficou ruim"*; a trava virou da CABEÇA QUE CAI (a ciano cai logo depois do raio dela);
+> o Incendiário não interrompe mais o gás (esquenta o termômetro ×2 — a opção 1 dele). Sem commit.
+>
+> 📍 **30/11 — O CAMINHO A, DECIDIDO POR ELE E FEITO SEM COMMIT (ele fora).** (START § "O CAMINHO A"; specs
+> `specs/2026-11-30-trava-serpente-enguia-design.md` e `specs/2026-11-30-vida-dos-elites-design.md`)
+> - **O retorno da letra B (29/11):** com a mediana, os chefões derretem antes das mecânicas (a Serpente perde as cabeças
+>   antes das habilidades; a enguia só dá o tubo de lava) e ele não sentiu o teto. **A conta:** a mediana = 15,2 dano/s e o
+>   teto da Serpente (18) e do Guardião/Besta (22,5) ficavam ACIMA dela. A Besta (180, com trava) durava ~66 s; a Serpente
+>   (420, sem trava) derretia → o que decide é a ESTRUTURA. Os talentos por pontos foram descartados.
+> - **A trava por forma** (a cabeça só cai depois de as habilidades da forma terminarem; o brilho frio; a pausa pulada) e
+>   **a enguia** (a reta final só depois do 1º ciclo inteiro), com **a vida pelo ato** (A 700 · B 400 · C 100 · enguia 400),
+>   **a barra em camadas** e **a enguia sob o teto**. O robô: a luta inteira em ~2,5 min com qualquer mão de verdade.
+> - **A placa do rombo** (28/11): o lábio abaixo da nave; ela recortada pela forma dele (provado: 0 pixel diferente com a
+>   nave longe).
+> - **Os elites**, pela mão REAL da fase: drone 10 → 20, sentinela 18 → 32, lula 10 → 14, larva 12 → 16 — cada um fecha o
+>   ciclo. **Os outros chefões**, pela mão REAL (`?mao=real`, 1 · 3 · 6 · 9 cartas): a Torre e a Capitânia ficam (mostram
+>   tudo; o teto garante o mínimo — o passo 3 do rumo não é preciso), o Guardião 800 → 1.000, a Besta 180 → 240 (os tempos
+>   da luta aprovada de 26/11).
+> - ⚠️ Quebras antigas achadas (iguais antes de hoje): `probe-elites`, `probe-stage3`, `probe-stage4`.
 >
 > 📍 **29/11 (2ª parte) — O TETO DE DANO E A BOMBA, DECIDIDOS, IMPLEMENTADOS E COMMITADOS.** (spec
 > `specs/2026-11-29-teto-de-dano-e-bomba-design.md`, START § "O TETO DE DANO E A BOMBA")
@@ -2237,7 +2272,7 @@ de mudar. Balancear contra arte provisória é pagar duas vezes — a Fase 2 já
 | 1.55 | **Menu de OPÇÕES — controles (remapear) + áudio** (03/10, pedido dele) | ✅ **14/11, dentro do bloco M** (M1 a tela de CONFIGURAÇÕES com os volumes; M2 o remapear por ação, teclado e controle). Falta só o som em si (depois do balanceamento). Registro de antes: spec própria. O mapa de teclas de 03/10 já deixou o gancho: o menu só grava o perfil em `localStorage['aw.teclas']` (`src/controles.ts`) |
 | 1.6 | **Controle de Xbox e PS** (29/09, pedido dele) | ✅ **14/11, o M2 do bloco M** (spec `specs/2026-11-14-bloco-m2-controles-design.md`): perfis MODERNO e ARCADE, as dicas pelo aparelho em uso, a vibração onde o navegador a oferece; testado por ele no DualSense, o de Xbox de verdade ainda não. Registro de antes: spec própria, depois de ele aprovar o texto (junto ou logo após a spec 2). O Phaser já lê gamepad pela API do navegador — Xbox e PS com os botões mapeados, sem driver. Falta: mapear os botões para as intenções no `src/input.ts` (ele já nasceu para "plugar gamepad depois"); uma camada de AÇÕES comum para menu e mesa (hoje cada tela escuta teclas próprias); os botões certos na tela ("Ⓐ confirmar" / "✕ confirmar" conforme o controle); vibração opcional |
 | 2 | **Calibragem** do passe visual | ⬜ depois da 1.5 — inclui avaliar a Atmosfera no menu |
-| 3 | **Balanceamento** (colisões, explosões, armas e naves) | 🟠 **O REBALANCEAMENTO (desde 21/11, START `plans/2026-11-21-rebalanceamento-START.md`), frentes 0–5.** Frente 0, as lutas dos chefões: ✅ FECHOU 26/11 — a Capitânia (21/11), o Guardião na coleira (23/11), a Besta refeita (26/11), a medição das lutas (26/11, a folha-base `folhas/2026-11-26/medicao/`); o K sem cartas em pausa. **27/11, a ordem nova dele** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`): ✅ 1 as cartas → ✅ 2 as hitboxes → ⏭️ **3 popular as fases** (enxames + vida dos inimigos) → 4 o draft e os números das cartas → 5 a passada dele |
+| 3 | **Balanceamento** (colisões, explosões, armas e naves) | 🟠 **O REBALANCEAMENTO (desde 21/11, START `plans/2026-11-21-rebalanceamento-START.md`), frentes 0–5.** Frente 0, as lutas dos chefões: ✅ FECHOU 26/11 — a Capitânia (21/11), o Guardião na coleira (23/11), a Besta refeita (26/11), a medição das lutas (26/11, a folha-base `folhas/2026-11-26/medicao/`); o K sem cartas em pausa. **27/11, a ordem nova dele** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`): ✅ 1 as cartas → ✅ 2 as hitboxes → ✅ 3 popular as fases (28/11) → 🔶 4 o draft (✅ o catálogo enxuto 28/11, o draft 29/11; ⏭️ o que ficou da passada de 29/11 e os números das cartas) → ✅ 4b o rumo do chefão (o teto 29/11; o caminho A, a aranha na arena do golfinho 30/11) → 5 a passada dele |
 | 4 | **Playtest humano de TODAS as fases** | ⬜ |
 | 5 | **Placar online** (Supabase) | ⬜ 🔒 **bloqueado pelo Henrique**: falta a URL do projeto + a anon/public key |
 | 6 | **Deploy** (build estático) | ⬜ depois do placar. ⚠️ **Destino em aberto**: este arquivo cita Vercel num ponto e itch.io noutro — decidir |

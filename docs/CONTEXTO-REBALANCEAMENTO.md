@@ -38,14 +38,49 @@
    Cadeia dentro da Combustão; os níveis II; árvores de 2 andares; a Cadência +30% máx. 2). ✅ **O DRAFT** (29/11,
    implementado e commitado — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`): a mesa que lê a mão (×3), as 9
    mesas (F3 t50, F4 t88), a rerrolagem paga com estrelas (o estoque da campanha; o 1-UP intocado; ☆☆☆ → ♦ na HUD,
-   `[R] REROLAR ★ N` na mesa). ⏭️ **O RETORNO DELE DA PASSADA DE 29/11 (as letras A a E, START § "A PASSADA DE 29/11 — TUDO JUNTO")**; depois o número do Drone, o
-   1,2 s do Elétrico, o fogo (mais fraco que o elétrico na nuvem) — medidos no sandbox (`?sandbox`, painel M).
-4b. **O rumo do chefão** (decisão dele, 28/11; ✅ o TETO implementado e commitado em 29/11 — spec
+   `[R] REROLAR ★ N` na mesa). ⏭️ **A AGORA: as letras A, C, D, E da passada de 29/11** (START § "A PASSADA DE 29/11 —
+   TUDO JUNTO"; a B virou o caminho A); depois o número do Drone, o 1,2 s do Elétrico, o fogo (mais fraco que o elétrico
+   na nuvem) — medidos no sandbox (`?sandbox`, painel M); os efeitos contra o chefão, reduzidos (a decisão dele de 21/11
+   nunca feita); a folha do símbolo da vida (♦ / coração / nave).
+4b. ✅ **O rumo do chefão — FECHOU 30/11** (decisão dele, 28/11; ✅ o TETO implementado e commitado em 29/11 — spec
    `specs/2026-11-29-teto-de-dano-e-bomba-design.md`: janela de 3 s, ×2·×3·×4·×5, a bomba A′, a espoleta de proximidade, a
    de pânico fora): o TETO DE DANO POR SEGUNDO em cada chefão (o de Enter the Gungeon), cada
    ato acontece (a Torre e a Capitânia travam no limiar), a vida com a mão REAL de cada chefão (1·3·5·7 cartas) pelos
    robôs. Os fatos: só a arma chega ao chefão (`montarArma`); o teto de cartas é 7 (humana) / 8 (alien).
+4c. ✅ **O CAMINHO A** (30/11, decidido por ele, feito enquanto ele estava fora, aprovado jogando e commitado `5ee7d0e4` — START § "O CAMINHO A"): a
+   TRAVA POR FORMA na Serpente (a cabeça só cai depois de as habilidades da forma terminarem) e na enguia (a reta final só
+   depois do 1º ciclo), as vidas pelo ATO e pela MÃO REAL (Serpente A 700 · B 400 · C 100, enguia 400, Guardião 1.000,
+   Besta 240; a Torre e a Capitânia ficam em 150), a enguia com barra própria e sob o teto, a vida dos ELITES (drone 20,
+   sentinela 32, lula 14, larva 16), a mão `real` de dev (`?mao=real`, a 5ª da tecla 8). A lição: o teto de 29/11 nunca
+   tocou a mediana (15,2/s contra 18 e 22,5) — some o caso do meio antes de dizer "segura"; e a mediana de dev é uma mão
+   de fim de F4, não serve de régua na Torre, na Capitânia nem nos elites da F2/F3. ✅ **A passada de 30/11 aprovada
+   jogando (A a F)**, com três consertos dele: a trava virou da CABEÇA QUE CAI (a ciano cai logo depois do raio dela — o
+   gás é da verde e da laranja); a placa do rombo (a cópia da placa da enguia empatava em profundidade com a da Serpente e
+   sumia com a raspagem e o fogo dos canos — provado na TELA contra o último commit); o Incendiário não acende mais o gás
+   no 1º toque (esquenta o termômetro ×2).
+4d. ✅ **A ARANHA DO CASCO NA ARENA DO GOLFINHO** (30/11, com ele; spec `specs/2026-11-30-aranha-arena-design.md`; a
+   pendência de 10/11): o relógio não passa de 71,5 enquanto ela vive, a barra curta do golfinho, a mesa sempre sai; o
+   tranco do Tiro Pesado fica e ela volta ao posto; depois do salto volta ao posto; vida 50 → 70; `?fase=aranha&mao=real`.
+   A lição dele: minichefe que segura MESA não foge (a lula não segura; o golfinho sim).
 5. **A passada geral dele pelas fases** (a vida dos chefões só se precisar: a enguia dura ~33 s, o alvo da spec era 60–80).
+
+## 2½. As mesas da campanha (o código de 30/11; cada mesa = 3 cartas, escolhe 1)
+
+| # | Quando | A mesa | Garante | Mão depois |
+|---|---|---|---|---|
+| 1 | F1, meio (t 79) | SUPRIMENTO ENCONTRADO | — | 1 → **a Torre com 1** |
+| 2 | Cutscene 1 | CONQUISTA · A TORRE | incomum | 2 |
+| 3 | F2, meio (t 70) | SUPRIMENTO ENCONTRADO | — | 3 → **a Capitânia com 3** |
+| 4 | Cutscene 2 (a Doca) | CONQUISTA · A CAPITÂNIA | rara | 4 (a alien: refaz a mão em 3 + 1 + 1 extra = 5 mesas) |
+| 5 | F3, meio (t 50) | SUPRIMENTO ENCONTRADO | — | 5 |
+| 6 | F3, a aranha (30/11: a fase espera a morte dela — sai sempre) | DESTROÇOS DA ARANHA | incomum | 6 → **a Serpente + enguia com 6** |
+| 7 | Cutscene 3 | CONQUISTA · A SERPENTE | rara (épica peso 12) | 7 |
+| 8 | F4, o golfinho | O NÚCLEO DO GUARDIÃO | rara | 8 |
+| 9 | F4, meio (t 88) | SUPRIMENTO ENCONTRADO | — | 9 → **o Guardião e a Besta com 9** |
+
+O teto: 9 na humana, 10 na alien. As estrelas: 3 por fase na F1–F3 (a F4 não tem) = até 9 rerrolagens. A mediana de
+dev (7 cartas) é quase a mão real da Serpente; no Guardião a campanha chega com 9. ⚠️ No treino a mesa do meio da fase
+abre na hora (o relógio pula para 1 s antes do chefão).
 
 ## 3. Onde está cada coisa
 
@@ -58,6 +93,11 @@
 | A medição das lutas (o "antes" dos chefões, 108 lutas) | `superpowers/folhas/2026-11-26/medicao/` · spec `specs/2026-11-26-medicao-das-lutas-design.md` |
 | O código da colisão | `src/systems/colisao/` · `GameScene.colisoesPeloDesenho` / `emLuta` / `naveMorde` |
 | Os números das cartas | `src/data/numerosCartas.ts` · o catálogo `src/data/catalogoCartas.ts` |
+| A trava por forma e a enguia (30/11) | `src/entities/serpente/trava.ts` · `BossSerpente` (`cortarPeloLabio`, `pisoForma`, `atualizarBarra`, `quemTeto`) · `enguia/vida.ts` (`cicloInteiro`) · testes `test-serpente`, `test-enguia-porte` · sondas `scripts/_serpente/_trava-forma.mjs`, `_ciclo-formas.mjs`, `_ciclo-enguia.mjs`, `_labio-camada.mjs` · o robô `scripts/_rebalance/robo/piloto.mjs --mao real` |
+| A vida dos elites e a mão real (30/11) | `src/data/numerosElites.ts` · `src/dev/maos.ts` (`MAO_REAL`) · a sonda `scripts/_elites/_ttk.mjs` |
+| A aranha na arena do golfinho (30/11) | `EnemySystem.updateAranha` (o posto, `ARANHA_VOLTA_*`, `ARANHA_X_MAX`) · `STAGE_3` (`miniboss` `seguraEm: 71.5`) · `GameScene` (`aranha`, `barraAranha`, `encerrarAranha`, `devSalto`) · `src/systems/BarraCurta.ts` · `src/dev/fasesDev.ts` (`MOMENTOS_DEV`) · `maos.ts` (`MAO_REAL_ARANHA`) · sondas `scripts/_elites/_aranha-arena.mjs`, `_ttk-aranha.mjs` |
+| A prova de CAMADA na tela (30/11, a placa) | uma cópia do último commit na porta 5174 (`git archive HEAD src index.html tsconfig.json vite.config.ts package.json` + junções de `public` e `node_modules`) · `scripts/_serpente/_comparar-labio.mjs <porta> <saída>` (as mesmas horas do relógio da enguia) · `_quem-cobre.mjs` (quem cobre um ponto da tela) |
+| O gás e o Incendiário (30/11) | `src/entities/serpente/gas.ts` (`esquentar`) · `HAB.gas.termoCarta` · o teste da carta no `test-serpente-hab` |
 | O teto de dano e a bomba (29/11) | `src/tetoDeDano.ts` · `GameScene.janelaDoChefe` · `bombaRegras.ts` (`proximidade`) · `Bombas.perto` · testes `test-teto-dano`, `test-bomba-regras`, `probe-bomba-queda`, `scripts/_teto/_probe-teto.mjs --chefe` |
 | O draft (29/11): o sorteio, o estoque de estrelas, a rerrolagem | `src/draft.ts` · `src/estoqueEstrelas.ts` · `cartas.rerrolagemDa` · `CartasScene` (a linha do R) · `pecas.ts` (☆☆☆ → ♦) · testes `test-draft`, `test-estoque-estrelas`, `scripts/_draft/_probe-rerrolagem.mjs` · dev `?estrelas=N` |
 | O catálogo enxuto, o rumo do chefão (28/11) | o START §4, "O RUMO DO CHEFÃO", "O CATÁLOGO ENXUTO" · as fotos `scripts/_cartas/_probe-telas.mjs` · a simulação `scripts/_rebalance/sim-draft.mts` (`CATALOGO=`, `CADENCIA=`) |
@@ -75,3 +115,6 @@ Dos controles (28/11, sem o flare e o míssil): `test-controles`, `test-mapas`, 
 `probe-arquivo`, `probe-sandbox`, `probe-teclas`, `probe-cartas-novas`.
 ⚠️ `test-guardiao-lava-jogo` falha em (60, 60) **desde antes** (conferido no commit `b16b2d34`): não é regressão.
 ⚠️ `test-pausa-jogo` falha em "the menu has its keyboard back" **desde antes** do catálogo enxuto (conferido em 28/11).
+⚠️ `test-som` falha no catálogo (linhas que faltam no `docs/SONS.md`, volumes da Besta acima de 1) **desde antes** de 30/11
+(os arquivos de som não mudaram). `probe-elites`, `probe-stage3`, `probe-stage4` quebrados desde antes (conferido com
+`git stash` em 30/11). Em jogo, de 30/11: `scripts/_elites/_aranha-arena.mjs`, `test-dev-teclas-jogo` (consertado).
