@@ -26,6 +26,33 @@ sprite que se desfaz nos próprios pixels).
 > preço) · **C** a bomba · **D** a lista de 28/11 · **E** o ♦. Depois: os números (Drone, Elétrico, fogo, no sandbox), os
 > efeitos contra o chefão reduzidos (21/11), a folha do ♦, e a etapa 5 (a passada geral dele pelas fases).
 >
+> 📍 **01/12 (2) — AS LETRAS C, D, E DE 29/11 RESPONDIDAS, O REGISTRO CONFERIDO, E O EXPLOSIVO NO CHEFÃO FEITO (sem
+> commit).** (START § "AS DECISÕES DELE DEPOIS DA CONFERÊNCIA" e § "O EXPLOSIVO NO CHEFÃO") Ele cobrou: *"muitas perguntas
+> me parecem que já foram respondidas"* — conferido nas transcrições: C, D, E estavam abertas, mas o Drone (27/11), os
+> efeitos no chefão (21/11) e o coração (29/11) já tinham decisão dele. As decisões: no chefão só a EXPLOSÃO DO TIRO
+> (× 0,5; × 0,3 no Guardião e na Besta; uma vez por tiro, sob o teto, sem estilhaços) — feita e provada na tela nos seis
+> chefões; medido pelo robô, **o teto do Guardião ×5 → ×4** (a luta voltou aos tempos aprovados); mais drones F2–F4 (a F4
+> em alguns lugares, a F1 não); o Elétrico nos elites sem desfazer o escudo; o fogo fica; o símbolo da vida = o coração.
+> Depois, o resto da etapa 4 (START § "OS NÚMEROS DA ETAPA 4 E A PERGUNTA DA TRAVA"): a Sobrecarga 30 → 40 px (sozinha
+> não fazia nada), o Drone 1,2 → 0,8 s, a trava Combustão × Sobrecarga desaconselhada pela medida, as médias da F2/F3
+> 16 → 20 e uma média nova na F4, o coração, os níveis II em três propostas (folha `folhas/2026-12-01/visual/`) — ele
+> escolheu **A + C** (o selo "II" no canto de cima à direita do visor, onde a seta do desenho dele aponta, e "EVOLUI ·
+> <mãe>" em dourado), aplicada de vez — e depois trocada pela **moldura de evolução** (a etiqueta "↑ EVOLUÇÃO II", as
+> setas ^^ nas laterais, o brilho que passa na arte; *"A com o brilho que passa da B"*); a trava Combustão × Sobrecarga:
+> **sem trava** (decisão dele).
+> Depois, as fases populadas (os quatro lugares que ele marcou): F2 nuvem nova em t62 (+6 s, a Capitânia 116), F3 a
+> fila de t57 → nuvem e uma nova em t22,5, F4 nuvem nova em t17 (+5 s, o Guardião 123).
+> **APROVADO JOGANDO (01/12):** *"Ficou perfeito.... testei e as novas levas de drones ficaram boas, a luta com
+> guardiao + besta ficou boa"* — a etapa 4 fechou (sem commit até ele pedir).
+> Próximo: a etapa 5, a passada geral dele pelas fases.
+>
+> 📍 **01/12 — O DRAFT DE DEV, DECIDIDO COM ELE E FEITO (sem commit).** (START § "O DRAFT DE DEV"; spec
+> `specs/2026-12-01-draft-de-dev-design.md`, plano `plans/2026-12-01-draft-de-dev.md`) Os atalhos de fase e de chefão
+> (`B V C M N L K`, `?fase=`) zeram a mão e abrem as mesas reais daquele ponto da campanha (1 · 2 · 3 · 4 · 5 · 6 · 7 · 9),
+> com a rerrolagem livre (`★ ∞`); a mão escolhida volta em todo retry (até na F1); o treino não abre mais a mesa do meio na
+> hora; `?mao=` e as teclas 7/8 iguais; os robôs (`navigator.webdriver`) não veem nada disto. Ele: *"sou o dev do jogo,
+> posso rerrolar quantas vezes eu quiser"* — ferramenta de dev é simples. Os atalhos passam a servir à letra A.
+>
 > 📍 **30/11 (5) — TUDO COMMITADO E EMPURRADO** para `origin/feat/cartas-preview`: `5ee7d0e4` (o código: o caminho A, a
 > aranha, a placa, a trava da cabeça que cai, o Incendiário no gás, os testes e as sondas) + o commit dos docs (as specs
 > e o plano de 30/11, o START, o 🧭, o CONTEXTO). Ele: *"O restante, C, D e E estão ok. pode commitar e pushar tudo"* — a

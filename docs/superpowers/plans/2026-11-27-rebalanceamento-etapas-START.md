@@ -219,7 +219,8 @@ folha; onde a caixa sobra (encosta e não toma dano) ou falta (toma sem encostar
   "entra dentro" da placa (o print dele de 28/11).~~
 - 🔎 **Achado de 30/11:** no TREINO (`B`/`C`/`N`/`K`, `?fase=`, `?serpente=`), o relógio pula para 1 s antes do chefão e a
   mesa do meio da fase (`MESA_NO_TEMPO`) ABRE NA HORA — a luta de treino começa com uma carta a mais. As sondas já a
-  fechavam à mão. Perguntar a ele se fica.
+  fechavam à mão. ✅ **01/12, resolvido para quem joga pelo DRAFT DE DEV** (§ abaixo): a mesa do meio está entre as do
+  draft e não abre mais; com os robôs (e o `?serpente=`) segue como era.
 - 🔺 Os DRONES podem ficar ainda mais numerosos (ele, 28/11): *"o aumento de população de drones pode aumentar mesmo,
   pois se eles não têm aumento de vida, a ideia é fazer com que o jogador sinta o poder de hack'n slash na pele"*.
 
@@ -390,9 +391,43 @@ ou "as cartas pararam"? o teto é invisível? A régua: Torre ×2 · Capitânia 
 > ganhem vida"*** — a trava por FORMA, e um dos dois botões junto (a pergunta seguinte: qual).
 **C. A bomba:** explode em quem pega pela frente (o drone raspando)? nunca some fora da tela? a F1 (cai e explode perto
 da construção)? 3 por vida basta? Contra o chefão, entra sempre (12), mas não fura o teto.
+> ↳ **Ele (01/12):** *"Ela explode agora em quem pega, ela não some mais por que bate na parede, cai e explode na F1, 3 por
+> vida bastam. Na capitania joguei a sequencia que eu tinha de 3 bombas e fez muito dano nele. Na torre da F1 é mais
+> dificil por causa da gravidade"*. A conta: 3 × 12 = 36 cabem numa janela do teto da Capitânia (40,5 em 3 s) — valem
+> ~3 s do teto, não o furam; a gravidade da F1 é a física do lugar (a bomba de queda cai na atmosfera, 03/10).
 **D. A lista de 28/11** (acima): os níveis II, o fogo no enxame, a árvore elétrica, a Cadência, o menu de controles, os
 drones.
+> ↳ **Ele (01/12):** os níveis II *"Visualmente falando pode passar despercebido, não está tão claro. Talvez uma mudança
+> visual para explicar essa evolução"* (no código a mesa não usa o `nivel`: só o "II" no nome); o fogo *"Não me parece
+> fraco"*; a Sobrecarga: *"sua pergunta é se a sobrecarga sendo o arco funciona bem?"* (a pergunta não estava clara); a
+> Cadência: *"aumenta o tiro por segundo?"* (sim: `rate` é tiros por segundo, ×1,3 por cópia); o menu *"está certo"*; os
+> drones *"cabem em todas as fases"*.
 **E. O símbolo da vida:** o ♦ incomoda? (a folha ♦ / coração / nave vem depois.)
+> ↳ **Ele (01/12):** *"O símbolo da vida incomoda, pois nao parece que você ganhou uma vida. Quem lê na tela sabe, quem
+> perdeu o aviso, pode se confundir"* — e a escolha: *"Escolheria o coração, é universal"* (em 29/11 ele já tinha dito
+> *"talvez seja melhor um coração"*).
+
+**AS DECISÕES DELE DEPOIS DA CONFERÊNCIA DO REGISTRO (01/12)** — conferi nas transcrições o que já estava decidido e
+mostrei as frases dele com data; ele:
+1. **Os efeitos contra o chefão:** *"confirmo, efeitos reduzidos, só dano, sob o teto"* (a decisão de 21/11, *"Os efeitos
+   entram com efeito reduzido"*, nunca feita; no código só o tiro e a bomba chegam ao chefão). Só DANO: nada de trava,
+   lentidão nem tranco no chefão. **Depois, mais estreito (01/12):** eu propus o caminho A (todo efeito no chefão como no
+   inimigo, menos o controle); ele: *"Vamos de A"*, perguntou se o visual aparece, e então: *"Melhor ainda, só quero que
+   os efeitos de tiro que peguem nos chefoes.... que são os tiros explosivos. Os outros efeitos não pegam"* — no chefão
+   só a EXPLOSÃO DO TIRO (o Explosivo, o Explosivo II); queima, choque, Arco, Combustão, Sobrecarga e Casco Reativo não.
+   O Fragmentado: *"Vamos de a)"* (a explosão no chefão não solta estilhaços). O custo (a mão sem carta de arma segue
+   lenta no chefão), ele: *"a pessoa que nao pega cartas de armas num jogo onde existem cartas de melhoria de dano e tiro,
+   é punido natruralmente com lutas longas nos bosses"* — aceito de propósito. Spec
+   `specs/2026-12-01-explosivo-no-chefao-design.md`, plano `plans/2026-12-01-explosivo-no-chefao.md`.
+2. **Mais drones:** *"No F1 não.... a partir da F2 até F4 (F4 em alguns lugares)"*.
+3. **O Elétrico nos elites:** *"Sem desfazer"* — fica como está (a trava com a imunidade de 1,2 s; o escudo da Sentinela
+   segura o choque como segura o tiro). A pendência de 05/10 fechou.
+- Fecharam também (01/12): a bomba (C), o fogo (*"não me parece fraco"*: a chance e o raio ficam), o menu de controles, a
+  imunidade de 1,2 s (*"é válida"*; a cadeia já não tem imunidade: a Combustão e a Sobrecarga nunca tiveram, e o Arco pula
+  o imune), o símbolo da vida = **o coração**.
+- Viraram tarefa: a marca visual dos NÍVEIS II na carta (a mesa não usa o `nivel`), a cadência do Drone (decidida 27/11,
+  *"aumentar um pouco… a cadência de tiro"*, nunca aplicada: `esperaS` 1,2 desde 04/10), a medida da Sobrecarga sem o Arco
+  (o GIF na nuvem), o coração em pixel nos dois lugares do ♦.
 
 **Atalhos:** os de 28/11 (acima) + `?estrelas=5` (5 no estoque ao entrar na fase) + `?fase=capitania1&mao=forte` (direto
 na luta) + o `?sandbox` com o painel M (a linha `cortado pelo teto`).
@@ -529,6 +564,162 @@ coração e a nave miniatura (nos dois lugares juntos) vem depois.
 `probe-bomba-queda` (o drone raspando, a borda), `probe-bomba`, `scripts/_teto/_probe-teto.mjs` (em jogo, `--chefe`).
 **Medido (a sonda, a mão forte de dev, a nave parada na linha):** a Capitânia nunca perde mais que 40,5 em 3 s; a mão
 forte perde ~metade do dano; sem cartas nada é cortado; a bomba com a janela cheia tira os 12 e ocupa a janela.
+
+## O DRAFT DE DEV — decidido e feito em 01/12 (sem commit; spec `specs/2026-12-01-draft-de-dev-design.md`, plano `plans/2026-12-01-draft-de-dev.md`)
+
+Ele: *"O nosso proprio sistema dev complicou um pouco nossos testes… Quando utilizarmos o atalho para qualquer fase ou
+boss, antes de iniciar o estágio escolhido, vai abrir a mesa e vamos poder escolher quantas cartas aquele estágio nos
+daria no game normal"*; a rerrolagem: *"eu sou o dev do jogo, eu posso rerrolar quantas vezes eu quiser"*; o zerar:
+*"sempre que eu sair ou estiver no menu e for para algum estágio com as teclas, zere qualquer carta… Simples"*.
+
+- **Os atalhos** (`B V C M N L K`, `?fase=`) zeram a mão e os checkpoints e abrem as mesas REAIS daquele ponto, na ordem da
+  campanha, com o contador (`· 3/6`): B 1 · V 2 · C 3 · M 4 · `?fase=aranha` 5 · N 6 · L 7 · K 9. A rerrolagem é livre e
+  infinita (`★ ∞`) em toda mesa de uma partida de atalho; a campanha pelo ENTER segue pagando estrela.
+- A mão escolhida é a de entrada; morrer devolve a mesma, **até na F1** (o `entrarNaFase` a zerava — o `?mao=` da Torre
+  também perdia a carta). No treino de atalho a mesa do meio não abre mais na hora (o achado de 30/11, para quem joga).
+- Iguais: `?mao=` pula as mesas, as teclas 7 e 8. **Com o Playwright (`navigator.webdriver`) nada disto acontece** — os
+  ~50 scripts seguem iguais; `?draft=1` liga para a sonda. Fora: `?serpente=`, o sandbox, as cutscenes de dev.
+- Onde: `src/dev/draftDevRegras.ts` (puro) e `src/dev/draftDev.ts` (`comDraft`), `MenuScene`, `atalhoFase.ts`,
+  `cartas.rerrolagemDa` (a livre), `CartasScene` (o ∞), `GameScene` (a mão no retry, a mesa do meio). Só em DEV: a build
+  conferida sem nenhum traço. Apagar = os dois arquivos e as chamadas.
+- Testes: `test-draft-dev` (novo, puro) e `scripts/_dev/_probe-draft-dev.mjs` (novo, em jogo) TUDO OK; `test-dev-atalhos`,
+  `test-draft`, `test-estoque-estrelas`, `test-cartas-regras`, `test-catalogo-cartas`, `test-numeros-cartas` (o 127 de
+  antes), `test-dev-teclas-jogo`, `_draft/_probe-rerrolagem.mjs`, `test-cartas-saidas-jogo`, o typecheck — passando.
+
+## O EXPLOSIVO NO CHEFÃO — decidido e feito em 01/12 (sem commit; spec `specs/2026-12-01-explosivo-no-chefao-design.md`, plano `plans/2026-12-01-explosivo-no-chefao.md`)
+
+A decisão de 21/11 (*"Os efeitos entram com efeito reduzido"*), estreitada por ele em 01/12 (§ "AS DECISÕES DELE DEPOIS
+DA CONFERÊNCIA"): no chefão só a explosão do TIRO. **O que entrou:** com o Explosivo, o tiro da nave que acerta o chefão
+explode no pixel do acerto (o desenho e o som de hoje, o raio do Explosivo II); os inimigos no raio levam o dano cheio; o
+chefão leva a explosão UMA vez por tiro, × 0,5 (`NUMEROS.explosivoNoChefe.fator`, número meu), na zona do tiro (as travas
+valem igual), pela MESMA janela do teto; sem estilhaços (`explodir(…, { noChefe })`); nada mais chega ao chefão. O
+número, ele: *"se encurtar muito, o multiplicador pode ficar nos 0,3 ou 0,25"* (a faixa dele, decidida pela medida).
+Medido pelo robô (a mão real, uma luta de cada lado): a Serpente + enguia 153,1 → 147,8 s (−3,5%); o Guardião + Besta
+140,5 → 126,0 s (−10%; o degrau 2 21,7 → 14,4 s). Ele: **o Guardião e a Besta com 0,3** (*"Guardiao e besta sao os
+ultimos, a luta precisa durar mais, independente de build"*), **a Serpente no 0,5** (*"a serpente pode ser como foi
+medida agora"*); `NUMEROS.explosivoNoChefe.porChefe`. **O 0,3 não mudou nada** (125,1 / 126,0 s): a mão real colava
+no teto ×5 do Guardião. Medido numa cópia com o **teto do Guardião ×4**: 141,3 / 141,1 s, os degraus nos tempos
+aprovados (21/22/33 s), a Besta igual. Ele: *"Isso, pode aplicar"* — **Guardião ×4, Besta ×5** (`tetoDeDano.ts`,
+`test-teto-dano` e `_probe-teto.mjs --chefe guardiao1` passando). Onde:
+`CartasEmJogo.aoAcertarChefe`, `GameScene.bulletHitBoss`, `ExplosaoDoJogador.explodir`. O golfinho fica como era.
+**Medido** (`scripts/_explosivo/_probe-explosivo-chefe.mjs`, TUDO OK): na Capitânia, só o Explosivo = 24 tiros e 24
+explosões de 0,5; sem cartas, nenhuma; com o Fragmentado e o Incendiário, no chefão só o tiro e a explosão; a mão forte
+nunca passa de 40,5 em 3 s (o teto corta tiro e explosão); a Serpente, 25 tiros e 25 explosões. **A camada provada na
+tela** nos seis (Torre, Capitânia, Serpente, enguia, Guardião, Besta): a cena pausada no instante da explosão, foto com e
+sem ela — 356 a 399 px do jogo mudam; a folha `folhas/2026-12-01/explosivo/camada.png` (`_folha-camada.mjs`). Sem
+mudança: `test-teto-dano`, `_teto/_probe-teto.mjs --chefe capitania1`, `test-cartas-saidas-jogo`, `probe-cartas-novas`,
+`test-serpente`, `test-numeros-cartas` (o 127 de antes), o typecheck.
+
+## OS NÚMEROS DA ETAPA 4 E A PERGUNTA DA TRAVA — medidos e aplicados em 01/12 (sem commit)
+
+Medido na nuvem (a sequência de 3 × 30 drones da F2, 14 s, o sorteio fixo — `scripts/_enxame/_gif-cadeia-nuvens.mjs`,
+`SO_CONTA=1 FORMAS=2`; as mãos com Duplo + Cadência ×2), abatidos de 90:
+
+| mão | abatidos |
+|---|---|
+| a base | 46 |
+| + Elétrico / + Elétrico + Arco / + Elétrico + Sobrecarga | 46 / 46 / **46** |
+| + Elétrico + Arco + Sobrecarga | 57 |
+| + Incendiário + Combustão | 56 |
+| + fogo + Elétrico + Sobrecarga | 54 (menos que o fogo sozinho) |
+| + fogo + Elétrico + Arco + Sobrecarga (8 cartas) | 61 |
+
+- **A Sobrecarga sem o Arco (a letra D):** sozinha não fazia NADA (46 = 46): o choque cai no drone da linha do tiro, e o
+  pulso pegava vizinhos que o tiro já ia matar. Testados no script (nada no `src`): o pulso que ELETRIFICA (o espelho da
+  Combustão) — a árvore inteira CAIU 57 → 51 (a imunidade fazia o Arco pular), descartado; o RAIO do pulso 30 → 45: 54 /
+  65; **30 → 40: sozinha 56 (= a Combustão sozinha), a árvore inteira 66** — aplicado (`NUMEROS.sobrecarga.raio` 40).
+- **O Drone:** a decisão dele de 27/11 (*"aumentar um pouco… a cadência de tiro"*), nunca aplicada: medidos 1,2 / 1,0 /
+  0,8 s → o dano do drone 10 / 10 / 13, os abatidos 47 / 48 / 48 — **0,8 s aplicado** (ajuda, não decide). O
+  `probe-cartas-novas` fixava a cadência velha (≤ 3 tiros em 2,6 s): o limite foi a 4, o motivo escrito.
+- **A pergunta dele (01/12): *"Será que é prudente colocar uma trava… quem escolher combustão não pode escolher
+  sobrecarga?"*** A medida diz que não precisa: as duas cadeias DISPUTAM os mesmos drones (cada um morre uma vez) — a
+  Combustão com a Sobrecarga abate menos que a Combustão sozinha (54 × 56), e as duas árvores inteiras, 8 cartas, só +4–5
+  sobre cada uma. O documento dele: a Regra 4 (*"As combinações devem acontecer naturalmente"*), a Build 5 (*"O sistema
+  não deve obrigar o jogador a seguir um arquétipo"*), o §14 (incompatível só o que dá *"comportamento confuso"*, a mesma
+  propriedade). A simulação do draft: as duas juntas em 1,5% (ao acaso), 13,2% (quem monta build), 20,9% (quem caça a
+  Combustão). E nenhuma das duas chega ao chefão: quem gasta 4 cartas em duas cadeias paga nas lutas longas (o princípio
+  dele de hoje). Recomendação minha: sem trava.
+  > ↳ **Ele (01/12): *"E não vamos travar então"*** — SEM TRAVA, decidido. E o próximo pedido: *"depois popule as fases
+  > com os drones"*.
+- **AS FASES POPULADAS (01/12, o pedido acima; o de 28/11: *"aumente os momentos de enxames, popule, mesmo que extenda
+  mais o tempo de cada fase"*).** Lido o roteiro inteiro e a ocupação medida: quase todo trecho calmo tem dono — as
+  apresentações sozinhas (o minerador, a mina sensora, o kamikaze, a sentinela; a lula; o tubo, a larva), o cargueiro
+  (ele CUSPE um drone a cada 1,5 s, `EnemySystem` — o trecho dele já é de drone), a virada da F3, as arenas (a aranha, o
+  golfinho) e os silêncios. Mostrei a ele os lugares que sobram, com o custo de cada um; **ele marcou os quatro:**
+  - **F2 — nuvem média NOVA em t62, num trecho de +6 s** inserido entre o cargueiro e a sentinela (medido ali 1–3 na
+    tela): tudo depois andou +6 — a sentinela sozinha 64 → 70 (a nuvem sai até ~69), **a mesa do meio 70 → 76**
+    (`CartasEmJogo.MESA_NO_TEMPO`), a sequência 76 → 82, o pico 89 → 95, **a Capitânia 110 → 116**.
+  - **F3 — a fila de 5 de t57** (a abertura do Ato 2) **→ nuvem média de 20** sobre o casco (`y1` 168); nada andou.
+  - **F3 — nuvem média NOVA em t22,5**, a onda rápida sobre as águas-vivas que o comentário delas pede, entre a 1ª
+    passada da lula (até ~20) e a volta dela (27,5); nada andou (medido ali 4–9 antes).
+  - **F4 — nuvem média NOVA em t17, num trecho de +5 s** — oferecida em t13,5, foi para 17 porque o tubo SOZINHO fica na
+    tela até ~16 (medido): a pressão aérea JUNTO com as minas sensoras (15,5), no corredor de 112 (y 74–142). Só a
+    1ª câmara cabe nuvem: depois do golfinho o vão aperta a 68–84 e a faixa sempre aberta cai a 4–20 px. Tudo depois
+    andou +5 — a fila 17 → 22, a larva sozinha 21 → 26, a água 36 → 41, o golfinho 40 → 45 (`seguraEm` 49,5 → 54,5),
+    as portas 72/82/94 → 77/87/99, **a mesa do meio 88 → 93**, o esfíncter 110 → 115, **o Guardião 118 → 123**. A
+    corrente água → cenário → golfinho andou inteira (as folgas dela iguais).
+  Os eventos andaram por script (`{ t: N` ≥ o ponto, +6/+5; 17 na F2, 56 na F4) e conferidos um a um; os comentários do
+  roteiro citam os tempos velhos, com o aviso no ponto de cada trecho novo. Testes: `test-enxame` (as nuvens novas, os
+  chefões 116/110/123, os trechos vazios nos tempos novos, as mesas do meio lidas do fonte) e `test-sonda-ondas` (a sonda
+  do pico da F2 97 → 103) atualizados e passando; o typecheck limpo; as sondas da F4 que fixam horário (`probe-f4-agua`,
+  `-golfinho`, `-esfincter`, `-atalho-g`) andaram +5. ⚠️ **Essas quatro sondas JÁ FALHAVAM no último commit** (rodadas
+  as do commit contra a cópia dele na 5174): as mesmas 70 ✔ e 5 ✘ antes e depois (a água que não drena e a fase que
+  não volta a andar depois do golfinho morto *na sonda*, o esfíncter que estoura o tempo, o `G` que lê `moldura`
+  indefinida) — quebras antigas, como a `probe-stage4`; não são das nuvens.
+  **Medido** (`_ocupacao-fases.mjs` → `folhas/2026-12-01/enxame/ocupacao-populada.json`, a mediana): as fases rodam até
+  o alarme (F2 116, F3 110, F4 123). Na tela, nos trechos novos: F2 t62–69 de 0–2 → 3–16 (a nuvem sai até ~69; a
+  sentinela entra sozinha em 70); F3 t23–28 de 3–6 → 11–18; F3 t57–63 de 0–5 → 7–15; F4 t17–23 de 2–5 → 3–5 (a faixa de
+  112 é estreita e a mediana colhe a nuvem ao entrar, como a de t35 — no jogo de verdade ela chega cheia). O pico da F2
+  35 → 44 é na MESMA sequência de três (82–89, sem mudança): o sorteio da medida não tem semente. A aranha segurou o
+  relógio da F3 79 s (antes 49–50): o robô parado não mira o casco e a nuvem nova de 57 fica na linha do tiro dele —
+  para ele olhar jogando.
+- **Mais drones F2–F4** (*"a partir da F2 até F4 (F4 em alguns lugares)"*; proposta minha, aplicada, ele aprova jogando):
+  a ocupação de hoje medida (`folhas/2026-12-01/enxame/ocupacao-antes.json`; o `_ocupacao-fases.mjs` ainda tinha os
+  Propulsores na mão mediana — consertado) e o roteiro lido: os "vãos" da F4 36–50 (a arena do golfinho) e da F2 90–100 /
+  F3 86–98 (cheios no roteiro; a mediana só mata rápido) NÃO são vãos. O caminho de 28/11: mais drone onde já há drone.
+  **As médias da F2 (5, 21, 37) e da F3 (5, 35) 16 → 20** (todas nascem a 18 px); **a fila de 6 da F4 em t30 → uma média
+  de 12** na faixa do corredor de 112 (y 74–142; a conta [chão − vão, teto + vão] = 70–146). Ficam FILAS de propósito: a
+  F3 t42 (o quadro vazio antes do rabo), a F4 t17 (antes da larva SOZINHA) e t100 (com a larva). O `test-enxame`
+  atualizado. Medido (`ocupacao-depois.json`, a mediana): nas janelas das médias, F2 11 → 17 / 17 → 18 / 14 → 17, F3
+  14 → 17 / 15 → 17, F4 t28–36 7 → 7 (a nuvem se espalha e a mediana a colhe ao entrar); o pico das fases igual (35–37 F2,
+  30–32 F3, 10 F4 — o das sequências) e a duração igual.
+- **As folhas visuais** (`folhas/2026-12-01/visual/folha.html`, `scripts/_cartas/_folha-nivel-coracao.mjs`): **o
+  coração** entrou (o 7 × 6 da coleção em `pecas.ts`, o ♥ na linha da HUD, o glifo na `fonte.ts`) — lado a lado com o ♦
+  do último commit; **os níveis II** em três propostas na chave de dev `?nivelII=a|b|c` (`CartasScene`): A o selo "II"
+  dourado no ícone, B o ícone da carta-mãe + o selo (perde informação), C a linha "EVOLUI · <mãe>" em dourado —
+  recomendação minha **A + C**; a escolha é dele, e a chave sai depois.
+  > ↳ **Ele (01/12): *"Quero o A + C, mas a marca dourada com o II precisa estar mais centrada… o II perto da imagem
+  > pode sobrepor ela, a intenção é que fique naquela posição que desenhei com a seta"*** — o desenho (sobre a foto da
+  > B): um círculo no II de hoje e uma SETA dele para cima e para o lado. ⚠️ Eu li errado na 1ª vez (colei o II na arte);
+  > ele: *"eu pedi exatamente para nao centrar o II, pedi para levar ele mais para cima e para o lado. Como fiz o
+  > desenho"*. A ponta da seta, medida no desenho (os pixels vermelhos, mapeados pelo filete verde do visor), cai no
+  > MESMO ponto das três cartas: x 78–80, y 32–35 em unidades da carta (a carta 105 × 141, o visor 13–91 × 20–87).
+  > **Aplicado de vez, a chave `?nivelII` saiu:** a carta de nível II diz "EVOLUI · <mãe>" em dourado (`textoRequer`,
+  > que entra na conta do tamanho único) e leva o selo num lugar FIXO (`seloNivelII`): o canto de cima à direita do
+  > visor, a tinta centrada a 12 da borda direita do visor e começando FOLGA abaixo da tinta do EVOLUI — fora da arte,
+  > sem contorno (como todo texto da moldura). Conferido: o II cai nas três pontas de seta a 1–2 px. Foto:
+  > `nivel-escolhida.png` (as `nivel-hoje/a/b/c.png` ficam como registro das propostas).
+  > ↳ **Ele, depois (01/12, jogando): *"Sobre a estrutura do tier II, ainda não consegui gostar. Pensei em adotar um pouco
+  > do padrão evolution frame, mantendo a moldura, Pequena etiqueta dourada ↑ EVOLUÇÃO II, Dois pequenos detalhes
+  > dourados nas laterais da moldura, Um brilho discreto na arte"*.** Protótipo numa CÓPIA do código de hoje (ele jogando
+  > na 5173; a cópia na 5174, `?evo=a|b`), tudo em pixel: a etiqueta (a seta desenhada — a fonte da carta não tem "↑") na
+  > faixa de metal entre o visor e a plaqueta (y 91–99), no lugar do selo "II"; o "EVOLUI · <mãe>" fica. A = setas duplas
+  > (^^) nas bordas laterais + um halo de 3 px na silhueta da arte que respira (2,4 s); B = grampos com rebite nas bordas
+  > + uma faixa de luz que passa na diagonal pela arte a cada ~3 s. Animação sem tween (a `probe-mesa-texto` espera os
+  > tweens acabarem): o halo no `update`, o brilho por animação de quadros. Achado: `textures.getPixelAlpha` desenha um
+  > canvas por chamada — ler os pixels do ícone UMA vez (`getImageData`). Folha na cópia (copiar para
+  > `folhas/2026-12-01/visual/` quando ele não estiver jogando).
+  > ↳ **Ele: *"Vamos de A com o brilho que passa da B"*** — e, perguntado antes de mexer na 5173 (ele jogando), *"Pode
+  > aplicar agora"*. **APLICADO** (`CartasScene.molduraDeEvolucao`, a paleta `OURO_EVOLUCAO`, o `texturaPixel`): a
+  > etiqueta "↑ EVOLUÇÃO II" (no lugar do selo "II", que saiu com o `seloNivelII`), as setas ^^ nas bordas laterais e o
+  > brilho que passa (30 quadros/s, depois ~2,6 s parado); o halo e os grampos ficaram no protótipo. O brilho entra no
+  > GRUPO do ícone (a `probe-mesa-texto` esconde os grupos para isolar a tinta de cada um — um brilho solto seria lido como
+  > tinta). Testado na cópia e depois no jogo: o typecheck limpo; a `probe-mesa-texto` 88 grupos × 3 janelas, TUDO OK (na
+  > 5174 e na 5173). Folha: `folhas/2026-12-01/visual/folha.html` § 0 e `visual/evolucao/` (a escolhida parada e em GIF,
+  > as duas propostas); `nivel-evolucao.png` tirada pelo `_folha-nivel-coracao.mjs`.
+  > ↳ **APROVADO JOGANDO (01/12): *"Ficou perfeito.... testei e as novas levas de drones ficaram boas, a luta com
+  > guardiao + besta ficou boa"*** — a moldura de evolução, as fases populadas e as lutas do Guardião (teto ×4, o
+  > Explosivo ×0,3) e da Besta (×0,3), aprovados.
 
 ## As leis de sempre
 

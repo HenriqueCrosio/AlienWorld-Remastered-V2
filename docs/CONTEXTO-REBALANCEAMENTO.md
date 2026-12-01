@@ -42,6 +42,32 @@
    TUDO JUNTO"; a B virou o caminho A); depois o número do Drone, o 1,2 s do Elétrico, o fogo (mais fraco que o elétrico
    na nuvem) — medidos no sandbox (`?sandbox`, painel M); os efeitos contra o chefão, reduzidos (a decisão dele de 21/11
    nunca feita); a folha do símbolo da vida (♦ / coração / nave).
+   ✅ **01/12 — as letras C, D, E respondidas e o registro conferido** (START § "AS DECISÕES DELE DEPOIS DA CONFERÊNCIA"):
+   os efeitos contra o chefão **confirmados** (reduzidos, só dano, sob o teto); mais drones **F2–F4** (a F4 em alguns
+   lugares, a F1 não); o Elétrico nos elites **sem desfazer o escudo**; o fogo fica; o símbolo da vida = **o coração**.
+   Tarefas: os efeitos no chefão, os drones, a cadência do Drone (27/11, nunca aplicada), a Sobrecarga sem o Arco (medir),
+   a marca dos níveis II, o coração.
+   ✅ **01/12 — O EXPLOSIVO NO CHEFÃO FEITO** (sem commit; spec `specs/2026-12-01-explosivo-no-chefao-design.md`): só a
+   explosão do tiro chega ao chefão, uma vez por tiro, sem estilhaços, sob o teto — ×0,5 (Torre, Capitânia, Serpente) e
+   ×0,3 (Guardião, Besta); e, medido pelo robô, **o teto do Guardião ×5 → ×4** (a mão real colava no ×5; com ×4 a luta
+   volta aos tempos aprovados).
+   ✅ **01/12 — O RESTO DA ETAPA 4 FEITO** (sem commit; START § "OS NÚMEROS DA ETAPA 4 E A PERGUNTA DA TRAVA"): a
+   Sobrecarga sozinha não fazia nada na nuvem → o pulso 30 → 40 px (sozinha = a Combustão sozinha); o Drone 1,2 → 0,8 s;
+   a trava Combustão × Sobrecarga medida e desaconselhada (as cadeias disputam os mesmos drones); as médias da F2/F3
+   16 → 20 e uma média nova na F4 (t30); o coração no lugar do ♦; os níveis II em três propostas (`?nivelII=a|b|c`).
+   ✅ **01/12 — a marca dos níveis II: ele escolheu A + C** (o selo "II" no canto de cima à direita do visor, onde a
+   seta do desenho dele aponta — fora da arte —, e a linha "EVOLUI · <mãe>" em dourado) — aplicada de vez, a chave saiu.
+   Depois, ainda em 01/12, **a MOLDURA DE EVOLUÇÃO** no lugar do selo (ele: *"Vamos de A com o brilho que passa da B"*):
+   a etiqueta "↑ EVOLUÇÃO II" entre o visor e a plaqueta, as setas ^^ douradas nas bordas laterais, um brilho que passa
+   pela arte a cada ~3 s; o "EVOLUI" fica.
+   ✅ **01/12 — a trava Combustão × Sobrecarga: ele decidiu SEM TRAVA** (*"não vamos travar então"*).
+   ✅ **01/12 — AS FASES POPULADAS** (sem commit; START § "AS FASES POPULADAS"; os quatro lugares que ele marcou): F2
+   nuvem média nova em t62 (+6 s: a mesa do meio 76, a Capitânia 116); F3 a fila de t57 → nuvem média e uma nova em
+   t22,5 (sem mudar tempo); F4 nuvem média nova em t17 (+5 s: a mesa do meio 93, o Guardião 123).
+   ✅ **01/12 — APROVADO JOGANDO** (*"Ficou perfeito.... testei e as novas levas de drones ficaram boas, a luta com
+   guardiao + besta ficou boa"*): a moldura de evolução, as fases populadas, o Guardião e a Besta. A etapa 4 FECHOU
+   (sem commit até ele pedir).
+   ⏭️ A etapa 5: a passada geral dele pelas fases.
 4b. ✅ **O rumo do chefão — FECHOU 30/11** (decisão dele, 28/11; ✅ o TETO implementado e commitado em 29/11 — spec
    `specs/2026-11-29-teto-de-dano-e-bomba-design.md`: janela de 3 s, ×2·×3·×4·×5, a bomba A′, a espoleta de proximidade, a
    de pânico fora): o TETO DE DANO POR SEGUNDO em cada chefão (o de Enter the Gungeon), cada
@@ -80,7 +106,8 @@
 
 O teto: 9 na humana, 10 na alien. As estrelas: 3 por fase na F1–F3 (a F4 não tem) = até 9 rerrolagens. A mediana de
 dev (7 cartas) é quase a mão real da Serpente; no Guardião a campanha chega com 9. ⚠️ No treino a mesa do meio da fase
-abre na hora (o relógio pula para 1 s antes do chefão).
+abre na hora (o relógio pula para 1 s antes do chefão) — ✅ 01/12, não mais nos atalhos de quem joga (o draft de dev:
+os atalhos abrem estas mesas antes do estágio, esta tabela é a régua de quantas); com os robôs segue igual.
 
 ## 3. Onde está cada coisa
 
@@ -100,6 +127,8 @@ abre na hora (o relógio pula para 1 s antes do chefão).
 | O gás e o Incendiário (30/11) | `src/entities/serpente/gas.ts` (`esquentar`) · `HAB.gas.termoCarta` · o teste da carta no `test-serpente-hab` |
 | O teto de dano e a bomba (29/11) | `src/tetoDeDano.ts` · `GameScene.janelaDoChefe` · `bombaRegras.ts` (`proximidade`) · `Bombas.perto` · testes `test-teto-dano`, `test-bomba-regras`, `probe-bomba-queda`, `scripts/_teto/_probe-teto.mjs --chefe` |
 | O draft (29/11): o sorteio, o estoque de estrelas, a rerrolagem | `src/draft.ts` · `src/estoqueEstrelas.ts` · `cartas.rerrolagemDa` · `CartasScene` (a linha do R) · `pecas.ts` (☆☆☆ → ♦) · testes `test-draft`, `test-estoque-estrelas`, `scripts/_draft/_probe-rerrolagem.mjs` · dev `?estrelas=N` |
+| O explosivo no chefão (01/12): o único efeito que chega ao chefão | `NUMEROS.explosivoNoChefe` · `CartasEmJogo.aoAcertarChefe` · `GameScene.bulletHitBoss` · `ExplosaoDoJogador.explodir` (`noChefe`: sem estilhaços) · sonda `scripts/_explosivo/_probe-explosivo-chefe.mjs` (`--fotos`) · folha `folhas/2026-12-01/explosivo/camada.png` |
+| O draft de dev (01/12): os atalhos abrem as mesas reais, a rerrolagem livre, a mão no retry | `src/dev/draftDevRegras.ts` (puro) · `src/dev/draftDev.ts` (`comDraft`, `draftLigado`) · `MenuScene` (as teclas) · `atalhoFase.ts` · `cartas.rerrolagemDa` · `GameScene` (`maoDeEntradaDev`) · testes `test-draft-dev`, `scripts/_dev/_probe-draft-dev.mjs` (`?draft=1`; os robôs não veem o draft) |
 | O catálogo enxuto, o rumo do chefão (28/11) | o START §4, "O RUMO DO CHEFÃO", "O CATÁLOGO ENXUTO" · as fotos `scripts/_cartas/_probe-telas.mjs` · a simulação `scripts/_rebalance/sim-draft.mts` (`CATALOGO=`, `CADENCIA=`) |
 | O enxame (a nuvem de drones) e a escada de vida (28/11) | `src/systems/enxame.ts` · o evento `enxame` do `StageDirector` · `src/data/vidaInimigos.ts` · as medidas em `scripts/_enxame/` |
 | As leis dos inimigos | memórias `elites-pressionam-sem-punir`, `inimigos-unidos-de-proposito`, `ataque-bullet-hell-geometrico`, `nada-atras-da-nave` |
