@@ -50,9 +50,9 @@ await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
   s.lives = 99;
   s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
-  s.elapsed = 39;
-  s.director.skipTo(39);
-  s.aplicaCorredorEMoldura(39);
+  s.elapsed = 44;
+  s.director.skipTo(44);
+  s.aplicaCorredorEMoldura(44);
   s.hazardRate = 0;
   s.propRate = 0;
 });
@@ -63,8 +63,8 @@ const nasceu = await esperar(() => {
   return s.golfinho ? { t: Math.round(s.elapsed * 10) / 10, sentido: s.golfinho.sentido, segura: s.golfinhoSeguraEm } : null;
 }, 100);
 console.log('nasceu   ', JSON.stringify(nasceu));
-ok(nasceu !== null && nasceu.t >= 40, `o golfinho nasce com o evento de t=40 (${JSON.stringify(nasceu)})`);
-ok(nasceu?.segura === 49.5, `o roteiro manda a fase segurar em 49,5 (${nasceu?.segura})`);
+ok(nasceu !== null && nasceu.t >= 45, `o golfinho nasce com o evento de t=45 (era 40 até 01/12) (${JSON.stringify(nasceu)})`);
+ok(nasceu?.segura === 54.5, `o roteiro manda a fase segurar em 54,5 (${nasceu?.segura})`);
 
 // ─── A ARTE: chave de textura e dimensão (a lei 1 do M1) ───
 const arte = await page.evaluate(() => {
@@ -100,7 +100,7 @@ const sorteios = await page.evaluate(() => {
   const meio = (s.moldura.superficieTetoEm(320) + s.moldura.superficieChaoEm(320)) / 2;
   const r = { meio };
   for (const sentido of ['desce', 'sobe']) {
-    s.spawnGolfinho(sentido, 49.5);
+    s.spawnGolfinho(sentido, 54.5);
     r[sentido] = { yA: s.golfinho.yA, yB: s.golfinho.yB };
   }
   return r;
@@ -356,7 +356,7 @@ ok(
   `o duelo ALTERNA estilo e velocidade — as quatro combinações apareceram (${[...combos]})`,
 );
 await page.screenshot({ path: 'probe-f4-golfinho-duelo.png' });
-ok(dFim?.t === 49.5, `a fase SEGURA em t=49,5 durante o duelo (t=${dFim?.t})`);
+ok(dFim?.t === 54.5, `a fase SEGURA em t=54,5 durante o duelo (t=${dFim?.t})`);
 ok(dFim && dFim.faixa !== d0.faixa, `mas o MUNDO continua rolando — a faixa andou (${d0?.faixa} → ${dFim?.faixa})`);
 // ⚠️ ESTE ASSERT MUDOU DE LEI EM 14/09, E NÃO AFROUXOU. Ele cobrava "na arena não nasce mesa", que
 // era a regra até o pedido dele: *"quando o mapa encher de água, quero que utilize novas mesas…
@@ -410,15 +410,15 @@ ok(morto !== null, 'a bala real mata o golfinho');
 ok(morto && morto.score - score0 >= 500, `a morte paga 500 pontos (${score0} → ${morto?.score})`);
 const solto = await esperar(() => {
   const s = window.__game.scene.getScenes(true)[0];
-  return s.elapsed >= 50.4
+  return s.elapsed >= 55.4
     ? { t: Math.round(s.elapsed * 10) / 10, gap: s.corredorGap, rate: s.corredorRate, fg: s.parallax.foregroundDim }
     : null;
 }, 100);
 console.log('solto    ', JSON.stringify(solto));
 ok(solto !== null, 'morto o golfinho, a fase volta a andar');
-ok(solto?.gap === 76 && solto?.rate === 1.9, `o evento de t=50 disparou: o aperto voltou (${JSON.stringify(solto)})`);
+ok(solto?.gap === 76 && solto?.rate === 1.9, `o evento de t=55 disparou: o aperto voltou (${JSON.stringify(solto)})`);
 ok(solto?.fg === 1, `morto o golfinho, o primeiro plano VOLTA — a câmara é fase de novo (foregroundDim=${solto?.fg})`);
-await esperar(() => window.__game.scene.getScenes(true)[0].elapsed >= 53, 100);
+await esperar(() => window.__game.scene.getScenes(true)[0].elapsed >= 58, 100);
 await page.screenshot({ path: 'probe-f4-golfinho-t50.png' });
 
 // ─── O ESCAPE `G`: a pausa nunca prende a fase ───

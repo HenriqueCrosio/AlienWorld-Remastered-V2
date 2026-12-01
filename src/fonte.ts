@@ -35,7 +35,8 @@ const CHARS = (() => {
   let s = '';
   for (let c = 32; c <= 126; c++) s += String.fromCharCode(c);
   for (let c = 160; c <= 255; c++) s += String.fromCharCode(c);
-  return s + '—–−→←↔…★♦•';
+  // (01/12: ♥ — the life of the HUD; the ♦ stays for whoever else draws it)
+  return s + '—–−→←↔…★♦•♥';
 })();
 
 const CONTORNO = [5, 6, 13];

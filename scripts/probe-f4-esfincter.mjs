@@ -134,8 +134,8 @@ const ler = () =>
   });
 
 await blindar();
-await salta(107);
-await ate(110.5);
+await salta(112);
+await ate(115.5);
 await blindar();
 
 const viva = await ler();
@@ -328,7 +328,7 @@ const roteiro = await page.evaluate(() => {
   return { boss: boss?.t ?? null, garganta: garganta?.t ?? null };
 });
 console.log('roteiro  ', JSON.stringify(roteiro));
-ok(roteiro.garganta === 110, `o esfíncter chega em t=110 (${roteiro.garganta})`);
+ok(roteiro.garganta === 115, `o esfíncter chega em t=115 (era 110 até 01/12) (${roteiro.garganta})`);
 ok(
   roteiro.boss !== null && roteiro.boss - roteiro.garganta >= 5,
   `⭐ o chefão espera a cena: ${roteiro.boss} − ${roteiro.garganta} = ${roteiro.boss - roteiro.garganta}s`,
@@ -350,9 +350,9 @@ await p2.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
   s.lives = 99;
   s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
-  s.elapsed = 107;
-  s.director.skipTo(107);
-  s.aplicaCorredorEMoldura(107);
+  s.elapsed = 112;
+  s.director.skipTo(112);
+  s.aplicaCorredorEMoldura(112);
 });
 await p2.waitForFunction(() => window.__game.scene.getScenes(true)[0].esfincter?.denso === true, null, {
   timeout: 40000,

@@ -35,9 +35,9 @@ await page.evaluate(() => {
   s.lives = 99;
   s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
   setInterval(() => { s.lives = 99; s.invulnerableUntil = Number.MAX_SAFE_INTEGER; }, 150);
-  s.elapsed = 72;
-  s.director.skipTo(72);
-  s.aplicaCorredorEMoldura(72);
+  s.elapsed = 77;
+  s.director.skipTo(77);
+  s.aplicaCorredorEMoldura(77);
 });
 await page.waitForTimeout(1200);
 

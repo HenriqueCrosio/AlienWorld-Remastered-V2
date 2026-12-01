@@ -82,11 +82,22 @@ interface Tamanhos {
   requer: number;
 }
 
-const textoRequer = (c: CartaDef): string => `REQUER ${CARTAS[c.requer!].nome}`;
+/**
+ * THE LEVEL II MARK (01/12 — him: *"Visualmente falando pode passar despercebido, não está tão claro. Talvez uma mudança
+ * visual para explicar essa evolução"*): a level II card says "EVOLUI · <parent>" in gold where the others say "REQUER
+ * <parent>" in grey (the C of the first sheet, which stays), and wears the EVOLUTION FRAME — the tag "↑ EVOLUÇÃO II",
+ * the side chevrons and the shine on the art (`CartasScene.molduraDeEvolucao`). The gold "II" seal of the visor (the A
+ * of the first sheet) gave way to the tag.
+ */
+const ehNivelII = (c: CartaDef): boolean => c.nivel === 2;
+const textoRequer = (c: CartaDef): string => `${ehNivelII(c) ? 'EVOLUI ·' : 'REQUER'} ${CARTAS[c.requer!].nome}`;
+
+/** The evolution frame's gold (the pixel letters of `CartasScene.texturaPixel`): c lit, v bright, m mid, e shaded; f
+ * the tag's dark inside. */
+const OURO_EVOLUCAO: Record<string, number> = { c: 0xfff0a8, v: 0xffd447, m: 0xd89a24, e: 0x8a5a14, f: 0x0d1118 };
 
 /** A tinta (pixels visíveis) de cada textura de ícone, medida uma vez (`CartasScene.tintaDaImagem`). */
 const tintasDeImagem = new Map<string, Caixa>();
-
 /** UM tamanho por tipo de texto, para as 13 cartas (spec §3.2): calculado uma vez, pelo texto mais longo de cada. */
 let tamanhos: Tamanhos | null = null;
 function calcularTamanhos(medir: Medir): Tamanhos {
@@ -276,7 +287,8 @@ export class CartasScene extends Phaser.Scene {
   private pintarEstoque(): void {
     if (!this.rerrolagem || !this.rerrolarTexto || !this.rerrolarEstrela || !this.rerrolarNumero) return;
     const n = this.rerrolagem.estoque();
-    this.rerrolarNumero.setText(String(n));
+    // (∞: the dev shortcut's free reroll — spec 2026-12-01-draft-de-dev §2.4)
+    this.rerrolarNumero.setText(Number.isFinite(n) ? String(n) : '∞');
     const cor = (c: number) => Phaser.Display.Color.IntegerToColor(c).rgba;
     this.rerrolarTexto.setColor(cor(n > 0 ? COLORS.metalMid : COLORS.metalDark));
     this.rerrolarNumero.setColor(cor(n > 0 ? COLORS.metalLight : COLORS.metalDark));
@@ -515,7 +527,7 @@ export class CartasScene extends Phaser.Scene {
     const efeito = quebrar(c.curto, t.efeito, this.medir, ENCAIXE.plaqueta.w - 2 * (FOLGA + MARGEM), 2)!;
     grupos.push(this.textoNaCarta(k, 'efeito', efeito, t.efeito, COLORS.metalLight, ENCAIXE.plaqueta, 'centro'));
     const requer = c.requer
-      ? this.textoNaCarta(k, 'requer', [textoRequer(c)], t.requer, COLORS.metalMid, v, 'topo')
+      ? this.textoNaCarta(k, 'requer', [textoRequer(c)], t.requer, ehNivelII(c) ? COLORS.hotBright : COLORS.metalMid, v, 'topo')
       : null;
     if (requer) grupos.push(requer);
     const raridade = this.textoNaCarta(k, 'raridade', [NOME_RARIDADE[c.raridade]], t.raridade, COR_RARIDADE[c.raridade], v, 'pe');
@@ -534,7 +546,10 @@ export class CartasScene extends Phaser.Scene {
         Math.round(topo + (pe - topo - b.h) / 2 - b.y),
       );
       k.add(img);
-      grupos.push({ tipo: 'icone', objs: [img], caixa: v, centrarX: true, centrarY: false, tinta: { topo: img.y + b.y, pe: img.y + b.y + b.h } });
+      // a level II card also wears the evolution frame; its shine sits on the art, so it goes in the icon's group
+      const objs: Phaser.GameObjects.GameObject[] = [img];
+      if (ehNivelII(c)) objs.push(this.molduraDeEvolucao(k, icone, img, t.requer));
+      grupos.push({ tipo: 'icone', objs, caixa: v, centrarX: true, centrarY: false, tinta: { topo: img.y + b.y, pe: img.y + b.y + b.h } });
     } else {
       const g = this.textoNaCarta(k, 'icone', [SIGLA[c.categoria]], t.nome, COR_RARIDADE[c.raridade], { x: v.x, y: topo, w: v.w, h: pe - topo }, 'centro');
       grupos.push({ ...g, caixa: v, centrarY: false });
@@ -544,6 +559,108 @@ export class CartasScene extends Phaser.Scene {
     this.grupos.push(grupos);
     this.realces.push(this.cantos());
     this.zonas.push(this.zona(i));
+  }
+
+  /**
+   * THE EVOLUTION FRAME of a level II card (01/12 — him: *"adotar um pouco do padrão evolution frame, mantendo a moldura,
+   * Pequena etiqueta dourada ↑ EVOLUÇÃO II, Dois pequenos detalhes dourados nas laterais da moldura, Um brilho discreto
+   * na arte"*; of the prototype's two variants he chose *"A com o brilho que passa da B"*). The frame art stays; three
+   * pieces go on it, all in fine pixels (canvas textures, no vector Graphics):
+   * 1. the tag "↑ EVOLUÇÃO II" on the metal band between the visor and the plate (y 93–98, where only a vent slot was) —
+   *    the arrow drawn in pixels (the card's font has no "↑"); it took the place of the gold "II" seal of the visor;
+   * 2. two gold double chevrons (^^) on the frame's metal side borders (x 1–5 and 99–103), at the visor's middle height;
+   * 3. a shine that crosses the art diagonally every ~3 s (a 3 px stripe over the art's own pixels, a frame animation).
+   * No tween anywhere (`probe-mesa-texto` waits for the table's tweens to end). Returns the shine, which belongs to the
+   * icon's group: the probe hides a card's groups to isolate each one, and a shine left visible would be read as ink.
+   */
+  private molduraDeEvolucao(k: Phaser.GameObjects.Container, icone: string, img: Phaser.GameObjects.Image, px: number): Phaser.GameObjects.Sprite {
+    // 1. THE TAG
+    const texto = 'EVOLUÇÃO II';
+    const tinta = this.medir(texto, px);
+    const SETA = ['..c..', '.vvv.', 'v.v.v', '..v..', '..v..'];
+    const BORDA = 1, ANTES = 3, ENTRE = 3, DEPOIS = 4;
+    const W = BORDA + ANTES + SETA[0].length + ENTRE + Math.ceil(tinta.x1 - tinta.x0) + DEPOIS + BORDA;
+    const H = 9;
+    const linhas: string[] = [];
+    for (let y = 0; y < H; y++) {
+      let l = '';
+      for (let x = 0; x < W; x++) {
+        const lateral = x === 0 || x === W - 1;
+        if (lateral && (y === 0 || y === H - 1)) l += '.'; // the corners cut: a plate, not a box
+        else if (y === 0) l += 'c'; // the lit top edge
+        else if (y === H - 1) l += 'e'; // the shaded bottom edge
+        else if (lateral) l += 'm';
+        else {
+          const sx = x - BORDA - ANTES, sy = y - 2;
+          l += sx >= 0 && sx < SETA[0].length && sy >= 0 && sy < SETA.length && SETA[sy][sx] !== '.' ? SETA[sy][sx] : 'f';
+        }
+      }
+      linhas.push(l);
+    }
+    const tagX = Math.round((MOLDURA.w - W) / 2);
+    const tagY = 91;
+    k.add(this.add.image(tagX, tagY, this.texturaPixel(`evolucao-etiqueta-${W}`, linhas, OURO_EVOLUCAO)).setOrigin(0));
+    const t = this.criarTexto(texto, px, COLORS.hotBright);
+    this.assentar(t, Math.round(tagX + BORDA + ANTES + SETA[0].length + ENTRE - tinta.x0), Math.round(tagY + H / 2 + (tinta.asc - tinta.desc) / 2));
+    k.add(t);
+
+    // 2. THE TWO SIDE CHEVRONS
+    const SETAS = ['..c..', '.v.v.', 'm...m', '.....', '..c..', '.v.v.', 'm...m'];
+    const lado = this.texturaPixel('evolucao-lado', SETAS, OURO_EVOLUCAO);
+    const yLado = Math.round(ENCAIXE.visor.y + ENCAIXE.visor.h / 2 - SETAS.length / 2);
+    k.add(this.add.image(1, yLado, lado).setOrigin(0));
+    k.add(this.add.image(MOLDURA.w - 1 - SETAS[0].length, yLado, lado).setOrigin(0));
+
+    // 3. THE SHINE: one frame per 2 px of travel, 30 a second, then ~2.6 s still
+    const chave = `evolucao-brilho-${icone}`;
+    if (!this.textures.exists(chave)) {
+      const fonte = this.textures.get(icone).getSourceImage() as HTMLImageElement;
+      const w = fonte.width, h = fonte.height;
+      // the icon's pixels read ONCE (`textures.getPixelAlpha` draws a canvas per call)
+      const leitor = document.createElement('canvas');
+      leitor.width = w;
+      leitor.height = h;
+      const lctx = leitor.getContext('2d')!;
+      lctx.drawImage(fonte, 0, 0);
+      const alfa = lctx.getImageData(0, 0, w, h).data;
+      const passos: number[] = [];
+      for (let p = -4; p < w + h + 4; p += 2) passos.push(p);
+      const tex = this.textures.createCanvas(chave, w * passos.length, h)!;
+      const ctx = tex.getContext();
+      passos.forEach((p, q) => {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const d = x + (h - 1 - y) - p; // the stripe runs from the lower left to the upper right
+          if (d < 0 || d > 2 || alfa[(y * w + x) * 4 + 3] === 0) continue;
+          ctx.fillStyle = d === 1 ? 'rgba(255,240,168,0.75)' : 'rgba(255,212,71,0.45)';
+          ctx.fillRect(q * w + x, y, 1, 1);
+        }
+      });
+      tex.refresh();
+      passos.forEach((_, q) => tex.add(q, 0, q * w, 0, w, h));
+    }
+    if (!this.anims.exists(chave)) {
+      const n = this.textures.get(chave).frameTotal - 1; // minus the __BASE frame
+      this.anims.create({ key: chave, frames: Array.from({ length: n }, (_, q) => ({ key: chave, frame: q })), frameRate: 30, repeat: -1, repeatDelay: 2600 });
+    }
+    const brilho = this.add.sprite(img.x, img.y, chave, 0).setOrigin(0);
+    brilho.play(chave);
+    k.add(brilho);
+    return brilho;
+  }
+
+  /** A pixel texture from rows of palette letters ('.' = clear). Made once per key. */
+  private texturaPixel(chave: string, linhas: string[], cores: Record<string, number>): string {
+    if (this.textures.exists(chave)) return chave;
+    const tex = this.textures.createCanvas(chave, linhas[0].length, linhas.length)!;
+    const ctx = tex.getContext();
+    linhas.forEach((l, y) => [...l].forEach((ch, x) => {
+      const cor = cores[ch];
+      if (cor === undefined) return;
+      ctx.fillStyle = `#${cor.toString(16).padStart(6, '0')}`;
+      ctx.fillRect(x, y, 1, 1);
+    }));
+    tex.refresh();
+    return chave;
   }
 
   /** O retângulo dos pixels VISÍVEIS de uma textura (alfa > 0), relativo ao canto dela. Medido uma vez por textura. */

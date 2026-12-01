@@ -75,6 +75,7 @@ import { Destrocos } from '../systems/morte/Destrocos';
 import { ENGUIA } from '../f3/enguiaCilindro';
 import { AmbienteDaFase } from '../som/AmbienteDaFase';
 import { IrParaFase } from '../dev/irParaFase';
+import { ehPartidaDeAtalho, maoDeEntradaDev } from '../dev/draftDevRegras';
 import { cascoMorde, quemTocaNave } from '../systems/colisao/colisaoPeloDesenho';
 import { CHEFOES, DESTROCOS, ESTILO_DA_VARIANTE, PADRAO, PADRAO_DO_TIPO, PECAS, SEPARACAO, type Classe, type Estilo, type Material, type Variante, type VarianteFerrugem, type VarianteRocha } from '../systems/morte/numerosDestrocos';
 
@@ -737,11 +738,13 @@ export class GameScene extends Phaser.Scene {
     // da fase (`entrarNaFase`): um retry devolve as cartas com que se entrou, não as ganhas antes de morrer.
     // (No sandbox a mão é a da montagem: o checkpoint da F1 a zeraria.)
     if (!this.sandbox) entrarNaFase(this.registry, this.stage.id);
-    // DEV (key 8, `?mao=`): the chosen hand IS this stage's entry hand — a death-retry gives it back too
-    if (import.meta.env.DEV && data.devMao) {
+    // DEV (key 8, `?mao=`, the dev draft): the chosen hand IS this stage's entry hand — a death-retry gives it back too
+    // (in a shortcut run even in the F1, which zeroes the hand at every entry — spec 2026-12-01-draft-de-dev §2.5)
+    const devMao = import.meta.env.DEV ? maoDeEntradaDev(this.registry, this.stage.id, data.devMao) : undefined;
+    if (devMao) {
       const cps = (this.registry.get('cartasCheckpoint') as Record<number, string[]> | undefined) ?? {};
-      this.registry.set('cartas', [...data.devMao]);
-      this.registry.set('cartasCheckpoint', { ...cps, [this.stage.id]: [...data.devMao] });
+      this.registry.set('cartas', [...devMao]);
+      this.registry.set('cartasCheckpoint', { ...cps, [this.stage.id]: [...devMao] });
     }
     // DEV (`?estrelas=N`, spec 2026-11-29 §4.3): N stars in the stock at every stage entry, to test the table's reroll
     if (import.meta.env.DEV && !this.sandbox) {
@@ -774,6 +777,9 @@ export class GameScene extends Phaser.Scene {
     });
     // (the dev jump past the mid-stage table: the dev hand is already the one after it)
     if (this.devSalto !== null) this.cartas.saltouPara(this.devSalto);
+    // DEV (spec 2026-12-01-draft-de-dev §2.6): a shortcut's practice — the mid-stage table is among the draft's (and in
+    // `?mao=real`): it does not open on the first frame
+    else if (import.meta.env.DEV && this.practice && ehPartidaDeAtalho(this.registry)) this.cartas.saltouPara(this.elapsed);
     this.tocarMotor();
     // A BOMBA DE QUEDA (03/10): cai na atmosfera, é arremessada no vácuo, explode no solo, no pavio ou perto de alguém.
     this.bombas = new Bombas({
@@ -2554,7 +2560,22 @@ export class GameScene extends Phaser.Scene {
     this.medidas?.dano(`${origem ?? 'tiro'} (chefão)`, cabe);
     if (cabe < dano) this.medidas?.dano('cortado pelo teto', dano - cabe);
     // o golpe que não cabe NADA não chega ao chefão: o Guardião acenderia o brilho frio da TRAVA, que diz outra coisa
-    if (cabe > 0 && this.boss.damage(cabe, noAlvo ? 'alvo' : 'corpo')) this.killBoss();
+    if (cabe > 0 && this.boss.damage(cabe, noAlvo ? 'alvo' : 'corpo')) {
+      this.killBoss();
+      return;
+    }
+
+    // O EXPLOSIVO NO CHEFÃO (01/12, spec `2026-12-01-explosivo-no-chefao`): só o tiro da NAVE, só com o Explosivo — a
+    // explosão no ponto do acerto, e o chefão a leva UMA vez, reduzida, na zona do tiro, pela MESMA janela do teto.
+    if (origem || this.boss.isDead) return;
+    // (the factor is the boss's own — the Guardian and the Beast take less: `NUMEROS.explosivoNoChefe.porChefe`)
+    const quem = this.boss.quemTeto ?? this.boss.destrocos?.quem;
+    const explosao = this.cartas.aoAcertarChefe(onde?.x ?? bullet.x, onde?.y ?? bullet.y, Math.atan2(de.rumo.y, de.rumo.x), quem);
+    if (explosao <= 0) return;
+    const cabeExplosao = janela ? janela.tiro(explosao, this.time.now) : explosao;
+    this.medidas?.dano('explosão (chefão)', cabeExplosao);
+    if (cabeExplosao < explosao) this.medidas?.dano('cortado pelo teto', explosao - cabeExplosao);
+    if (cabeExplosao > 0 && this.boss.damage(cabeExplosao, noAlvo ? 'alvo' : 'corpo')) this.killBoss();
   }
 
   /**
@@ -3692,7 +3713,7 @@ export class GameScene extends Phaser.Scene {
     // de desenvolvimento na tela do jogador. A zona (1G / ZERO-G) diz a física, e a COR da linha diz a condução
     // (âmbar = flap, ciano = livre, logo abaixo). O `label` continua nos controladores para quem precisar dele.
     this.hud.setText(
-      `${zona}   ${nome} ${ammo}   ${'♦'.repeat(Math.max(0, this.lives))}${this.cartas.cascoAtivo ? ` CASCO ${this.cartas.cascoRestantes}` : ''}${this.cartas.hudRecargas}${this.arena?.invulneravel ? ' INVULN.' : ''}   B×${this.bombs}   ${this.totalScore()}`,
+      `${zona}   ${nome} ${ammo}   ${'♥'.repeat(Math.max(0, this.lives))}${this.cartas.cascoAtivo ? ` CASCO ${this.cartas.cascoRestantes}` : ''}${this.cartas.hudRecargas}${this.arena?.invulneravel ? ' INVULN.' : ''}   B×${this.bombs}   ${this.totalScore()}`,
     );
     this.hud.setColor(this.controller.id === 'flap' ? '#ff8c1a' : '#3ee0f0');
 

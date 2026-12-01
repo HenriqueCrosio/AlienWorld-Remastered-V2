@@ -3,6 +3,7 @@ import { WEAPONS, type WeaponDef } from './systems/WeaponSystem';
 import { NUMEROS } from './data/numerosCartas';
 import { sortearDaMao, type Mesa } from './draft';
 import { ensinarAgora, entrarNaFaseEstoque, estoque, gastarEstrela } from './estoqueEstrelas';
+import { ehPartidaDeAtalho } from './dev/draftDevRegras';
 
 /**
  * AS CARTAS — o sistema de cartas (branch `feat/cartas-preview`; protótipo de 27/09, catálogo de 24 em 01/10).
@@ -94,6 +95,8 @@ export interface Rerrolagem {
 }
 
 export function rerrolagemDa(reg: Phaser.Data.DataManager, mesa: Mesa): Rerrolagem {
+  // DEV (spec 2026-12-01-draft-de-dev §2.4): a run born from a dev shortcut rerolls for free, without limit
+  if (import.meta.env.DEV && ehPartidaDeAtalho(reg)) return rerrolagemLivre(reg, mesa);
   return {
     estoque: () => estoque(reg),
     rerrolar: (atuais) => {
@@ -105,6 +108,19 @@ export function rerrolagemDa(reg: Phaser.Data.DataManager, mesa: Mesa): Rerrolag
       return novas;
     },
     ensinar: ensinarAgora(reg),
+  };
+}
+
+/** DEV: the free reroll — the same draw, never a star (the stock is not read: the table shows ∞). */
+function rerrolagemLivre(reg: Phaser.Data.DataManager, mesa: Mesa): Rerrolagem {
+  return {
+    estoque: () => Infinity,
+    rerrolar: (atuais) => {
+      const novas = sortear(reg, mesa, atuais);
+      if (!novas.length || (novas.length === atuais.length && novas.every((id) => atuais.includes(id)))) return null;
+      return novas;
+    },
+    ensinar: false,
   };
 }
 

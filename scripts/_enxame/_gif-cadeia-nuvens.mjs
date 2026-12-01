@@ -19,7 +19,26 @@ const MAOS = {
   semcomb: { nome: 'Duplo, Cadência ×2, Incendiário, Explosivo (sem a Combustão)', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_004', 'EFF_001'] },
   // Duplo, Cadência ×2, Elétrico, Arco em Cadeia, Sobrecarga
   eletrico: { nome: 'Duplo, Cadência ×2, Elétrico, Arco em Cadeia, Sobrecarga', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_011', 'EFF_012', 'EFF_013'] },
+  // 01/12 — the electric tree piece by piece (since 28/11 the Sobrecarga asks only for the Elétrico), and the Drone
+  base: { nome: 'Duplo, Cadência ×2', cartas: ['WPN_001', 'WPN_004', 'WPN_004'] },
+  eletricoSo: { nome: 'Duplo, Cadência ×2, Elétrico', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_011'] },
+  eletricoArco: { nome: 'Duplo, Cadência ×2, Elétrico, Arco', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_011', 'EFF_012'] },
+  eletricoSobre: { nome: 'Duplo, Cadência ×2, Elétrico, Sobrecarga (sem o Arco)', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_011', 'EFF_013'] },
+  drone: { nome: 'Duplo, Cadência ×2, Drone', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'WPN_010'] },
+  // 01/12 (his question: lock the Combustão against the Sobrecarga?) — the fire tree alone, and both chain epics together
+  fogoSo: { nome: 'Duplo, Cadência ×2, Incendiário, Combustão', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_004', 'EFF_006'] },
+  combo: { nome: 'Duplo, Cadência ×2, Incendiário, Combustão, Elétrico, Sobrecarga', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_004', 'EFF_006', 'EFF_011', 'EFF_013'] },
+  comboArco: { nome: 'Duplo, Cadência ×2, Incendiário, Combustão, Elétrico, Arco, Sobrecarga', cartas: ['WPN_001', 'WPN_004', 'WPN_004', 'EFF_004', 'EFF_006', 'EFF_011', 'EFF_012', 'EFF_013'] },
 };
+// DRONE_ESPERA=0.8 rewrites the Drone's wait right after each of its shots (the game reads `NUMEROS.drone.esperaS`, 1.2,
+// at every shot): a measure of another cadence with nothing in `src` changed.
+const DRONE_ESPERA = process.env.DRONE_ESPERA ? Number(process.env.DRONE_ESPERA) : null;
+// PULSO_ELETRIFICA=1 — a PROTOTYPE in the script only (01/12): the Sobrecarga's pulse also electrifies whoever it catches
+// (the mirror of the Combustão, whose explosion ignites since 28/11); the immunity of 1.2 s still holds (`eletrificar`).
+const PULSO_ELETRIFICA = process.env.PULSO_ELETRIFICA === '1';
+// PULSO_RAIO=45 — a PROTOTYPE in the script only (01/12): the Sobrecarga's pulse with another radius (the game: 30 px,
+// 2 of damage — `NUMEROS.sobrecarga`), the rest of its death as the game's.
+const PULSO_RAIO = process.env.PULSO_RAIO ? Number(process.env.PULSO_RAIO) : null;
 const X_NASCE = 400; // the game's own wave spawn (`GAME_WIDTH + 16`); the drone flies at 70 px/s
 const Y0 = 22, Y1 = 186;
 
@@ -93,8 +112,43 @@ async function gravar(forma) {
   });
   await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
   await page.waitForTimeout(600);
-  await page.evaluate(({ cartas }) => {
+  await page.evaluate(({ cartas, DRONE_ESPERA, PULSO_ELETRIFICA, PULSO_RAIO }) => {
     const s = window.__game.scene.getScene('Game');
+    if (PULSO_RAIO !== null) {
+      const el = s.cartas.eletrico;
+      el.aoMorrer = (e) => {
+        if (!el.c.tem('EFF_013') || ((e.getData('eletrificadoAte') ?? 0) <= s.time.now)) return;
+        const { x, y } = e;
+        s.fx.choque(x, y, 0.8, 'efeito.sobrecarga');
+        el.c.depois(() => { for (const o of el.c.noRaio(x, y, PULSO_RAIO)) if (o !== e) el.c.ferir(o, 2, 'pulso', { x, y }); });
+      };
+    }
+    if (PULSO_ELETRIFICA) {
+      const el = s.cartas.eletrico;
+      const orig = el.aoMorrer.bind(el);
+      el.aoMorrer = (e) => {
+        const vivo = el.c.tem('EFF_013') && ((e.getData('eletrificadoAte') ?? 0) > s.time.now);
+        const { x, y } = e;
+        orig(e);
+        if (vivo) el.c.depois(() => { for (const o of el.c.noRaio(x, y, 30)) if (o !== e && o.active) el.eletrificar(o, false, 0); });
+      };
+    }
+    // the damage by source (the sandbox's measures, without the panel)
+    window.__fontes = {};
+    s.medidas = {
+      dano: (f, v) => { window.__fontes[f] = (window.__fontes[f] ?? 0) + v; },
+      abate: () => {},
+      bloqueio: () => {},
+    };
+    if (DRONE_ESPERA !== null) {
+      const d = s.cartas.drone;
+      const orig = d.tick.bind(d);
+      d.tick = (dt) => {
+        const antes = d.espera;
+        orig(dt);
+        if (d.espera > antes) d.espera = DRONE_ESPERA;
+      };
+    }
     s.director.update = () => [];
     s.enemies.enemies.clear(true, true);
     s.spawnHazards = () => {};
@@ -123,7 +177,7 @@ async function gravar(forma) {
     window.__vivos = []; // { spr, id, x }
     window.__conta = { abatidos: 0, fugiram: 0, n: 0 };
     window.__custo = { soma: 0, n: 0, max: 0, tela: 0 };
-  }, { cartas: MAOS[MAO].cartas });
+  }, { cartas: MAOS[MAO].cartas, DRONE_ESPERA, PULSO_ELETRIFICA, PULSO_RAIO });
 
   const nascer = forma.nascer();
   const geo = await page.evaluate(() => {
@@ -172,8 +226,9 @@ async function gravar(forma) {
     quadros.push(await sharp(foto).resize(384 * ZOOM, 216 * ZOOM, { kernel: 'nearest' }).png().toBuffer());
   }
   await page.keyboard.up('Space');
-  const fim = await page.evaluate(() => ({ ...window.__conta, vivos: window.__vivos.length, toques: window.__toques.size, c: window.__custo }));
-  console.log(`[${MAO}] ${forma.nome}: ${nascer.length} drones · abatidos ${fim.abatidos} · passaram ${fim.fugiram} · ainda na tela ${fim.vivos} · encostaram na nave ${fim.toques} · no máx. ${fim.c.tela} na tela · passo ${(fim.c.soma / fim.c.n).toFixed(1)} ms (máx ${fim.c.max.toFixed(0)})`);
+  const fim = await page.evaluate(() => ({ ...window.__conta, vivos: window.__vivos.length, toques: window.__toques.size, c: window.__custo, fontes: window.__fontes }));
+  const fontes = Object.entries(fim.fontes).map(([f, v]) => `${f} ${Math.round(v)}`).join(', ');
+  console.log(`[${MAO}${DRONE_ESPERA !== null ? ` drone ${DRONE_ESPERA}s` : ''}] ${forma.nome}: ${nascer.length} drones · abatidos ${fim.abatidos} · passaram ${fim.fugiram} · ainda na tela ${fim.vivos} · encostaram na nave ${fim.toques} · no máx. ${fim.c.tela} na tela · passo ${(fim.c.soma / fim.c.n).toFixed(1)} ms (máx ${fim.c.max.toFixed(0)}) · dano: ${fontes}`);
   return quadros;
 }
 

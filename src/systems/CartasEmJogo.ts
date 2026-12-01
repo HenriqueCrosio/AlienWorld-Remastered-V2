@@ -45,7 +45,9 @@ export type { HostCartas } from './cartas/contexto';
  * F3 em 50 (de 49 a 56 s nenhum inimigo na tela, antes da aranha de t62); F4 em 88 (de 88 a 92 s só destroços, depois
  * do golfinho e antes da larva de t97).
  */
-const MESA_NO_TEMPO: Record<number, number> = { 1: 63 + CAVERNA_F1.empurra, 2: 70, 3: 50, 4: 88 };
+// 01/12: the F2's 70 → 76 and the F4's 88 → 93 — the new drone stretches (+6 s in the F2 at t62, +5 s in the F4 at
+// t17, `StageDirector`) moved everything after them, the tables too
+const MESA_NO_TEMPO: Record<number, number> = { 1: 63 + CAVERNA_F1.empurra, 2: 76, 3: 50, 4: 93 };
 
 /**
  * Os números PROVISÓRIOS das cartas daqui (o Casco e o Casco II, a queima do Incendiário, o tranco)
@@ -273,6 +275,20 @@ export class CartasEmJogo {
     if (tem(this.reg, 'EFF_004') && alvo.active && Math.random() < QUEIMA.chance) this.incendiar(alvo);
     this.eletrico.aoAcertar(alvo);
     if (tem(this.reg, 'EFF_001')) this.explosao.explodir('explosivo', x, y, Phaser.Math.RadToDeg(angulo), alvo);
+  }
+
+  /**
+   * O tiro da NAVE acertou um CHEFÃO (01/12, spec `2026-12-01-explosivo-no-chefao`: *"só quero que os efeitos de tiro que
+   * peguem nos chefoes.... que são os tiros explosivos. Os outros efeitos não pegam"*). Com o Explosivo, o tiro explode
+   * ali — o desenho, o som, os inimigos no raio com o dano cheio, sem estilhaços — e devolve a parte do CHEFÃO (uma vez
+   * por tiro, já reduzida pelo fator DESTE chefão, `quem`), que a cena passa pela janela do teto. Sem o Explosivo, 0:
+   * nenhum outro efeito chega ao chefão.
+   */
+  aoAcertarChefe(x: number, y: number, angulo: number, quem?: string): number {
+    if (!tem(this.reg, 'EFF_001')) return 0;
+    this.explosao.explodir('explosivo', x, y, Phaser.Math.RadToDeg(angulo), null, { noChefe: true });
+    const fator = (quem ? NUMEROS.explosivoNoChefe.porChefe[quem] : undefined) ?? NUMEROS.explosivoNoChefe.fator;
+    return NUMEROS.explosao.explosivo.dano * fator;
   }
 
   /**

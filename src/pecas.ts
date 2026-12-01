@@ -81,9 +81,11 @@ const EM_ESTRELA = (x: number, y: number) => ESTRELA[y]?.[x] === '#';
 const BORDA = (x: number, y: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !EM_ESTRELA(x + dx, y + dy));
 /**
  * A VIDA DA COLEÇÃO (29/11, spec `2026-11-29-draft-mesas-rerrolagem` §4.4): à direita das 3 casas, uma SETA e uma VIDA
- * (☆☆☆ → ♦) — as casas dizem, sem texto, para que servem; a 3ª estrela acende a vida. 7×7, o losango da vida.
+ * (☆☆☆ → ♥) — as casas dizem, sem texto, para que servem; a 3ª estrela acende a vida. 7×7, O CORAÇÃO (01/12, ele: o
+ * losango *"incomoda, pois nao parece que você ganhou uma vida"* — *"Escolheria o coração, é universal"*): 7 de largura,
+ * 6 de altura, a linha de cima vazia para o peso dele cair no meio da casa.
  */
-const VIDA = ['...#...', '..###..', '.#####.', '#######', '.#####.', '..###..', '...#...'];
+const VIDA = ['.......', '.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
 /** A seta, 3×5. */
 const SETA = ['#..', '##.', '###', '##.', '#..'];
 /**
@@ -155,7 +157,8 @@ export class PecasEmJogo {
         const x = HUD_X - (PECAS_POR_FASE - 1 - i) * HUD_PASSO - 4.5;
         this.hud.push(h.scene.add.image(x, HUD_Y + 4.5, 'estrela-vazia').setDepth(100));
       }
-      // ☆☆☆ → ♦ (spec 2026-11-29 §4.4): the arrow (3×5) centred on the star row, the life (7×7, its centre on .5)
+      // ☆☆☆ → ♥ (spec 2026-11-29 §4.4; the heart since 01/12): the arrow (3×5) centred on the star row, the life (7×7,
+      // its centre on .5)
       h.scene.add.image(HUD_X + VAO_SETA, HUD_Y + 2, 'seta-vida').setOrigin(0).setDepth(100);
       this.vida = h.scene.add.image(VIDA_DIR - 3.5, HUD_Y + 4.5, 'vida-apagada').setDepth(100);
     }

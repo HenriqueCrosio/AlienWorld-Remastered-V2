@@ -65,9 +65,11 @@ export class ExplosaoDoJogador {
 
   /**
    * `angulo` (graus) é o rumo do tiro que causou a explosão: os estilhaços saem em leque para a frente dele. `null` =
-   * sem rumo (morte, casco), e o leque fecha o círculo. `exceto` é quem já levou o dano do projétil.
+   * sem rumo (morte, casco), e o leque fecha o círculo. `exceto` é quem já levou o dano do projétil. `noChefe` (01/12,
+   * spec `2026-12-01-explosivo-no-chefao` §2.6): a explosão nasceu num CHEFÃO — sem estilhaços (eles voariam para dentro
+   * dele); o dano no chefão quem dá é a cena (`GameScene.bulletHitBoss`, pela janela do teto).
    */
-  explodir(fonte: FonteExplosao, x: number, y: number, angulo: number | null, exceto: Inimigo | null): void {
+  explodir(fonte: FonteExplosao, x: number, y: number, angulo: number | null, exceto: Inimigo | null, opcoes: { noChefe?: boolean } = {}): void {
     const base = EXPLOSAO[fonte];
     const maior = this.c.tem('EFF_002');
     const raio = raioDaExplosao(base.raio, maior);
@@ -80,7 +82,7 @@ export class ExplosaoDoJogador {
         if (fonte === 'combustao') this.c.incendiar(e);
         if (e !== exceto) this.c.ferir(e, base.dano, `explosão (${fonte})`, { x, y });
       }
-      if (this.c.tem('EFF_003')) this.estilhacos(x, y, angulo);
+      if (this.c.tem('EFF_003') && !opcoes.noChefe) this.estilhacos(x, y, angulo);
     });
   }
 

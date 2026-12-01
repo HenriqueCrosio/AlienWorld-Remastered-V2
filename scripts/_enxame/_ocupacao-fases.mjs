@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import { chromium } from 'playwright';
 
 const [OUT, FASES = '2,3,4', PORTA = '5173'] = process.argv.slice(2);
-const MEDIANA = ['WPN_001', 'WPN_004', 'WPN_004', 'DEF_001', 'EFF_004', 'DEF_005', 'MOV_001'];
+// = `src/dev/maos.ts` 'mediana' (01/12: it still had the Propulsores, MOV_001, which left the catalogue on 28/11)
+const MEDIANA = ['WPN_001', 'WPN_004', 'WPN_004', 'DEF_001', 'EFF_004', 'DEF_005', 'EFF_001'];
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 768, height: 432 } });

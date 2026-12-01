@@ -12,7 +12,8 @@ const perto = (a, b) => Math.abs(a - b) < 1e-9;
 // ── os valores: o teto que SOBE (a escolha dele, 29/11) ──
 conferir(TETO_DANO.janelaS === 3 && TETO_DANO.tiroBase === 4.5, 'a janela de 3 s e o tiro base 4,5/s', TETO_DANO);
 const v = ['torre', 'capitania', 'serpente', 'guardiao', 'predador'].map(tetoPorSegundo);
-conferir(JSON.stringify(v) === JSON.stringify([9, 13.5, 18, 22.5, 22.5]), 'Torre ×2 · Capitânia ×3 · Serpente ×4 · Guardião e Besta ×5 (em dano/s)', v);
+// (01/12: the Guardian ×5 → ×4, his, with the robot in front — the Explosive on the boss made the real hand hug ×5)
+conferir(JSON.stringify(v) === JSON.stringify([9, 13.5, 18, 18, 22.5]), 'Torre ×2 · Capitânia ×3 · Serpente ×4 · Guardião ×4 · Besta ×5 (em dano/s)', v);
 conferir(tetoPorSegundo('golfinho') === null && tetoPorSegundo('qualquer') === null, 'o golfinho (e quem não é chefão) fica sem teto', tetoPorSegundo('golfinho'));
 
 // ── a janela ──

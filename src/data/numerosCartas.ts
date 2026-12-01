@@ -20,13 +20,26 @@ export const NUMEROS = {
   pesado: { dano: 2, velocidade: 0.7, escala: 1.3 },
   /** O tranco do Tiro Pesado: px por acerto, no máx. um a cada `cadaMs` por inimigo; a aranha recua `aranha` dele. */
   tranco: { px: 8, cadaMs: 250, aranha: 0.5 },
-  drone: { esperaS: 1.2, alcance: 160, dano: 1 },
+  /**
+   * 01/12: 1 shot every 1.2 → 0.8 s — his of 27/11 (*"aumentar um pouco o dano que ele dá, ou a cadência de tiro, para
+   * ele, efetivamente, ajudar em algo mas não ser um decisor"*), never applied until now. Measured in the cloud (3 × 30
+   * drones, `_gif-cadeia-nuvens.mjs`): the drone's damage 10 → 13, the kills 47 → 48 — it helps, it does not decide.
+   */
+  drone: { esperaS: 0.8, alcance: 160, dano: 1 },
   explosao: {
     explosivo: { raio: 18, dano: 1 },
     combustao: { raio: 26, dano: 2 },
     reativo: { raio: 40, dano: 3 },
   },
   explosaoMaior: { fator: FATOR_EXPLOSAO_MAIOR },
+  /**
+   * THE EXPLOSIVE ON THE BOSS (01/12, spec `2026-12-01-explosivo-no-chefao` — his: *"só quero que os efeitos de tiro que
+   * peguem nos chefoes.... que são os tiros explosivos"*): the boss takes the shot's explosion ONCE, × this, through the
+   * ceiling's window. 0.5 is mine; the last two bosses (the Guardian and the Beast, `destrocos.quem`) take 0.3, his after
+   * the robot (01/12: the Guardian's step 2 fell 34% at 0.5): *"Guardiao e besta sao os ultimos, a luta precisa durar
+   * mais, independente de build"*.
+   */
+  explosivoNoChefe: { fator: 0.5, porChefe: { guardiao: 0.3, predador: 0.3 } as Record<string, number> },
   estilhacos: { n: 5, alcance: 36, dano: 1 },
   /** 1 de dano a cada `cadaS` enquanto queima (`queimaMs`). */
   incendiario: { chance: 0.25, queimaMs: 2000, cadaS: 0.4, dano: 1 },
@@ -37,7 +50,14 @@ export const NUMEROS = {
    */
   eletrico: { chance: 0.2, travaMs: 400, imuneMs: 1200 },
   arco: { saltos: 3, raio: 50, dano: 1 },
-  sobrecarga: { raio: 30, dano: 2 },
+  /**
+   * 01/12: the pulse's radius 30 → 40. Since 28/11 the Sobrecarga asks only for the Elétrico, and alone it did NOTHING in
+   * the cloud (3 × 30 drones, `_gif-cadeia-nuvens.mjs`: 46 kills, the same as no effect — the shock lands on the drone in
+   * the line of fire, so the pulse hit neighbours the gun was killing anyway). With 40: alone 56 (= the Combustão alone),
+   * the whole tree (Elétrico, Arco, Sobrecarga) 66. The pulse that electrifies was tried and dropped (the whole tree
+   * fell 57 → 51: the immunity made the Arco skip them).
+   */
+  sobrecarga: { raio: 40, dano: 2 },
   /**
    * Segundos até o Casco voltar: sem Recarga · com Recarga. `porFase` = quantos golpes ele absorve numa fase, no
    * máximo (27/11, ele: *"você tem o regen, mas ele quebra uma hora. Renova na próxima fase"*): a recarga por tempo

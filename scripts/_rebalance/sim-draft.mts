@@ -82,7 +82,7 @@ for (const pol of ['aleatorio', 'forte', 'build', 'caca'] as Pol[]) {
   let viuEpica = 0, multiAntesCapitania = 0, cascoAntesF2 = 0, rerrolagens = 0;
   const topo: Record<string, number> = { EFF_006: 0, EFF_012: 0, EFF_013: 0, EFF_002: 0, EFF_003: 0 };
   let algumTopo = 0;
-  let pesadoMaisEletrico = 0, epicasOferecidas = 0;
+  let pesadoMaisEletrico = 0, epicasOferecidas = 0, combustaoESobrecarga = 0;
   const raridadeEscolhida: Record<string, number> = {};
   let mesasSemArmaOuDefesaForte = 0;
   for (let i = 0; i < N; i++) {
@@ -118,6 +118,8 @@ for (const pol of ['aleatorio', 'forte', 'build', 'caca'] as Pol[]) {
     for (const id of Object.keys(topo)) if (mao.includes(id)) topo[id]++;
     if (Object.keys(topo).some((id) => mao.includes(id))) algumTopo++;
     if (mao.includes('WPN_008') && mao.includes('EFF_011')) pesadoMaisEletrico++;
+    // 01/12 (his question: lock the Combustão against the Sobrecarga?): both chain epics in the same final hand
+    if (mao.includes('EFF_006') && mao.includes('EFF_013')) combustaoESobrecarga++;
     for (const id of mao) freq[id] = (freq[id] ?? 0) + 1;
   }
   const pct = (x: number) => `${((100 * x) / N).toFixed(1)}%`;
@@ -128,7 +130,7 @@ for (const pol of ['aleatorio', 'forte', 'build', 'caca'] as Pol[]) {
   console.log(`Casco ja na F2: ${pct(cascoAntesF2)}`);
   console.log(`viu ao menos 1 epica na campanha: ${pct(viuEpica)} · epicas oferecidas por campanha: ${(epicasOferecidas / N).toFixed(2)}`);
   console.log(`no topo de uma arvore: Combustao ${pct(topo.EFF_006)} · Arco ${pct(topo.EFF_012)} · Sobrecarga ${pct(topo.EFF_013)} · Explosivo II ${pct(topo.EFF_002)} · Fragmentado ${pct(topo.EFF_003)} · ao menos uma: ${pct(algumTopo)}`);
-  console.log(`Pesado + Eletrico juntos: ${pct(pesadoMaisEletrico)} · rerrolagens por campanha: ${(rerrolagens / N).toFixed(2)}`);
+  console.log(`Pesado + Eletrico juntos: ${pct(pesadoMaisEletrico)} · Combustao + Sobrecarga juntas: ${pct(combustaoESobrecarga)} · rerrolagens por campanha: ${(rerrolagens / N).toFixed(2)}`);
   console.log(`mesas sem nenhuma carta "forte" (de ${nMesas}): ${(mesasSemArmaOuDefesaForte / N).toFixed(2)}`);
   const tot = Object.values(raridadeEscolhida).reduce((a, b) => a + b, 0);
   console.log('raridade escolhida:', Object.fromEntries(Object.entries(raridadeEscolhida).map(([k, v]) => [k, `${((100 * v) / tot).toFixed(1)}%`])));

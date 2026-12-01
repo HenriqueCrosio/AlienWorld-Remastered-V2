@@ -14,7 +14,8 @@ const semente = (s) => () => {
 };
 
 // ── the cloud, pure ──
-for (const [count, dur, y0, y1, nome] of [[30, 2, 22, 186, 'a grande'], [16, 1.5, 22, 186, 'a média'], [27, 2, 22, 168, 'a grande sobre o casco'], [12, 1.5, 64, 152, 'a média da F4']]) {
+// (01/12: the medium 16 → 20; the F4's second medium, in the 112 corridor's band 74–142)
+for (const [count, dur, y0, y1, nome] of [[30, 2, 22, 186, 'a grande'], [20, 1.5, 22, 186, 'a média'], [27, 2, 22, 168, 'a grande sobre o casco'], [12, 1.5, 64, 152, 'a média da F4'], [12, 1.5, 74, 142, 'a média da F4 no corredor de 112']]) {
   let pior = Infinity, cheias = 0, dentro = true, emOrdem = true, noTempo = true;
   for (let s = 1; s <= 200; s++) {
     const n = nuvemDeDrones(count, dur, y0, y1, semente(s));
@@ -38,22 +39,34 @@ const ordenado = (st) => st.every((e, i) => i === 0 || e.t >= st[i - 1].t);
 for (const [nome, st] of [['F1', STAGE_1], ['F2', STAGE_2], ['F3', STAGE_3], ['F4', STAGE_4]]) conferir(ordenado(st), `${nome}: o roteiro em ordem de tempo`);
 
 conferir(enxames(STAGE_1).length === 0, 'F1: sem enxame (a fase do flap fica como está)');
-conferir(JSON.stringify(enxames(STAGE_2).map((e) => [e.t, e.count])) === JSON.stringify([[5, 16], [21, 16], [37, 16], [44, 30], [76, 30], [79.5, 30], [83, 30]]), 'F2: as médias (16) em 5, 21 e 37, a grande (30) em 44 e a SEQUÊNCIA de três grandes em 76, 79,5 e 83', enxames(STAGE_2).map((e) => [e.t, e.count]));
-conferir(JSON.stringify(enxames(STAGE_3).map((e) => [e.t, e.count])) === JSON.stringify([[5, 16], [35, 16], [72, 27], [75.5, 27], [79, 27]]), 'F3: as médias (16) em 5 e 35, a SEQUÊNCIA de três grandes (27, sobre o casco) em 72, 75,5 e 79', enxames(STAGE_3).map((e) => [e.t, e.count]));
-conferir(JSON.stringify(enxames(STAGE_4).map((e) => [e.t, e.count, e.y0, e.y1])) === JSON.stringify([[5, 12, 64, 152]]), 'F4: só a média em 5, na faixa sempre aberta do corredor de 126', enxames(STAGE_4));
-conferir(boss(STAGE_2) === 110 && boss(STAGE_3) === 110 && boss(STAGE_4) === 118, 'os chefões: F2 e F3 em 110 (+8 da nuvem grande, +5 da sequência), F4 em 118 (igual)', [boss(STAGE_2), boss(STAGE_3), boss(STAGE_4)]);
+// 01/12 (him: *"a partir da F2 até F4 (F4 em alguns lugares)"*): the mediums of the F2 and the F3 16 → 20; the F4 gets
+// a second medium at 30 (the row of 6 it replaced), in the 112 corridor's band
+// 01/12, later (him: *"depois popule as fases com os drones"*, the spots he chose from the sheet): the F2 a new medium
+// at 62 in a +6 s stretch (everything after it +6); the F3 a new medium at 22.5 and the row of 57 → a medium; the F4 a
+// new medium at 17 in a +5 s stretch (everything after it +5)
+conferir(JSON.stringify(enxames(STAGE_2).map((e) => [e.t, e.count])) === JSON.stringify([[5, 20], [21, 20], [37, 20], [44, 30], [62, 20], [82, 30], [85.5, 30], [89, 30]]), 'F2: as médias (20) em 5, 21, 37 e 62 (nova, +6 s), a grande (30) em 44 e a SEQUÊNCIA de três grandes em 82, 85,5 e 89', enxames(STAGE_2).map((e) => [e.t, e.count]));
+conferir(JSON.stringify(enxames(STAGE_3).map((e) => [e.t, e.count, e.y1])) === JSON.stringify([[5, 20, undefined], [22.5, 20, undefined], [35, 20, undefined], [57, 20, 168], [72, 27, 168], [75.5, 27, 168], [79, 27, 168]]), 'F3: as médias (20) em 5, 22,5 (nova, sobre as águas-vivas), 35 e 57 (a fila do Ato 2, sobre o casco), a SEQUÊNCIA de três grandes (27, sobre o casco) em 72, 75,5 e 79', enxames(STAGE_3).map((e) => [e.t, e.count, e.y1]));
+conferir(JSON.stringify(enxames(STAGE_4).map((e) => [e.t, e.count, e.y0, e.y1])) === JSON.stringify([[5, 12, 64, 152], [17, 12, 74, 142], [35, 12, 74, 142]]), 'F4: a média em 5 (corredor de 126), a de 17 (nova, +5 s, com as minas sensoras) e a de 35 (corredor de 112)', enxames(STAGE_4));
+conferir(boss(STAGE_2) === 116 && boss(STAGE_3) === 110 && boss(STAGE_4) === 123, 'os chefões: F2 em 116 (+6 da nuvem de 62), F3 em 110 (igual), F4 em 123 (+5 da nuvem de 17)', [boss(STAGE_2), boss(STAGE_3), boss(STAGE_4)]);
 
 // the trades: the drone waves the clouds took
 const drones = (st) => st.filter((e) => e.type === 'wave' && e.kind === 'drone').map((e) => [e.t, e.count]);
 conferir(drones(STAGE_2).length === 0, 'F2: todas as ondas de drone viraram nuvem (5, 21, 37) e a do pico (8) saiu', drones(STAGE_2));
 conferir(!drones(STAGE_3).some(([t]) => t === 5 || t === 35 || t === 90 || t === 82), 'F3: as ondas de drone de 5, de 35 e do pico (8) saíram', drones(STAGE_3));
-conferir(!drones(STAGE_4).some(([t]) => t === 5), 'F4: a onda de drone de 5 saiu', drones(STAGE_4));
+conferir(!drones(STAGE_3).some(([t]) => t === 57), 'F3: a fila de 57 (a abertura do Ato 2) virou nuvem', drones(STAGE_3));
+conferir(!drones(STAGE_4).some(([t]) => t === 5 || t === 35), 'F4: as ondas de drone de 5 e de 30 (hoje 35) saíram', drones(STAGE_4));
+conferir(drones(STAGE_3).some(([t]) => t === 42) && drones(STAGE_4).some(([t]) => t === 22) && drones(STAGE_4).some(([t]) => t === 105), 'as filas que ficam: F3 42 (o quadro vazio do rabo), F4 22 (antes da larva sozinha) e 105 (com a larva)', [drones(STAGE_3), drones(STAGE_4)]);
 
 // the stretches the script keeps empty on purpose stay empty of clouds
 const nada = (st, a, b) => !enxames(st).some((e) => e.t + e.dur > a && e.t < b);
-conferir(nada(STAGE_2, 13, 19) && nada(STAGE_2, 28, 36) && nada(STAGE_2, 52, 63) && nada(STAGE_2, 63, 76) && nada(STAGE_2, 105, 110), 'F2: nada nas apresentações sozinhas (o minerador 13–19, a mina sensora 28–36, a sentinela 63–76), no cargueiro (52–63) nem no silêncio antes da Capitânia');
-conferir(nada(STAGE_3, 37.5, 63) && nada(STAGE_3, 63, 72) && nada(STAGE_3, 104, 110), 'F3: nada no quadro vazio do rabo, na virada, no respiro pós-aranha nem no silêncio');
-conferir(nada(STAGE_4, 9, 118), 'F4: nada do tubo em diante');
+conferir(nada(STAGE_2, 13, 19) && nada(STAGE_2, 28, 36) && nada(STAGE_2, 52, 62) && nada(STAGE_2, 69, 82) && nada(STAGE_2, 111, 116), 'F2: nada nas apresentações sozinhas (o minerador 13–19, a mina sensora 28–36, a sentinela e a mesa 69–82), no cargueiro (52–62) nem no silêncio antes da Capitânia');
+conferir(nada(STAGE_3, 37.5, 57) && nada(STAGE_3, 63, 72) && nada(STAGE_3, 104, 110), 'F3: nada no quadro vazio do rabo, na virada, no respiro pós-aranha nem no silêncio');
+conferir(nada(STAGE_4, 9, 17) && nada(STAGE_4, 19, 35) && nada(STAGE_4, 37, 123), 'F4: nada no tubo sozinho, na larva sozinha, na água, no golfinho nem do meio em diante — só as médias de 5, 17 e 35');
+// the F2's middle card table and the F4's moved with their stretches (the lone sentinel stays before it)
+// (read from the source: `CartasEmJogo` pulls Phaser in, so it is not importable here)
+const { readFileSync } = await import('node:fs');
+const mesas = readFileSync(new URL('../src/systems/CartasEmJogo.ts', import.meta.url), 'utf8').match(/const MESA_NO_TEMPO[^=]*= \{([^}]*)\}/)?.[1] ?? '';
+conferir(/\b2: 76\b/.test(mesas) && /\b4: 93\b/.test(mesas), 'as mesas do meio andaram junto: F2 70 → 76, F4 88 → 93', mesas.trim());
 
 // the F3 Act 2 shifted whole: the arena sky still in the silence before the Serpent
 const ceu = STAGE_3.find((e) => e.type === 'ceu').t;

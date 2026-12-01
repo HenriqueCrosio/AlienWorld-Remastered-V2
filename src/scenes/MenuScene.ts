@@ -28,6 +28,8 @@ import { Jatos } from '../menu/jatos';
 import { lerConducao, salvarConducao } from '../menu/conducao';
 import { tocarFundo } from '../som/AmbienteDaFase';
 import { ESCOLHAS, escolherNave, naveEscolhida, nomeDaEscolha } from '../ships';
+import { comDraft } from '../dev/draftDev';
+import { esquecerAtalho, type AlvoDraft } from '../dev/draftDevRegras';
 
 const movimentoReduzido = (): boolean =>
   typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,6 +108,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    // DEV (spec 2026-12-01-draft-de-dev §2.1): the menu opened — whatever comes next is a run of its own
+    if (import.meta.env.DEV) esquecerAtalho(this.registry);
     Som.trocarDeCena(lugarDaCena(this.scene.key));
     // Cada partida nova sorteia as variantes de arte de novo (como o menu antigo fazia).
     resetVariantCache();
@@ -422,17 +426,21 @@ export class MenuScene extends Phaser.Scene {
     kb.on('keydown-THREE', () => this.start('free'));
 
     if (import.meta.env.DEV) {
-      kb.on('keydown-B', () => this.scene.start('Game', { handling: 'diegetico', practice: true }));
+      // THE DEV DRAFT (spec 2026-12-01-draft-de-dev): every stage key zeroes the hand and opens the tables of that point
+      // of the campaign first (off under a robot: `draftLigado`)
+      const atalho = (alvo: AlvoDraft, dados: Record<string, unknown>): void =>
+        comDraft(this, alvo, (devMao) => this.scene.start('Game', { ...dados, devMao }));
+      kb.on('keydown-B', () => atalho({ stage: 1, practice: true }, { handling: 'diegetico', practice: true }));
       // O SANDBOX de dev (`src/sandbox/`): monte a build, os inimigos e o fundo, e jogue.
       kb.on('keydown-X', () => this.game.events.emit('sandbox:montagem'));
-      kb.on('keydown-V', () => this.scene.start('Game', { stage: 2, handling: 'diegetico' }));
-      kb.on('keydown-C', () => this.scene.start('Game', { stage: 2, handling: 'diegetico', practice: true }));
-      kb.on('keydown-M', () => this.scene.start('Game', { stage: 3, handling: 'diegetico' }));
-      kb.on('keydown-N', () => this.scene.start('Game', { stage: 3, handling: 'diegetico', practice: true }));
+      kb.on('keydown-V', () => atalho({ stage: 2, practice: false }, { stage: 2, handling: 'diegetico' }));
+      kb.on('keydown-C', () => atalho({ stage: 2, practice: true }, { stage: 2, handling: 'diegetico', practice: true }));
+      kb.on('keydown-M', () => atalho({ stage: 3, practice: false }, { stage: 3, handling: 'diegetico' }));
+      kb.on('keydown-N', () => atalho({ stage: 3, practice: true }, { stage: 3, handling: 'diegetico', practice: true }));
       kb.on('keydown-I', () => this.scene.start('Interlude', { score: 4820, handling: 'diegetico' }));
       kb.on('keydown-O', () => this.scene.start('Interlude2', { score: 9140, handling: 'diegetico', ship: 'humana', stage: 3 }));
-      kb.on('keydown-L', () => this.scene.start('Game', { stage: 4, handling: 'diegetico', ship: 'humana' }));
-      kb.on('keydown-K', () => this.scene.start('Game', { stage: 4, handling: 'diegetico', practice: true }));
+      kb.on('keydown-L', () => atalho({ stage: 4, practice: false }, { stage: 4, handling: 'diegetico', ship: 'humana' }));
+      kb.on('keydown-K', () => atalho({ stage: 4, practice: true }, { stage: 4, handling: 'diegetico', practice: true }));
       kb.on('keydown-P', () => this.scene.start('Interlude3', { score: 15200, handling: 'diegetico', ship: 'humana', stage: 4 }));
       kb.on('keydown-F', () =>
         this.scene.start('Interlude4', {

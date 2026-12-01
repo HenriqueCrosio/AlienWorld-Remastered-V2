@@ -171,7 +171,8 @@ const drone = await page.evaluate(async () => {
   return { existe: !!d, dist, tiros: tiros.length, hp: e.getData('hp') };
 });
 conferir(drone.existe && drone.dist < 30, 'o drone acompanha a nave de perto', drone);
-conferir(drone.tiros >= 1 && drone.tiros <= 3 && drone.hp < 99, 'o drone atira guiado, devagar, um tiro por vez, e acerta', drone);
+// (01/12: the wait 1.2 → 0.8 s — in 2.6 s at most 4 shots; copying the ship's Cadência ×2 would be ~20)
+conferir(drone.tiros >= 1 && drone.tiros <= 4 && drone.hp < 99, 'o drone atira guiado, devagar, um tiro por vez, e acerta', drone);
 
 const desvio = await page.evaluate(async () => {
   const t = window.__teste;

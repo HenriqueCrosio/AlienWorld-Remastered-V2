@@ -10,8 +10,13 @@ export const TETO_DANO = {
   janelaS: 3,
   /** O tiro base das duas naves: 1 de dano × 4,5 tiros/s (`WeaponSystem`, `baseHumana`/`baseAlien`). */
   tiroBase: 4.5,
-  /** O teto SOBE com a campanha (a escolha dele, 29/11), em múltiplos do tiro base; o golfinho não está aqui. */
-  multiplo: { torre: 2, capitania: 3, serpente: 4, guardiao: 5, predador: 5 } as Record<string, number>,
+  /**
+   * O teto SOBE com a campanha (a escolha dele, 29/11), em múltiplos do tiro base; o golfinho não está aqui. O GUARDIÃO
+   * ×5 → ×4 (01/12, ele, com o robô na frente: com o Explosivo no chefão a mão real colava no teto ×5 e o degrau 2 caía
+   * de 21,7 para ~14 s; com ×4 a luta volta aos tempos aprovados, 21/22/33 s — *"Isso, pode aplicar"*). A Besta fica ×5
+   * (o tempo dela é das travas).
+   */
+  multiplo: { torre: 2, capitania: 3, serpente: 4, guardiao: 4, predador: 5 } as Record<string, number>,
 };
 
 /** O teto em dano por segundo do chefão (`destrocos.quem`); `null` = sem teto. */
