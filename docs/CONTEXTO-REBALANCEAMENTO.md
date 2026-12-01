@@ -34,7 +34,7 @@
 3. ✅ **Popular as fases** (28/11, aprovado jogando): o ENXAME de drones em NUVEM na F2/F3/F4, cheio e em sequências de
    três; a escada de vida (batedor e sonda 2·3·4·5, drone e kamikaze 2 sempre, pesados e elites iguais; o que o chefão
    solta fica como está).
-4. 🔶 **O draft e os números das cartas:** ✅ o CATÁLOGO ENXUTO (28/11, 24 → 20: sem Míssil, Flare e Propulsores; o Em
+4. ✅ **O draft e os números das cartas** (fechou 01/12, aprovada jogando, )**:** ✅ o CATÁLOGO ENXUTO (28/11, 24 → 20: sem Míssil, Flare e Propulsores; o Em
    Cadeia dentro da Combustão; os níveis II; árvores de 2 andares; a Cadência +30% máx. 2). ✅ **O DRAFT** (29/11,
    implementado e commitado — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`): a mesa que lê a mão (×3), as 9
    mesas (F3 t50, F4 t88), a rerrolagem paga com estrelas (o estoque da campanha; o 1-UP intocado; ☆☆☆ → ♦ na HUD,
@@ -65,8 +65,8 @@
    nuvem média nova em t62 (+6 s: a mesa do meio 76, a Capitânia 116); F3 a fila de t57 → nuvem média e uma nova em
    t22,5 (sem mudar tempo); F4 nuvem média nova em t17 (+5 s: a mesa do meio 93, o Guardião 123).
    ✅ **01/12 — APROVADO JOGANDO** (*"Ficou perfeito.... testei e as novas levas de drones ficaram boas, a luta com
-   guardiao + besta ficou boa"*): a moldura de evolução, as fases populadas, o Guardião e a Besta. A etapa 4 FECHOU
-   (sem commit até ele pedir).
+   guardiao + besta ficou boa"*): a moldura de evolução, as fases populadas, o Guardião e a Besta. A etapa 4 FECHOU —
+   commitada e empurrada: `67002a5b` (código) + `21db1c53` (docs).
    ⏭️ A etapa 5: a passada geral dele pelas fases.
 4b. ✅ **O rumo do chefão — FECHOU 30/11** (decisão dele, 28/11; ✅ o TETO implementado e commitado em 29/11 — spec
    `specs/2026-11-29-teto-de-dano-e-bomba-design.md`: janela de 3 s, ×2·×3·×4·×5, a bomba A′, a espoleta de proximidade, a

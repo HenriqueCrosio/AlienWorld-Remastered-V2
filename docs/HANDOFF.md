@@ -8,7 +8,7 @@ sprite que se desfaz nos próprios pixels).
 
 ---
 
-## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-11-30) — O ESTADO VIVO
+## 🧭 ONDE ESTAMOS E PARA ONDE VAMOS (2026-12-01) — O ESTADO VIVO
 
 > ⚠️ **ESTA SEÇÃO JUNTOU TRÊS ROADMAPS QUE VIVIAM SEPARADOS** (23/09): a tabela de conteúdo de
 > julho, a ordem fechada de 24/08 e as dívidas que cada fatia empurrou para depois. Se outra parte
@@ -17,14 +17,19 @@ sprite que se desfaz nos próprios pixels).
 ### A frase de arranque da próxima sessão
 
 > **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e o START
-> `plans/2026-11-27-rebalanceamento-etapas-START.md`. Em 30/11 o rumo do chefão fechou: o caminho A, a aranha na arena do
-> golfinho e os consertos da passada de 30/11 foram aprovados jogando, commitados e empurrados. Agora seguimos a etapa 4:
-> o que ficou da passada de 29/11 e os números das cartas."**
+> `plans/2026-11-27-rebalanceamento-etapas-START.md`. Em 01/12 a etapa 4 fechou — o draft de dev, o Explosivo no chefão,
+> os números, o coração, a moldura de evolução e as fases populadas, aprovados jogando, commitados e empurrados. Agora
+> a etapa 5: a passada geral dele pelas fases."**
 >
-> ⏭️ **A PRÓXIMA SESSÃO: A ETAPA 4 DO REBALANCEAMENTO** — START § "A PASSADA DE 29/11 — TUDO JUNTO", as letras que ele
-> não comentou: **A** o draft na campanha (as 9 mesas, a mesa que lê a mão, ☆☆☆ → ♦, a rerrolagem com estrelas e o
-> preço) · **C** a bomba · **D** a lista de 28/11 · **E** o ♦. Depois: os números (Drone, Elétrico, fogo, no sandbox), os
-> efeitos contra o chefão reduzidos (21/11), a folha do ♦, e a etapa 5 (a passada geral dele pelas fases).
+> ⏭️ **A PRÓXIMA SESSÃO: A ETAPA 5 DO REBALANCEAMENTO** — a passada geral dele pelas fases, da campanha de verdade (do
+> menu, sem atalho): registrar o que ele disser, letra por letra, antes de propor. A vida dos chefões só se precisar (a
+> enguia dura ~33 s; o alvo da spec era 60–80). Pendência de ferramenta: as sondas da F4 que fixam horário (`probe-f4-agua`,
+> `-golfinho`, `-esfincter`, `-atalho-g`) já falhavam antes de 01/12 (as mesmas 70 ✔ / 5 ✘ antes e depois) — consertar
+> quando ele quiser (com `probe-elites`, `probe-stage3`, `probe-stage4`).
+>
+> 📍 **01/12 (3) — A ETAPA 4 COMMITADA E EMPURRADA** para `origin/feat/cartas-preview`: `67002a5b` (o código) +
+> `21db1c53` (os docs e as folhas; os GIFs das folhas ficam fora do git pelo `.gitignore`). Ele: *"pode commitar e
+> empurrar"*.
 >
 > 📍 **01/12 (2) — AS LETRAS C, D, E DE 29/11 RESPONDIDAS, O REGISTRO CONFERIDO, E O EXPLOSIVO NO CHEFÃO FEITO (sem
 > commit).** (START § "AS DECISÕES DELE DEPOIS DA CONFERÊNCIA" e § "O EXPLOSIVO NO CHEFÃO") Ele cobrou: *"muitas perguntas
@@ -43,8 +48,7 @@ sprite que se desfaz nos próprios pixels).
 > Depois, as fases populadas (os quatro lugares que ele marcou): F2 nuvem nova em t62 (+6 s, a Capitânia 116), F3 a
 > fila de t57 → nuvem e uma nova em t22,5, F4 nuvem nova em t17 (+5 s, o Guardião 123).
 > **APROVADO JOGANDO (01/12):** *"Ficou perfeito.... testei e as novas levas de drones ficaram boas, a luta com
-> guardiao + besta ficou boa"* — a etapa 4 fechou (sem commit até ele pedir).
-> Próximo: a etapa 5, a passada geral dele pelas fases.
+> guardiao + besta ficou boa"* — a etapa 4 fechou (commitada e empurrada, 📍 01/12 (3) acima).
 >
 > 📍 **01/12 — O DRAFT DE DEV, DECIDIDO COM ELE E FEITO (sem commit).** (START § "O DRAFT DE DEV"; spec
 > `specs/2026-12-01-draft-de-dev-design.md`, plano `plans/2026-12-01-draft-de-dev.md`) Os atalhos de fase e de chefão
@@ -2299,7 +2303,7 @@ de mudar. Balancear contra arte provisória é pagar duas vezes — a Fase 2 já
 | 1.55 | **Menu de OPÇÕES — controles (remapear) + áudio** (03/10, pedido dele) | ✅ **14/11, dentro do bloco M** (M1 a tela de CONFIGURAÇÕES com os volumes; M2 o remapear por ação, teclado e controle). Falta só o som em si (depois do balanceamento). Registro de antes: spec própria. O mapa de teclas de 03/10 já deixou o gancho: o menu só grava o perfil em `localStorage['aw.teclas']` (`src/controles.ts`) |
 | 1.6 | **Controle de Xbox e PS** (29/09, pedido dele) | ✅ **14/11, o M2 do bloco M** (spec `specs/2026-11-14-bloco-m2-controles-design.md`): perfis MODERNO e ARCADE, as dicas pelo aparelho em uso, a vibração onde o navegador a oferece; testado por ele no DualSense, o de Xbox de verdade ainda não. Registro de antes: spec própria, depois de ele aprovar o texto (junto ou logo após a spec 2). O Phaser já lê gamepad pela API do navegador — Xbox e PS com os botões mapeados, sem driver. Falta: mapear os botões para as intenções no `src/input.ts` (ele já nasceu para "plugar gamepad depois"); uma camada de AÇÕES comum para menu e mesa (hoje cada tela escuta teclas próprias); os botões certos na tela ("Ⓐ confirmar" / "✕ confirmar" conforme o controle); vibração opcional |
 | 2 | **Calibragem** do passe visual | ⬜ depois da 1.5 — inclui avaliar a Atmosfera no menu |
-| 3 | **Balanceamento** (colisões, explosões, armas e naves) | 🟠 **O REBALANCEAMENTO (desde 21/11, START `plans/2026-11-21-rebalanceamento-START.md`), frentes 0–5.** Frente 0, as lutas dos chefões: ✅ FECHOU 26/11 — a Capitânia (21/11), o Guardião na coleira (23/11), a Besta refeita (26/11), a medição das lutas (26/11, a folha-base `folhas/2026-11-26/medicao/`); o K sem cartas em pausa. **27/11, a ordem nova dele** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`): ✅ 1 as cartas → ✅ 2 as hitboxes → ✅ 3 popular as fases (28/11) → 🔶 4 o draft (✅ o catálogo enxuto 28/11, o draft 29/11; ⏭️ o que ficou da passada de 29/11 e os números das cartas) → ✅ 4b o rumo do chefão (o teto 29/11; o caminho A, a aranha na arena do golfinho 30/11) → 5 a passada dele |
+| 3 | **Balanceamento** (colisões, explosões, armas e naves) | 🟠 **O REBALANCEAMENTO (desde 21/11, START `plans/2026-11-21-rebalanceamento-START.md`), frentes 0–5.** Frente 0, as lutas dos chefões: ✅ FECHOU 26/11 — a Capitânia (21/11), o Guardião na coleira (23/11), a Besta refeita (26/11), a medição das lutas (26/11, a folha-base `folhas/2026-11-26/medicao/`); o K sem cartas em pausa. **27/11, a ordem nova dele** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`): ✅ 1 as cartas → ✅ 2 as hitboxes → ✅ 3 popular as fases (28/11) → ✅ 4 o draft e os números (o catálogo enxuto 28/11, o draft 29/11; 01/12: o draft de dev, o Explosivo no chefão, a Sobrecarga e o Drone, o coração, a moldura de evolução, as fases populadas — aprovada jogando, `67002a5b`) → ✅ 4b o rumo do chefão (o teto 29/11; o caminho A, a aranha na arena do golfinho 30/11) → ⏭️ **5 a passada dele** |
 | 4 | **Playtest humano de TODAS as fases** | ⬜ |
 | 5 | **Placar online** (Supabase) | ⬜ 🔒 **bloqueado pelo Henrique**: falta a URL do projeto + a anon/public key |
 | 6 | **Deploy** (build estático) | ⬜ depois do placar. ⚠️ **Destino em aberto**: este arquivo cita Vercel num ponto e itch.io noutro — decidir |
