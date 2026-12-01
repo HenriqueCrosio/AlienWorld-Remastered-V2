@@ -89,6 +89,8 @@
    tranco do Tiro Pesado fica e ela volta ao posto; depois do salto volta ao posto; vida 50 → 70; `?fase=aranha&mao=real`.
    A lição dele: minichefe que segura MESA não foge (a lula não segura; o golfinho sim).
 5. **A passada geral dele pelas fases** (a vida dos chefões só se precisar: a enguia dura ~33 s, o alvo da spec era 60–80).
+   Entram nela as duas sobras da calibragem visual (a etapa 2 do roadmap, absorvida em 01/12, decisão dele): o hitstop
+   de 150 ms na morte do chefão e os véus pretos da F3/F4 com névoa e grão.
 
 ## 2½. As mesas da campanha (o código de 30/11; cada mesa = 3 cartas, escolhe 1)
 
