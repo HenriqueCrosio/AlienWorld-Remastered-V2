@@ -34,7 +34,7 @@
 3. ✅ **Popular as fases** (28/11, aprovado jogando): o ENXAME de drones em NUVEM na F2/F3/F4, cheio e em sequências de
    três; a escada de vida (batedor e sonda 2·3·4·5, drone e kamikaze 2 sempre, pesados e elites iguais; o que o chefão
    solta fica como está).
-4. ✅ **O draft e os números das cartas** (fechou 01/12, aprovada jogando, )**:** ✅ o CATÁLOGO ENXUTO (28/11, 24 → 20: sem Míssil, Flare e Propulsores; o Em
+4. ✅ **O draft e os números das cartas** (fechou 01/12, aprovada jogando, `67002a5b`)**:** ✅ o CATÁLOGO ENXUTO (28/11, 24 → 20: sem Míssil, Flare e Propulsores; o Em
    Cadeia dentro da Combustão; os níveis II; árvores de 2 andares; a Cadência +30% máx. 2). ✅ **O DRAFT** (29/11,
    implementado e commitado — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`): a mesa que lê a mão (×3), as 9
    mesas (F3 t50, F4 t88), a rerrolagem paga com estrelas (o estoque da campanha; o 1-UP intocado; ☆☆☆ → ♦ na HUD,
