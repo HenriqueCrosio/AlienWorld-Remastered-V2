@@ -57,6 +57,9 @@ function nomeDaTecla(codigo: number): string | null {
   return NOME_POR_CODIGO.get(codigo) ?? null;
 }
 
+/** ms: the world and the track come back from the pause's duck (it was a jump of +8 dB in one sample) */
+const VOLTA_MS = 180;
+
 type Coisa = Phaser.GameObjects.GameObject & { setAlpha(a: number): unknown; setDepth(d: number): unknown };
 
 export class PausaScene extends Phaser.Scene {
@@ -111,6 +114,7 @@ export class PausaScene extends Phaser.Scene {
     if (this.ctx.tipo === 'derrota') Som.tocar('ui.navePerdida');
     else if (!doMenu) Som.tocar('ui.pausa.abrir');
     if (!doMenu) {
+      Som.congelar(true);
       Music.abafar(this, JANELA.abafo, 200);
       // the world's effects duck with the music (block SOUND); on SHIP LOST the action is silenced, the ambience stays low
       Som.abafar(JANELA.abafo, 200, this.ctx.tipo === 'derrota');
@@ -278,7 +282,7 @@ export class PausaScene extends Phaser.Scene {
     if (efeito.tipo === 'acao') {
       const { opts } = this.dados;
       const fazer = efeito.acao === 'reiniciar' ? opts.reiniciar : efeito.acao === 'pular' ? opts.pular : opts.sair;
-      this.fechar(carimbo);
+      this.fechar(carimbo, true);
       fazer?.();
       return;
     }
@@ -307,12 +311,15 @@ export class PausaScene extends Phaser.Scene {
     }
   }
 
-  private fechar(carimbo: number): void {
+  /** `sai`: the player leaves the paused scene (quit, retry, skip) — what it was sounding ends with the window. */
+  private fechar(carimbo: number, sai = false): void {
     if (this.fechou) return;
     this.fechou = true;
     if (this.ctx.tipo !== 'menu') {
-      Music.abafar(this, 1, 0);
-      Som.abafar(1, 0);
+      if (sai) Som.largarCena();
+      Som.congelar(false);
+      Music.abafar(this, 1, VOLTA_MS);
+      Som.abafar(1, VOLTA_MS);
     }
     this.scene.stop();
     devolverCena(this.dados, carimbo);

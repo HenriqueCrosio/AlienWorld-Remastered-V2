@@ -44,6 +44,8 @@ const BORDA = 2;
  */
 export class Bombas {
   private readonly noAr: NoAr[] = [];
+  /** The slow motion (`StageBoss.ritmoDoTiro`): the flight, the spin and the fuse. */
+  ritmo = 1;
 
   constructor(private readonly h: HostBombas) {
     criarTextura(h.scene);
@@ -67,10 +69,12 @@ export class Bombas {
     this.noAr.push({ img, e: l, explodeEm: l.pavioMs === null ? Infinity : agora + l.pavioMs });
   }
 
-  tick(dt: number, agora: number): void {
+  tick(dtReal: number, agora: number): void {
+    const dt = dtReal * this.ritmo;
     const atmosfera = this.h.zona() === 'atmosfera';
     for (let i = this.noAr.length - 1; i >= 0; i--) {
       const b = this.noAr[i];
+      b.explodeEm += (dtReal - dt) * 1000;
       b.e = passo(b.e, dt);
       b.img.setPosition(b.e.x, b.e.y);
       // Na queda o NARIZ SEGUE A VELOCIDADE (vira de bico para o chão); no vácuo ela RODA.

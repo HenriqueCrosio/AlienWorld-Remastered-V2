@@ -6,7 +6,8 @@
 export const ELITES = {
   drone: {
     /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 10: morria no começo do ataque, sem atirar). */
-    hp: 20,
+    /** 03/12, ele: *"Aumentaria mais um pouco da vida deles, para aguentarem mais"* (era 20). */
+    hp: 28,
     score: 250,
     /** Acorda quando a nave chega a esta distância. */
     raioAlerta: 90,
@@ -34,7 +35,8 @@ export const ELITES = {
   rocha: { hp: 8, score: 40 },
   sentinela: {
     /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 18: morria no começo da sobrecarga). */
-    hp: 32,
+    /** 03/12, ele: *"Aumentaria mais um pouco da vida deles, para aguentarem mais"* (era 32). */
+    hp: 40,
     score: 350,
     velRolando: 120,
     /** O giro da roda (graus/s). */
@@ -91,7 +93,8 @@ export const ELITES = {
    */
   cacador: {
     /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 10: a 1ª aparição com 0,2 s de folga). */
-    hp: 14,
+    /** 03/12, ele: *"Aumentaria mais um pouco da vida deles, para aguentarem mais"* (era 14). */
+    hp: 20,
     score: 300,
     escondidoS: 1.2,
     surgeS: 0.3,
@@ -133,7 +136,11 @@ export const ELITES = {
    */
   larva: {
     /** 30/11 (spec `2026-11-30-vida-dos-elites`): a vida que leva a mão real da fase até o fim do ciclo dele (era 12: a 1ª parada no limite). */
-    hp: 16,
+    /**
+     * 03/12, ele: *"Especialmente a Larva da F4, ela mal consegue colocar os ovos, o jogador raramente vai ver as moscas"* (era 16). Com 26 ela faz as 3
+     * posturas mesmo sob mira certa, e morre no fim delas (30 já fugia de quem acerta tudo).
+     */
+    hp: 26,
     score: 350,
     saiS: 0.4,
     poeS: 0.9,
@@ -183,7 +190,8 @@ export const ELITES = {
    * A PUPA (§2.2): voa `vooPx` em `vooS` e PARA no ar; pulsa cada vez mais rápido; eclode em `eclodeS`. O TREMOR
    * (§9.2): nos últimos `tremeS` ela treme ±1px, o passo encurtando de 0,1 para 0,03s.
    */
-  pupa: { hp: 1, score: 20, vooPx: 50, vooS: 0.4, eclodeS: 2.0, tremeS: 0.6, tremePassoS: [0.1, 0.03] as const },
+  // (03/12: 1 → 4. Só a vida da Larva não mostrava as moscas: com a mão da F4, 0,3 de 6 ovos eclodiam, porque eles param na linha do tiro. Com 4, ~2.)
+  pupa: { hp: 4, score: 20, vooPx: 50, vooS: 0.4, eclodeS: 2.0, tremeS: 0.6, tremePassoS: [0.1, 0.03] as const },
   /**
    * A MOSCA (§2.2): mais lenta que o kamikaze (ele: velocidade 45, perseguição 150, teto 190). O TREMOR (§9.6): uma
    * aceleração lateral de até `tremorAcel` px/s², num ritmo sorteado em `tremorHz`.
@@ -194,7 +202,8 @@ export const ELITES = {
    * que deixam a nave lenta. ⚠️ A densidade se decide jogando: os knobs são `esporosN`, `pulsos` e o bloco `esporo`.
    */
   tubo: {
-    hp: 10,
+    /** 03/12, ele: *"Aumentaria mais um pouco da vida deles, para aguentarem mais"* (era 10). */
+    hp: 14,
     score: 300,
     inchaS: 0.6,
     pulsaS: 0.35,

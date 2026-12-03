@@ -9,6 +9,7 @@ import { SerraGuardiao } from './SerraGuardiao';
 import { afundarNaLava } from './fimDoPredador';
 import { explosaoSangrenta, sangueNaTela } from './sangue';
 import { Som } from '../som/Som';
+import type { VozDoChefe } from '../som/regrasPresenca';
 import { CamadaCabos } from './guardiao/camadaCabos';
 import { TRANCOS, deslocTranco, voltaElastica, xDaParada, type Tranco } from './guardiao/coleira';
 import { LavaGuardiao, type PulsoDisparado } from './guardiao/lavaGuardiao';
@@ -16,7 +17,7 @@ import { angulosPulso, angulosSalva, miraSalva, proximaAcao, type AcaoGuardiao, 
 import { CamadaSerpentes } from './guardiao/camadaSerpentes';
 import type { ParamSerpente } from './guardiao/serpente';
 import { CamadaBorda } from './guardiao/camadaBorda';
-import { APERTO, Aperto, VAOS_Y, empurrar } from './guardiao/aperto';
+import { APERTO, ApertoDuplo, VAOS_Y, empurrar } from './guardiao/aperto';
 import { TetoQueSangra } from './guardiao/tetoSangra';
 import { SangueTeto } from './guardiao/sangueTeto';
 import type { Moldura } from '../systems/Moldura';
@@ -88,6 +89,7 @@ export class BossNucleo implements StageBoss {
   private travaTroca = false;
   private dead = false;
   private entering = true;
+  private degrauDito = 0;
   private trocando = false;
   private t = 0;
 
@@ -114,10 +116,10 @@ export class BossNucleo implements StageBoss {
   private readonly sangue: SangueTeto;
   /** o bombear de cada onda do teto: os cabos dão um tranco curto quando as gotas soltam */
   private static readonly TETO_BOMBEIA = 4;
-  /** quantos apertos já houve: o vão alterna alto/baixo (`VAOS_Y`) */
+  /** quantos apertos já houve: qual vão vem primeiro alterna (`VAOS_Y`; 03/12: cada aperto tem os dois) */
   private vezAperto = 0;
   /** a fase do aperto no quadro anterior: o inchar e a nota saem na TROCA (folha de som 15b) */
-  private faseAperto = '';
+  private readonly faseAperto: [string, string] = ['', ''];
   /** a caixa da nave (`GameScene.HITBOX_NAVE`): é ela que a parede do aperto empurra */
   private static readonly CAIXA_NAVE = { w: 21, h: 9 };
   /** a nave encostou na borda TORCIDA neste quadro (lido e zerado pelo `morde`) */
@@ -616,6 +618,12 @@ export class BossNucleo implements StageBoss {
     { x: 0.281, y: 0.266 },
   ];
 
+  get voz(): VozDoChefe | null {
+    if (this.predador) return this.predador.voz;
+    if (this.dead || this.trocando) return null;
+    return { quem: 'guardiao', x: this.sprite.x, vida: this.hpGuardiao / BossNucleo.HP_GUARDIAO, livre: !this.entering };
+  }
+
   get armaTravada(): boolean {
     return this.travaTroca || (this.predador?.armaTravada ?? false);
   }
@@ -682,6 +690,11 @@ export class BossNucleo implements StageBoss {
     }
 
     this.t += dt;
+    // 02/12: each step of his life he answers with a roar through the steel (the last one, with what is inside him)
+    if (this.degrau > this.degrauDito) {
+      this.degrauDito = this.degrau;
+      if (!/raiva|urro/.test(Som.falando() ?? '')) Som.falar((['voz.guardiao.raiva', 'voz.guardiao.urro2', 'voz.guardiao.urro3'] as const)[(this.degrau - 1) % 3], { x: this.sprite.x });
+    }
 
     this.updateGuardiao(dt, target);
 
@@ -717,7 +730,8 @@ export class BossNucleo implements StageBoss {
           const falta = this.travado ? this.falta : null;
           const agora = falta ?? this.proxima;
           this.proxima = proximaAcao(this.degrau, agora);
-          this.vistas.add(agora);
+          // (o aperto só conta como visto com os DOIS anéis na tela, 03/12: `case 'aperto'`)
+          if (agora !== 'aperto') this.vistas.add(agora);
           if (agora === 'teto') {
             // O TETO QUE SANGRA (§7). Ele BOMBEIA pelos cabos: o pulso sobe ao teto, corre a borda, os pontos incham e
             // soltam colunas de gotas em duas ondas alternadas. Na estação, miolo aberto, sem salva.
@@ -731,9 +745,9 @@ export class BossNucleo implements StageBoss {
             // O APERTO (§7). Ele opera o hospedeiro pelos cabos: o PUXÃO (os cabos esticam para cima e vibram, a borda
             // estremece), e a constrição corre a arena. Na estação, miolo aberto, sem salva — o vão é o desafio inteiro.
             this.acao = 'aperto';
-            this.faseAperto = '';
+            this.faseAperto.fill('');
             this.body.setVelocityY(0);
-            this.borda.soltar(VAOS_Y[this.vezAperto++ % VAOS_Y.length]);
+            this.borda.soltar(this.vezAperto++ % 2 ? [VAOS_Y[1], VAOS_Y[0]] : [VAOS_Y[0], VAOS_Y[1]]);
             this.cabos.setTensa(true);
             this.cabos.golpe(BossNucleo.APERTO_PUXAO);
             Som.tocar('guardiao.aperto.puxao', { x: this.sprite.x });
@@ -917,9 +931,11 @@ export class BossNucleo implements StageBoss {
       case 'aperto': {
         // A ONDA SOA (folha 15b, a composição dele): o INCHAR já diz qual vão vem — o escuro antes da nota grave (o vão
         // baixo), o claro antes da alta (o vão alto) —, e a NOTA sai quando o anel começa a correr e viaja com ele
-        const ap = this.borda.atual;
-        if (ap instanceof Aperto && ap.fase !== this.faseAperto) {
-          this.faseAperto = ap.fase;
+        const duplo = this.borda.atual;
+        if (duplo instanceof ApertoDuplo && duplo.mostrou) this.vistas.add('aperto');
+        for (const [i, ap] of duplo instanceof ApertoDuplo ? duplo.aneis.entries() : []) {
+          if (ap.fase === this.faseAperto[i]) continue;
+          this.faseAperto[i] = ap.fase;
           const alto = ap.vaoY === VAOS_Y[0];
           if (ap.fase === 'cresce') Som.tocar(alto ? 'guardiao.aperto.inchaAlto' : 'guardiao.aperto.inchaBaixo', { x: APERTO.X0 });
           else if (ap.fase === 'corre') {
@@ -1321,6 +1337,11 @@ export class BossNucleo implements StageBoss {
   /** 25/11, THE HEART STOPS: everything that flies is frozen (see `StageBoss.congelado`). */
   congelado(): boolean {
     return this.predador?.congelado ?? false;
+  }
+
+  /** 03/12: what the ship fires is in the slow wall's slow motion too (see `StageBoss.ritmoDoTiro`). */
+  ritmoDoTiro(): number {
+    return this.predador?.ritmoDoTiro ?? 1;
   }
 
   limparCampo(): void {

@@ -73,7 +73,9 @@ import { MorteDaNave, type OpcoesMorte } from '../systems/morte/MorteDaNave';
 import { MORTE, ESTILOS_MORTE, estiloDaNave, type EstiloMorte } from '../systems/morte/numerosMorte';
 import { Destrocos } from '../systems/morte/Destrocos';
 import { ENGUIA } from '../f3/enguiaCilindro';
+import { PresencaDoChefe } from '../som/PresencaDoChefe';
 import { AmbienteDaFase } from '../som/AmbienteDaFase';
+import { MOTOR, motorTosse, motorVivo } from '../som/regrasMundo';
 import { IrParaFase } from '../dev/irParaFase';
 import { ehPartidaDeAtalho, maoDeEntradaDev } from '../dev/draftDevRegras';
 import { cascoMorde, quemTocaNave } from '../systems/colisao/colisaoPeloDesenho';
@@ -157,6 +159,8 @@ export class GameScene extends Phaser.Scene {
   /** O mini-chefão da câmara B da Fase 4 (spec 2026-09-11). `null` fora da arena dele. */
   private golfinho: Golfinho | null = null;
   /** O som do lugar (folha 8): o fundo de cada lugar e os efeitos presos ao que a tela mostra. */
+  /** the boss being there: her bed, her calls, her pain (02/12) */
+  private presenca!: PresencaDoChefe;
   private ambiente!: AmbienteDaFase;
   /** Há elite em cena (o primeiro plano está atenuado)? Zerado no `create` — a instância da cena é reaproveitada. */
   private eliteEmCena = false;
@@ -289,6 +293,9 @@ export class GameScene extends Phaser.Scene {
   /** Which ship sounds (block SOUND: X-AELO / TERMINUS / CHARYBDIS) and its engine loop. */
   private naveSom: NaveSom = 'terminus';
   private motorSom: Laco | null = null;
+  /** the engine follows the ship (`motorVivo`): s to the next look; not while it is still coming in (the F1's entrance) */
+  private motorFalta = 0;
+  private motorLivreEm = 0;
   private over = false;
   /**
    * A MORTE DA NAVE (26/10): os destroços desenhados pixel a pixel (`systems/morte/`). Enquanto ela corre, `over` já é
@@ -658,7 +665,18 @@ export class GameScene extends Phaser.Scene {
     // the pause freezes the stage: the held fire goes quiet (no arrival — nothing was released)
     const aoPausar = (): void => this.weapons.pararRotativa(false);
     this.events.on(Phaser.Scenes.Events.PAUSE, aoPausar);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PAUSE, aoPausar));
+    // whatever stops the stage stops its sounds: the pause, the card table (02/12, his call)
+    const gela = (): void => Som.congelar(true);
+    const solta = (): void => Som.congelar(false);
+    this.events.on(Phaser.Scenes.Events.PAUSE, gela);
+    this.events.on(Phaser.Scenes.Events.RESUME, solta);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, aoPausar);
+      this.events.off(Phaser.Scenes.Events.PAUSE, gela);
+      this.events.off(Phaser.Scenes.Events.RESUME, solta);
+    });
+    this.presenca = new PresencaDoChefe();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.presenca.calar());
     this.motorSom?.parar(0);
     this.motorSom = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -672,7 +690,7 @@ export class GameScene extends Phaser.Scene {
     // black, so the stage comes in with its engine and its bed at once.)
     const abertura = this.stage.id === 1 && !this.sandbox && !this.practice && !this.decolou;
     // THE SOUND OF THE PLACE (sheet 8): the bed enters with the engine, after the boom; the F3 practice starts on the hull
-    this.ambiente = new AmbienteDaFase(this, this.stage.id, this.parallax, this.stage.id === 3 && this.stage.script.some((e) => e.type === 'rabo' && e.t < this.elapsed));
+    this.ambiente = new AmbienteDaFase(this, this.stage.id, this.parallax, this.stage.id === 3 && this.stage.script.some((e) => e.type === 'rabo' && e.t < this.elapsed), this.naveSom);
     // Any way into the F1 other than the hangar (the retry, the dev keys) plays the entrance whole, here.
     const entrada = estrondoDaNave(this.naveSom);
     if (abertura) {
@@ -691,6 +709,7 @@ export class GameScene extends Phaser.Scene {
       if (this.over) return;
       this.motorSom = Som.laco(somDaNave(this.naveSom, 'motor'), abertura ? 0 : 1);
       if (abertura) this.motorSom?.volume(1, ESTRONDO.motorSobeMs);
+      this.motorLivreEm = this.time.now + (abertura ? ESTRONDO.motorSobeMs : 0);
       if (!this.sandbox) this.ambiente.ligar(abertura ? ESTRONDO.motorSobeMs : undefined);
     });
 
@@ -724,7 +743,12 @@ export class GameScene extends Phaser.Scene {
         }
         // O motor FALHA: cada batida sorteia um ritmo — e às vezes ele cospe.
         this.ship.anims.timeScale = Phaser.Math.FloatBetween(0.35, 1.6);
-        if (Math.random() < 0.3) {
+        const cuspiu = Math.random() < 0.3;
+        // (and it is heard: the same cough, 03/12)
+        const tosse = motorTosse(this.ship.anims.timeScale, cuspiu);
+        this.motorSom?.tom(tosse.taxa, 190);
+        this.motorSom?.volume(tosse.volume, cuspiu ? 60 : 190);
+        if (cuspiu) {
           this.fx.hit(this.ship.x - 11, this.ship.y - 1);
           this.fumaca.explode(3, this.ship.x - 10, this.ship.y - 3);
         }
@@ -1130,6 +1154,14 @@ export class GameScene extends Phaser.Scene {
       this.parallax.golfinhosNoRelogio(this.relogioDoDuelo, dt, nivel);
     }
     this.parallax.update(dt, SCROLL_SPEED * frenagem);
+    this.motorFalta -= dt;
+    if (this.motorFalta <= 0 && this.motorSom && this.lives !== 1 && this.time.now > this.motorLivreEm) {
+      this.motorFalta = MOTOR.cada;
+      const b = this.ship.body as Phaser.Physics.Arcade.Body | null;
+      const m = motorVivo(b ? Math.hypot(b.velocity.x, b.velocity.y) : 0);
+      this.motorSom.tom(m.taxa, MOTOR.ms);
+      this.motorSom.volume(m.volume, MOTOR.ms);
+    }
     if (!this.sandbox) {
       this.ambiente.quadro(dt, {
         t: this.elapsed,
@@ -1139,6 +1171,8 @@ export class GameScene extends Phaser.Scene {
         duelo: this.relogioDoDuelo,
         nave: this.ship,
         perigos: this.debris.hazards.getChildren(),
+        avariada: this.lives === 1 && !this.over,
+        golpeEm: (this.ship.getData('golpeEm') as number | undefined) ?? 0,
       });
     }
     // ⚠️ ANTES dos spawns. O corredor que nasce neste frame pergunta à curva onde está o vão, e ela
@@ -1161,6 +1195,15 @@ export class GameScene extends Phaser.Scene {
     const body = this.ship.body as Phaser.Physics.Arcade.Body;
     const input = this.reader.read();
     this.controller.update(body, input);
+    // THE SLOW MOTION REACHES WHAT THE SHIP FIRES (03/12, the Beast's slow wall: `StageBoss.ritmoDoTiro`) — never the ship
+    const ritmo = this.boss && !this.boss.isDead ? (this.boss.ritmoDoTiro?.() ?? 1) : 1;
+    if (ritmo !== this.weapons.ritmo) {
+      this.weapons.ritmo = ritmo;
+      this.bombas.ritmo = ritmo;
+      this.fx.ritmo = ritmo;
+      // (the sounds go down with the track's tape, 0.6, not as far as the shots: lower than that the gun is only rumble)
+      Som.ritmoDaNave = 1 - (1 - ritmo) * GameScene.SOM_DO_RITMO;
+    }
     // PROTÓTIPO DAS CARTAS: a mesa do meio da fase, o casco, a queima e os propulsores.
     this.cartas.tick(time, dt, this.elapsed, this.controller.id === 'free', body, input, fatorDeVelocidade(this.time.now, this.lentaAte));
     this.pecas.tick(this.elapsed);
@@ -1256,6 +1299,7 @@ export class GameScene extends Phaser.Scene {
     this.boss?.update(dt, this.ship);
     // (a morte encenada — a enguia — acaba sozinha, sem um golpe que a mate: a cena fecha quando ela pede)
     if (this.boss?.morteAcabou && !this.boss.isDead) this.killBoss();
+    this.presenca.quadro(dt, this.boss && !this.boss.isDead && !this.over ? (this.boss.voz ?? null) : null);
     this.golfinho?.update(dt, this.ship);
     // ⚠️ A ÁGUA ANDA COM `dt` CRU, e não com o relógio da fase. A arena SEGURA o relógio em t=49,5
     // (`golfinhoSeguraEm`), então amarrar o enchimento ao `elapsed` congelaria a água no meio do
@@ -1278,6 +1322,7 @@ export class GameScene extends Phaser.Scene {
    * CRU — é o mesmo cuidado do hitstop, e aqui ele é ainda mais obrigatório: uma rampa
    * que se medisse no tempo já escalado se arrastaria muito além dos tempos pedidos.
    */
+  private static readonly SOM_DO_RITMO = 0.72;
   private escalaDoQuadro(delta: number): number {
     if (this.lentidaoRestante <= 0) return 1;
     this.lentidaoRestante = Math.max(0, this.lentidaoRestante - delta);

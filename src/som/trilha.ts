@@ -1,3 +1,5 @@
+import { ABRE } from './mixagem.ts';
+
 /**
  * THE SOUNDTRACK'S PLACE IN THE MIX (18/11, him: *"a trilha nao pode sobrepor completamente os outros sons, precisa ser um
  * casamento perfeito entre todos os sons do jogo"*). Pure: `systems/Music.ts` plays, this decides. Four techniques games use:
@@ -72,6 +74,8 @@ export const DUCK = {
   /** dB per second going down and coming back */
   ataque: 40,
   soltura: 2.5,
+  /** … and after a boss's line (03/12: at 2.5 the track spent a fifth to a third of every fight only coming back) */
+  solturaDaFala: 9,
 } as const;
 
 /** The far events worth clearing space for. What repeats all the time (guns on the horizon, heartbeat) does not ask. */
@@ -79,16 +83,17 @@ export const DUCK = {
 const ABREM_ESPACO = ['fx.menu.trovao', 'fx.hangar.trovao', 'fx.f1.flyby', 'fx.f2.laser', 'fx.f2.martelo', 'fx.f2.metal', 'fx.f2.rangido', 'fx.f3.enguia', 'fx.f3.rabo', 'fx.f3.vapor', 'fx.f4.golfinho', 'fx.f4.agua', 'drone.minerar', 'momento.'];
 export const abreEspaco = (nome: string): boolean => ABREM_ESPACO.some((p) => nome.startsWith(p));
 
-/** How many dB (≤ 0) the track should be down, for the world's level now and whether a far event is sounding. */
-export function reducaoDaTrilha(rmsDb: number, cenario: boolean): number {
+/** How many dB (≤ 0) the track should be down, for the world's level now, whether a far event is sounding, and how much of the floor
+ *  a boss's line asks for (`fala` 0–1, `ABRE` in `mixagem.ts`). */
+export function reducaoDaTrilha(rmsDb: number, cenario: boolean, fala = 0): number {
   const nivel = Math.max(DUCK.maximo, Math.min(0, -(rmsDb - DUCK.limiar) * DUCK.inclinacao));
-  return Math.min(nivel, cenario ? DUCK.cenario : 0);
+  return Math.min(nivel, cenario ? DUCK.cenario : 0, ABRE.db.trilha * fala);
 }
 
 /** One step of the duck: quick to get out of the way, slow to come back (the return must not be noticed). */
-export function proximoDuck(atual: number, alvo: number, dt: number): number {
+export function proximoDuck(atual: number, alvo: number, dt: number, soltura: number = DUCK.soltura): number {
   if (alvo < atual) return Math.max(alvo, atual - DUCK.ataque * dt);
-  return Math.min(alvo, atual + DUCK.soltura * dt);
+  return Math.min(alvo, atual + soltura * dt);
 }
 
 /** The equal-power crossfade: `u` (0–1) of the way, the gain of the track coming in (the one leaving is `curvaEntra(1 − u)`). */

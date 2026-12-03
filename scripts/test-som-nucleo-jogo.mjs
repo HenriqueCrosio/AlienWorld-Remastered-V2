@@ -83,8 +83,9 @@ await page.waitForTimeout(300); // (the loop's 90 ms fade)
 ok(!(await vozes()).includes('guardiao.serra.giro'), 'the saw gone, its loop is gone', await vozes());
 
 // ── the change ──
-// (damage(999): more than his whole life — the dev one-shot that passes the step lock of 23/11)
-t = await ouvir('b.hpGuardiao = 1; b.damage(999);', 4200);
+// (the dev one-shot that passes the step lock of 23/11: a hit ≥ his WHOLE life, read from the class — it was
+// `damage(999)`, enough with 800, and since 30/11 he has 1,000: the hit stopped on the floor and this test broke, 01/12)
+t = await ouvir('b.hpGuardiao = 1; b.damage(b.constructor.HP_GUARDIAO);', 4200);
 ok(t.includes('guardiao.casca'), 'the SHELL bursts', t);
 ok(antesDe(t, 'predador.urro', 'predador.pouso'), 'the Predador comes out ROARING (his F), then LANDS', t);
 await page.waitForFunction(() => ['chao', 'teto'].includes(window.__game.scene.getScene('Game').boss.predador?.estado), null, { timeout: 8000 });
@@ -134,9 +135,13 @@ await page.waitForFunction(() => ['chao', 'teto'].includes(window.__game.scene.g
 t = await ouvir("p.irPara(p.constructor.ANCORAS.find((a) => a.lado === 'teto'));", 1200);
 ok(t.includes('predador.agarra'), 'he leaps and GRIPS the ceiling', t);
 await page.waitForFunction(() => ['chao', 'teto'].includes(window.__game.scene.getScene('Game').boss.predador?.estado), null, { timeout: 8000 });
-t = await ouvir('p.sair();', 6000);
-ok(antesDe(t, 'predador.urro3', 'predador.aviso'), 'he leaves the screen ROARING (his D)', t);
-ok(antesDe(t, 'predador.aviso', 'predador.rasgo') && antesDe(t, 'predador.rasgo', 'predador.metal'), 'out and back: the WARNING at the edge, the RIP, the molten METAL', t);
+// (25/11, the Beast remade, step 6: the exit on the right — `sair` → out → the warning at the edge → back — gave way to
+// the RETURN, `volta`: she leaps, comes back ROARING, and rips the floor. The roar (his D) and the rip stay; the edge's
+// warning went with the exit. It called `p.sair()`, which no longer exists — the test broke there, 01/12)
+// (the whole route — up, hand over hand, down the right wall, to the floor — before the rip: 16 s, not 6)
+t = await ouvir('p.volta();', 16000);
+ok(t.includes('predador.urro3'), 'the RETURN: she comes back ROARING (his D)', t);
+ok(antesDe(t, 'predador.urro3', 'predador.rasgo') && antesDe(t, 'predador.rasgo', 'predador.metal'), 'then the RIP and the molten METAL', t);
 
 // ── phase 2: a roar (his E) ──
 await page.waitForFunction(() => ['chao', 'teto'].includes(window.__game.scene.getScene('Game').boss.predador?.estado), null, { timeout: 10000 });
@@ -152,12 +157,15 @@ await page.waitForTimeout(5500); // (two of the core's 2.4 s pulses)
 const tB = await novos(nB);
 t = (await diag()).tocados;
 ok(t.includes('predador.breu'), 'phase 3: he roars and the light DIES', t.slice(-12));
-const batidas = conta(tB, 'predador.pulso') + conta(tB, 'predador.pulso2');
+// (26/11, the Beast remade: the dark's beat is `besta.coracao.batida` — his old takes were 95–98 % under 80 Hz, unheard
+// on a laptop; `predador.pulso`/`pulso2` left the game)
+const batidas = conta(tB, 'besta.coracao.batida');
 ok(batidas >= 1, `in the dark, his HEARTBEAT on the core's slow pulse (${batidas})`, t);
 
 // ── the death ── (only where he can be hurt: not while out of the screen)
 await page.waitForFunction(() => ['chao', 'teto'].includes(window.__game.scene.getScene('Game').boss.predador?.estado), null, { timeout: 10000 });
-t = await ouvir('p.hp = 1; b.damage(5);', 1500);
+// (her lock by phase, 26/11: only a hit ≥ her WHOLE life passes it — `damage(5)` stopped on the floor, the cold glint)
+t = await ouvir('p.hp = 1; b.damage(p.constructor.HP);', 1500);
 ok(t.includes('predador.morte'), 'the DEATH', t);
 await page.waitForTimeout(400);
 ok(!(await vozes()).includes('predador.galope'), 'dead, no gallop left running', await vozes());

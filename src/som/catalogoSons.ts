@@ -31,6 +31,10 @@ export interface DefSom {
   /** × on a BOSS sound in the vacuum (`CHEFE_NO_VACUO`), for one whose energy is mostly above the 2.2 kHz cut (17/11:
    *  measured, the cut took 7–9 dB off them) — the space stays, the level comes back. */
   ganhoNoVacuo?: number;
+  /** (the `voz` layer) how much of the floor it asks for while it lasts, 0–1: the rest steps down by this much of `ABRE`. Default 1. */
+  abre?: number;
+  /** not loaded at the boot: the scene that needs it brings it (`Som.trazer`) and the next one lets it go. */
+  sobDemanda?: boolean;
   /** Energy it pours into the LASTRO each time it plays (× its `forca`): the explosions. */
   lastro?: number;
   /**
@@ -72,16 +76,19 @@ const FOLHA_1_NAVE: Record<string, DefSom> = {
   // THE TERMINUS SHOT IS A ROTARY GUN (16/11, his idea, sheet 7): the M2 while the trigger is held (spin-up, loop,
   // spin-down — `WeaponSystem.somRotativo`), and on the RELEASE the A1 arrives (the A-10 buzz, the sound that travelled):
   // the PEAK in the atmosphere, the burst through the hull in space. No `nave.terminus.tiro` any more.
-  'nave.terminus.rotativa.arranque': { ...daNave('terminus-rotativa/nave.terminus.rotativa.arranque', 0.25, 1, 0.02, 0.05), passaBaixaNoVacuo: 1800 },
-  'nave.terminus.rotativa.laco': { ...daNave('terminus-rotativa/nave.terminus.rotativa.laco', 0.25, 1, 0, 0), laco: true, passaBaixaNoVacuo: 1800 },
-  'nave.terminus.rotativa.parada': { ...daNave('terminus-rotativa/nave.terminus.rotativa.parada', 0.25, 1, 0.02, 0.05), passaBaixaNoVacuo: 1800 },
+  // (02/12, him: *"por vezes não escuto direito o som do tiro da nave Terminus"* — the M2 was born with a 1.8 kHz cut and took another
+  // in the vacuum: a rumble under the track. Rebuilt with the weight kept and the breech's snap in front, `_terminus-clareza.mjs`;
+  // the vacuum still dulls it, over 3.5 kHz. Measured: at the X-AELO's level against the track, band by band)
+  'nave.terminus.rotativa.arranque': { ...daNave('terminus-rotativa/nave.terminus.rotativa.arranque', 0.4, 1, 0.02, 0.05), passaBaixaNoVacuo: 3500 },
+  'nave.terminus.rotativa.laco': { ...daNave('terminus-rotativa/nave.terminus.rotativa.laco', 0.4, 1, 0, 0), laco: true, passaBaixaNoVacuo: 3500 },
+  'nave.terminus.rotativa.parada': { ...daNave('terminus-rotativa/nave.terminus.rotativa.parada', 0.4, 1, 0.02, 0.05), passaBaixaNoVacuo: 3500 },
   'nave.terminus.chegada.pico': daNave('terminus-rotativa/nave.terminus.chegada.pico', 0.45, 2, 0.03, 0.08),
   'nave.terminus.chegada.casco': daNave('terminus-rotativa/nave.terminus.chegada.casco', 0.3, 2, 0.03, 0.08),
   'nave.terminus.motor': motor('motores/nave.terminus.motor', 0.43),
   'nave.terminus.atingida': daNave('nave/nave.terminus.atingida', 0.8, 2),
   'nave.terminus.vida': daNave('nave/nave.terminus.vida', 0.75),
   'nave.terminus.morte': daNave('nave/nave.terminus.morte', 1),
-  'nave.charybdis.tiro': daNave('nave/nave.charybdis.tiro', 0.2, 4, 0.04, 0.1),
+  'nave.charybdis.tiro': daNave('nave/nave.charybdis.tiro', 0.22, 4, 0.04, 0.1),
   'nave.charybdis.motor': motor('motores/nave.charybdis.motor', 0.29),
   'nave.charybdis.atingida': daNave('nave/nave.charybdis.atingida', 0.8, 2),
   'nave.charybdis.vida': daNave('nave/nave.charybdis.vida', 0.75),
@@ -116,20 +123,20 @@ const doMundo = (arquivo: string, volume: number, vozes: number, prioridade: Def
  */
 const FOLHA_2_EXPLOSOES: Record<string, DefSom> = {
   'explosao.perigo': doMundo('explosoes/explosao.perigo', 0.75, 4, 'inimigo'),
-  'explosao.metalGrande': doMundo('explosoes/explosao.metalGrande', 0.85, 3, 'inimigo', 0.04, 0.08),
+  'explosao.metalGrande': doMundo('explosoes/explosao.metalGrande', 0.72, 3, 'inimigo', 0.04, 0.08),
   'explosao.chefeFim': doMundo('explosoes/explosao.chefeFim', 1, 1, 'chefe', 0, 0),
   'explosao.luz': doMundo('explosoes/explosao.luz', 0.6, 4, 'inimigo'),
-  'explosao.biomec': doMundo('explosoes/explosao.biomec', 0.8, 3, 'inimigo', 0.04, 0.08),
+  'explosao.biomec': doMundo('explosoes/explosao.biomec', 0.8, 5, 'inimigo', 0.04, 0.08),
   'explosao.carne': doMundo('explosoes/explosao.carne', 0.65, 4, 'inimigo'),
-  'explosao.rocha': doMundo('explosoes/explosao.rocha', 0.6, 4, 'inimigo'),
+  'explosao.rocha': doMundo('explosoes/explosao.rocha', 0.75, 4, 'inimigo'),
   'explosao.carta': doMundo('explosoes/explosao.carta', 0.6, 4, 'jogador', 0.05, 0.1),
   'explosao.implosao': doMundo('explosoes/explosao.implosao', 1, 1, 'cena', 0, 0),
   'efeito.incendiar': doMundo('explosoes/efeito.incendiar', 0.4, 3, 'jogador', 0.05, 0.1),
   'efeito.combustao': doMundo('explosoes/efeito.combustao', 0.55, 3, 'jogador', 0.05, 0.1),
   'efeito.sobrecarga': doMundo('explosoes/efeito.sobrecarga', 0.6, 2, 'jogador', 0.04, 0.08),
   'acerto.metal': doMundo('explosoes/acerto.metal', 0.11, 4, 'inimigo', 0.08, 0.15),
-  'acerto.carne': doMundo('explosoes/acerto.carne', 0.13, 4, 'inimigo', 0.08, 0.15),
-  'acerto.rocha': doMundo('explosoes/acerto.rocha', 0.11, 4, 'inimigo', 0.08, 0.15),
+  'acerto.carne': doMundo('explosoes/acerto.carne', 0.109, 4, 'inimigo', 0.08, 0.15),
+  'acerto.rocha': doMundo('explosoes/acerto.rocha', 0.18, 4, 'inimigo', 0.08, 0.15),
   // THE ADJUSTMENTS SHEET (15/11): the swarm drone's own death (the A "para testarmos" — new takes coming) and the
   // LASTRO, the rumble under every chain (his metal-grande C stretched; it rides the action bus, through the place).
   // ROUND 3 (15/11), in the directions he chose after two rounds sent back: the drone = MATTER BREAKING (a quiet take,
@@ -139,7 +146,7 @@ const FOLHA_2_EXPLOSOES: Record<string, DefSom> = {
   'explosao.metal': doMundo('rodada3/explosao.metal', 0.65, 4, 'inimigo', 0.06, 0.12),
   'efeito.choque': doMundo('rodada3/efeito.choque', 0.45, 3, 'jogador', 0.06, 0.12),
   'efeito.arco': doMundo('rodada3/efeito.arco', 0.45, 3, 'jogador', 0.06, 0.12),
-  'explosao.lastro': { arquivo: 'ajustes/explosao.lastro', camada: 'acao', volume: 0.5, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', laco: true },
+  'explosao.lastro': { arquivo: 'ajustes/explosao.lastro', camada: 'acao', volume: 0.18, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', laco: true },
 };
 
 /**
@@ -155,7 +162,8 @@ const LASTRO_DA_EXPLOSAO: Record<string, number> = {
   'explosao.biomec': 0.6,
   'explosao.carne': 0.3,
   'explosao.rocha': 0.3,
-  'explosao.carta': 0.3,
+  // (02/12: 0.3 → 0.1 — on a boss the cards' blast comes 5× a second, and the rumble is now a steady one: it never left the fight)
+  'explosao.carta': 0.1,
   'explosao.implosao': 1.6,
   'efeito.combustao': 0.3,
 };
@@ -170,7 +178,7 @@ for (const [nome, e] of Object.entries(LASTRO_DA_EXPLOSAO)) if (FOLHA_2_EXPLOSOE
  */
 const FOLHA_3_INIMIGOS: Record<string, DefSom> = {
   // (18/11: at the level of the ship's own gunfire, never over it)
-  'inimigo.tiro': doMundo('inimigos/inimigo.tiro', 0.18, 4, 'inimigo', 0.05, 0.1),
+  'inimigo.tiro': doMundo('inimigos/inimigo.tiro', 0.2, 4, 'inimigo', 0.05, 0.1),
   'inimigo.aviso': doMundo('inimigos/inimigo.aviso', 0.3, 3, 'inimigo', 0.03, 0.08),
   'aranha.tiro': doMundo('inimigos/aranha.tiro', 0.45, 2, 'inimigo', 0.04, 0.08),
   'aranha.aviso': doMundo('inimigos/aranha.aviso', 0.5, 1, 'inimigo', 0.02, 0.05),
@@ -221,7 +229,7 @@ const FOLHA_4_ELITES: Record<string, DefSom> = {
   'drone.alerta': { ...doMundo('elites/drone.alerta', 0.28, 1, 'inimigo', 0.02, 0.05), passaBaixa: 1800 },
   'drone.tiro': doMundo('elites/drone.tiro', 0.3, 4, 'inimigo', 0.05, 0.1),
   'drone.pisca': { ...doMundo('elites/drone.pisca', 0.45, 1, 'inimigo', 0.02, 0.05), passaBaixa: 1600 },
-  'sentinela.rolar': lacoDoMundo('elites/sentinela.rolar', 0.35),
+  'sentinela.rolar': lacoDoMundo('elites/sentinela.rolar', 0.16),
   'sentinela.abrir': doMundo('elites/sentinela.abrir', 0.5, 1, 'inimigo', 0.02, 0.05),
   'sentinela.escudo': doMundo('elites/sentinela.escudo', 0.3, 3, 'inimigo', 0.06, 0.12),
   'sentinela.escudoQuebra': { ...doMundo('elites/sentinela.escudoQuebra', 0.42, 1, 'inimigo', 0.02, 0.05), passaBaixa: 1800 },
@@ -241,9 +249,9 @@ const FOLHA_4_ELITES: Record<string, DefSom> = {
   'larva.tranco': doMundo('elites/larva.tranco', 0.5, 1, 'inimigo', 0.03, 0.08),
   'larva.poe': doMundo('elites/larva.poe', 0.5, 1, 'inimigo', 0.03, 0.08),
   'larva.mergulha': doMundo('elites/larva.mergulha', 0.5, 1, 'inimigo', 0.03, 0.08),
-  'pupa.eclode': { ...doMundo('elites/pupa.eclode', 0.35, 3, 'inimigo', 0.06, 0.1), passaBaixa: 5000 },
+  'pupa.eclode': { ...doMundo('elites/pupa.eclode', 0.5, 3, 'inimigo', 0.06, 0.1), passaBaixa: 5000 },
   // ONE loop for the whole swarm, its level following how many flies are alive (`EnemySystem.somDoEnxame`)
-  'mosca.zumbido': lacoDoMundo('elites/mosca.zumbido', 0.4, 3000),
+  'mosca.zumbido': lacoDoMundo('elites/mosca.zumbido', 0.55, 3000),
   'tubo.incha': doMundo('elites/tubo.incha', 0.5, 2, 'inimigo', 0.02, 0.05),
   'tubo.pulso': doMundo('elites/tubo.pulso', 0.5, 2, 'inimigo', 0.04, 0.08),
   'esporo.grudar': doMundo('elites/esporo.grudar', 0.5, 2, 'jogador', 0.05, 0.1),
@@ -260,23 +268,23 @@ const doChefe = (arquivo: string, volume: number, vozes = 1, tom = 0.02, vol = 0
 });
 const FOLHA_5A_MAQUINAS: Record<string, DefSom> = {
   'chefe.torre.leque': doChefe('chefes-maquinas/chefe.torre.leque', 0.6, 2, 0.03, 0.08),
-  'chefe.torre.mirado': doChefe('chefes-maquinas/chefe.torre.mirado', 0.45, 2, 0.04, 0.08),
-  'chefe.torre.missilCarga': doChefe('chefes-maquinas/chefe.torre.missilCarga', 0.5),
-  'chefe.torre.missil': doChefe('chefes-maquinas/chefe.torre.missil', 0.6),
+  'chefe.torre.mirado': doChefe('chefes-maquinas/chefe.torre.mirado', 0.379, 2, 0.04, 0.08),
+  'chefe.torre.missilCarga': doChefe('chefes-maquinas/chefe.torre.missilCarga', 0.446),
+  'chefe.torre.missil': doChefe('chefes-maquinas/chefe.torre.missil', 0.505),
   // the B + a rocket on top (round 2's BF1, *"adicionar uma geração de efeito de foguete em lançamento"*)
   'chefe.torre.decolagem': doChefe('chefes-maquinas/chefe.torre.decolagem', 0.85, 1, 0, 0),
   // round 2's G (Kenney `thrusterFire_003`), *"um som mais de thrusters mesmo"*; it lives under the fight
   // (17/11: re-levelled as ACTION — it had been installed at the engine's −24 LUFS and sat at −26 under the fight)
-  'chefe.torre.motor': lacoDoMundo('chefes-maquinas/chefe.torre.motor', 0.45),
-  'chefe.capitania.hangar': doChefe('chefes-maquinas/chefe.capitania.hangar', 0.55),
-  'chefe.capitania.bordada': doChefe('chefes-maquinas/chefe.capitania.bordada', 0.55, 3, 0.04, 0.08),
-  'chefe.capitania.flak': doChefe('chefes-maquinas/chefe.capitania.flak', 0.5, 2),
+  'chefe.torre.motor': lacoDoMundo('chefes-maquinas/chefe.torre.motor', 0.337),
+  'chefe.capitania.hangar': doChefe('chefes-maquinas/chefe.capitania.hangar', 0.437),
+  'chefe.capitania.bordada': doChefe('chefes-maquinas/chefe.capitania.bordada', 0.437, 3, 0.04, 0.08),
+  'chefe.capitania.flak': doChefe('chefes-maquinas/chefe.capitania.flak', 0.397, 2),
   // round 3's G, *"o som precisa ser de um click/estalo"*: two dry clicks (bright: a light low-pass; one per shell)
   // (17/11: 0.45 → 0.9 — a thin click, −25 LUFS even in the open air)
   'chefe.capitania.flakPavio': { ...doChefe('chefes-maquinas/chefe.capitania.flakPavio', 0.9, 3, 0.03, 0.08), passaBaixa: 5000 },
-  'chefe.capitania.flakEstouro': doChefe('chefes-maquinas/chefe.capitania.flakEstouro', 0.55, 3, 0.05, 0.1),
-  'chefe.capitania.mirado': doChefe('chefes-maquinas/chefe.capitania.mirado', 0.55, 2),
-  'chefe.capitania.furia': doChefe('chefes-maquinas/chefe.capitania.furia', 0.85, 1, 0, 0),
+  'chefe.capitania.flakEstouro': doChefe('chefes-maquinas/chefe.capitania.flakEstouro', 0.437, 3, 0.05, 0.1),
+  'chefe.capitania.mirado': doChefe('chefes-maquinas/chefe.capitania.mirado', 0.437, 2),
+  'chefe.capitania.furia': doChefe('chefes-maquinas/chefe.capitania.furia', 0.675, 1, 0, 0),
 };
 
 /**
@@ -315,16 +323,16 @@ const FOLHA_5B_SERPENTE: Record<string, DefSom> = {
   'serpente.gas.retorno': S5B('serpente.gas.retorno', 0.85, 1, 0, 0),
   'serpente.fusao.afunda': S5B('serpente.fusao.afunda', 0.75, 1, 0, 0),
   'serpente.fusao.converge': S5B('serpente.fusao.converge', 0.7, 1, 0, 0, 5000),
-  'enguia.sobCasco': { ...S5B('enguia.sobCasco', 0.3, 1, 0, 0), laco: true },
+  'enguia.sobCasco': { ...S5B('enguia.sobCasco', 0.238, 1, 0, 0), laco: true },
   // her body scraping the hull (*"uma estrutura enorme raspando em outra estrutura"*): A and B, *"variação é bom"* — one
   // of the two drawn at each scrape (`EnguiaEmJogo.soar`)
-  'enguia.raspa': { ...S5B('enguia.raspa', 0.6, 1, 0, 0), laco: true },
-  'enguia.raspa2': { ...S5B('enguia.raspa2', 0.6, 1, 0, 0), laco: true },
-  'enguia.geiser': S5B('enguia.geiser', 0.55, 3, 0.05, 0.1, 5000),
+  'enguia.raspa': { ...S5B('enguia.raspa', 0.45, 1, 0, 0), laco: true },
+  'enguia.raspa2': { ...S5B('enguia.raspa2', 0.45, 1, 0, 0), laco: true },
+  'enguia.geiser': S5B('enguia.geiser', 0.49, 3, 0.05, 0.1, 5000),
   'enguia.canos.carga': S5B('enguia.canos.carga', 0.55),
-  'enguia.canos.jato': S5B('enguia.canos.jato', 0.6, 3, 0.04, 0.08),
+  'enguia.canos.jato': S5B('enguia.canos.jato', 0.535, 3, 0.04, 0.08),
   'enguia.eco.leitura': S5B('enguia.eco.leitura', 0.45),
-  'enguia.eco.estouro': S5B('enguia.eco.estouro', 0.5, 3, 0.05, 0.1),
+  'enguia.eco.estouro': S5B('enguia.eco.estouro', 0.446, 3, 0.05, 0.1),
   'enguia.anel': S5B('enguia.anel', 0.75, 2),
   'enguia.presa': S5B('enguia.presa', 0.8, 1, 0, 0),
   'enguia.desfaz': S5B('enguia.desfaz', 0.75, 1, 0, 0, 5000),
@@ -341,17 +349,17 @@ const FOLHA_5B_SERPENTE: Record<string, DefSom> = {
  */
 const S5C = (nome: string, volume: number, vozes = 1, tom = 0.02, vol = 0.05): DefSom => doChefe(`chefes-nucleo/${nome}`, volume, vozes, tom, vol);
 const FOLHA_5C_NUCLEO: Record<string, DefSom> = {
-  'guardiao.leque': S5C('guardiao.leque', 0.55, 2, 0.04, 0.08),
+  'guardiao.leque': S5C('guardiao.leque', 0.437, 2, 0.04, 0.08),
   // (the volumes measured in the game, `_medir-chefes.mjs`, 17/11: the interior's room swells the low ones — the
   // warnings sit ~−10 LUFS, a repeated one ~−11/−12, against the X-AELO shot at −15 and a big blast at −10)
-  'guardiao.telegrafo': S5C('guardiao.telegrafo', 0.42),
-  'guardiao.trava': S5C('guardiao.trava', 0.75),
-  'guardiao.investida': S5C('guardiao.investida', 0.7),
-  'guardiao.serra.aviso': S5C('guardiao.serra.aviso', 0.75),
-  'guardiao.serra.lanca': S5C('guardiao.serra.lanca', 0.6),
-  'guardiao.serra.giro': { ...S5C('guardiao.serra.giro', 0.4, 1, 0, 0), laco: true },
-  'guardiao.serra.crava': S5C('guardiao.serra.crava', 0.7, 2, 0.03, 0.06),
-  'guardiao.serra.tranco': S5C('guardiao.serra.tranco', 0.55, 2, 0.05, 0.1),
+  'guardiao.telegrafo': S5C('guardiao.telegrafo', 0.375),
+  'guardiao.trava': S5C('guardiao.trava', 0.669),
+  'guardiao.investida': S5C('guardiao.investida', 0.442),
+  'guardiao.serra.aviso': S5C('guardiao.serra.aviso', 0.669),
+  'guardiao.serra.lanca': S5C('guardiao.serra.lanca', 0.477),
+  'guardiao.serra.giro': { ...S5C('guardiao.serra.giro', 0.318, 1, 0, 0), laco: true },
+  'guardiao.serra.crava': S5C('guardiao.serra.crava', 0.556, 2, 0.03, 0.06),
+  'guardiao.serra.tranco': S5C('guardiao.serra.tranco', 0.437, 2, 0.05, 0.1),
   'guardiao.casca': S5C('guardiao.casca', 0.9, 1, 0, 0),
   'predador.pouso': S5C('predador.pouso', 0.45, 2, 0.04, 0.08),
   'predador.agarra': S5C('predador.agarra', 0.65),
@@ -360,10 +368,10 @@ const FOLHA_5C_NUCLEO: Record<string, DefSom> = {
   'predador.golpe.acerta': S5C('predador.golpe.acerta', 0.75),
   'predador.golpe.erra': S5C('predador.golpe.erra', 0.65),
   'predador.lava.carga': S5C('predador.lava.carga', 0.4),
-  'predador.lava.arremesso': S5C('predador.lava.arremesso', 0.55, 2, 0.03, 0.06),
+  'predador.lava.arremesso': S5C('predador.lava.arremesso', 0.412, 2, 0.03, 0.06),
   'predador.lava.impacto': S5C('predador.lava.impacto', 0.5, 4, 0.06, 0.12),
   // (his B is almost all above 5 kHz and the interior cuts at 4.5: at 0.5 it measured −26 LUFS)
-  'predador.lava.estilhaco': S5C('predador.lava.estilhaco', 1, 2, 0.05, 0.1),
+  'predador.lava.estilhaco': S5C('predador.lava.estilhaco', 1, 4, 0.05, 0.1),
   'predador.rasgo': S5C('predador.rasgo', 0.75),
   'predador.metal': S5C('predador.metal', 0.6),
   'predador.breu': S5C('predador.breu', 0.9, 1, 0, 0),
@@ -561,9 +569,9 @@ const FOLHA_8_AMBIENTE: Record<string, DefSom> = {
   'fx.f3.vapor': NO_MUNDO('fx.f3.vapor', 0.56, 'medio'),
   'fx.f3.faiscas': { ...NO_MUNDO('fx.f3.faiscas', 0.72, 'medio'), passaBaixa: 3500 },
   'fx.f3.faiscas2': { ...NO_MUNDO('fx.f3.faiscas2', 0.66, 'medio'), passaBaixa: 3500 },
-  'fx.f3.baque': NO_MUNDO('fx.f3.baque', 0.39, 'muitoLonge'),
+  'fx.f3.baque': NO_MUNDO('fx.f3.baque', 0.5, 'muitoLonge'),
   // F4: the creature is all around the ship; the others of the dolphin's kind are far behind the duel
-  'fx.f4.coracao': NO_MUNDO('fx.f4.coracao', 0.18, 'medio', 1, 0.01, 0.05),
+  'fx.f4.coracao': NO_MUNDO('fx.f4.coracao', 0.26, 'medio', 1, 0.01, 0.05),
   'fx.f4.fornalha': NO_MUNDO('fx.f4.fornalha', 0.23, 'medio', 1),
   'fx.f4.agua.sobe': MOMENTO('fx.f4.agua.sobe', 0.34),
   'fx.f4.agua.desce': MOMENTO('fx.f4.agua.desce', 0.44),
@@ -641,15 +649,17 @@ const FOLHA_10_FINAL: Record<string, DefSom> = {
  */
 const S18 = (nome: string, volume: number, vozes = 1, tom = 0.02, vol = 0.05): DefSom => doChefe(`besta/${nome}`, volume, vozes, tom, vol);
 const FOLHA_18_BESTA: Record<string, DefSom> = {
-  'besta.risada': S18('besta.risada', 1.15, 1, 0.04, 0.05),
+  'besta.risada': S18('besta.risada', 1, 1, 0.04, 0.05),
   // 25/11, him: "os sussurros estão baixos demais, quero que o escuro seja amedrontador" — 0.5 → 1.4 (+9 dB). Sheet 18c,
   // his: the G ("ficou muito boa com o som 3D") under the whole dark; the F with it while the eyes blink, before you
   // know which one attacks; the E as the dark lifts at her death, before the light comes back.
   // 26/11, him again: *"ainda não consigo escutar os sussurros direito... quero mais deles, pouca coisa, não muito"* —
-  // 1.4 → 1.75 (+2 dB).
-  'besta.murmurio': { ...S18('besta.murmurio', 1.75, 1, 0, 0), camada: 'ambiente', laco: true },
-  'besta.murmurio.olhos': { ...S18('besta.murmurio.olhos', 1.1, 1, 0, 0), camada: 'ambiente', laco: true },
-  'besta.murmurio.saida': S18('besta.murmurio.saida', 1.2, 1, 0, 0),
+  // 1.4 → 1.75 (+2 dB). 02/12: NEITHER arrived (a voice stops at 1, and the layer yielded to a track that was gone). The files
+  // have their peak at −1 dBFS now, the bed knows the track went (`Music.escuro`), and he chose the height by ear, *"entre 3 e 6"*:
+  // +4.5 dB over what played, on top of the 6.4 the dark gives back.
+  'besta.murmurio': { ...S18('besta.murmurio', 0.65, 1, 0, 0), camada: 'ambiente', laco: true },
+  'besta.murmurio.olhos': { ...S18('besta.murmurio.olhos', 0.6, 1, 0, 0), camada: 'ambiente', laco: true },
+  'besta.murmurio.saida': S18('besta.murmurio.saida', 0.45, 1, 0, 0),
   'besta.olhos.acende': S18('besta.olhos.acende', 0.5, 1, 0.03, 0.05),
   'besta.olhos.salto': S18('besta.olhos.salto', 0.7, 1, 0.04, 0.06),
   'besta.sede.abre': S18('besta.sede.abre', 0.6, 1, 0.02, 0.04),
@@ -660,33 +670,333 @@ const FOLHA_18_BESTA: Record<string, DefSom> = {
   'besta.coracao.parado': S18('besta.coracao.parado', 0.5, 1, 0, 0),
   'besta.coracao.volta': S18('besta.coracao.volta', 0.9, 1, 0, 0),
   // 26/11: the heartbeat WITH BODY (his 5c take + harmonics 120–1400 Hz): the eyes' beat and the stopped heart's count
-  'besta.coracao.batida': S18('besta.coracao.batida', 0.8, 2, 0.01, 0.03),
+  // (02/12: the file was over the ceiling; the same beat whole, ~2 dB lower — the limiter worked a third of the 3rd phase for it)
+  'besta.coracao.batida': S18('besta.coracao.batida', 0.75, 2, 0.01, 0.03),
 };
 
 const S15 = (nome: string, volume: number, vozes = 1, tom = 0.02, vol = 0.05): DefSom => doChefe(`chefes-coleira/${nome}`, volume, vozes, tom, vol);
 const FOLHA_15_COLEIRA: Record<string, DefSom> = {
-  'guardiao.tranco': S15('guardiao.tranco', 0.7, 1, 0.03, 0.06),
+  'guardiao.tranco': S15('guardiao.tranco', 0.442, 1, 0.03, 0.06),
   // (the levels measured in the game, `_medir-chefes.mjs` 23/11, to the scale he approved for this fight: the warnings
   // ~−10 LUFS, the repeated ~−12. The pull and the pump came out over the lunge and the big blast (−5.9, −7.5): down. The
   // lock — the warning the player READS — and the drop and splash were transients at −19/−24/−29: the files got a light
   // compression (`acompressor` 5:1, +6 dB, the peak still −1 dB) and the volume up)
-  'guardiao.serpente.sai': S15('guardiao.serpente.sai', 0.67, 2, 0.04, 0.06),
-  'guardiao.serpente.trava': S15('guardiao.serpente.trava', 1, 2, 0.03, 0.05),
-  'guardiao.serpente.bote': S15('guardiao.serpente.bote', 0.67, 2, 0.05, 0.08),
-  'guardiao.aperto.puxao': S15('guardiao.aperto.puxao', 0.5),
+  'guardiao.serpente.sai': S15('guardiao.serpente.sai', 0.532, 2, 0.04, 0.06),
+  'guardiao.serpente.trava': S15('guardiao.serpente.trava', 0.891, 2, 0.03, 0.05),
+  'guardiao.serpente.bote': S15('guardiao.serpente.bote', 0.532, 2, 0.05, 0.08),
+  'guardiao.aperto.puxao': S15('guardiao.aperto.puxao', 0.397),
   // THE WAVE (sheet 15b, his composition 23/11: *"E com B (nota grave) / D com B (nota alta)… Quem entende a preparação,
   // sabe qual nota vai sair"*): one ring per squeeze, so ONE distorted note, and the SWELL before it already tells which
   // — the darker E before the low note (the low gap), the brighter D before the high one, a tritone up (the high gap)
-  'guardiao.aperto.inchaBaixo': S15('guardiao.aperto.inchaBaixo', 0.71, 1, 0, 0.03),
-  'guardiao.aperto.inchaAlto': S15('guardiao.aperto.inchaAlto', 0.6, 1, 0, 0.03),
-  'guardiao.aperto.notaBaixa': S15('guardiao.aperto.notaBaixa', 0.58, 1, 0, 0.03),
-  'guardiao.aperto.notaAlta': S15('guardiao.aperto.notaAlta', 0.6, 1, 0, 0.03),
-  'guardiao.teto.bombeia': S15('guardiao.teto.bombeia', 0.56),
+  'guardiao.aperto.inchaBaixo': S15('guardiao.aperto.inchaBaixo', 0.564, 1, 0, 0.03),
+  'guardiao.aperto.inchaAlto': S15('guardiao.aperto.inchaAlto', 0.477, 1, 0, 0.03),
+  'guardiao.aperto.notaBaixa': S15('guardiao.aperto.notaBaixa', 0.461, 1, 0, 0.03),
+  'guardiao.aperto.notaAlta': S15('guardiao.aperto.notaAlta', 0.477, 1, 0, 0.03),
+  'guardiao.teto.bombeia': S15('guardiao.teto.bombeia', 0.445),
   'guardiao.teto.gota': S15('guardiao.teto.gota', 0.8, 4, 0.08, 0.1),
   'guardiao.teto.respingo': S15('guardiao.teto.respingo', 1, 4, 0.08, 0.1),
 };
 
-export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
+/**
+ * SHEET 19 — THE BOSSES' PRESENCE (02/12, `regrasPresenca.ts`): the bed of each one, what she calls, her pain, and the place answering.
+ * Real throats and real ice slowed down to giants (U.S. National Park Service and NOAA PMEL recordings, `assets/raw/sons/publico`) and
+ * what is built here (`scripts/_som/_sintetizar-presenca.py`), in the key of his track of each stage. A layer of its own (`presenca`):
+ * it yields to the track and to her own attacks.
+ */
+const S19 = (nome: string, volume: number, o: Partial<DefSom> = {}): DefSom => ({
+  // (03/12: opened to stereo, and the Capitânia's and the Tower's calls mastered like the voices — `_mestrar-vozes.py --so-abre / --leito`)
+  arquivo: `presenca/presenca.${nome}`, camada: 'presenca', volume, vozes: 1, variacao: { tom: 0.03, vol: 0.06 }, prioridade: 'chefe', sobDemanda: true, ...o,
+});
+/** what she CALLS between the attacks, and her pain (03/12): on the voice's layer — it yields to nobody —, and the rest opens for it almost as for a line */
+const CHAMA19 = (nome: string, volume: number, abre = 0.8): DefSom => S19(nome, volume, { camada: 'voz', abre });
+const LEITO19 = (nome: string, volume: number): DefSom => S19(nome, volume, { laco: true, variacao: { tom: 0, vol: 0 } });
+const LONGE19 = (de: string, volume: number, distancia: Distancia): DefSom => S19(de, volume, { distancia, variacao: { tom: 0.02, vol: 0.1 } });
+const FOLHA_19_PRESENCA: Record<string, DefSom> = {
+  'presenca.besta.dor1': CHAMA19('besta.dor1', 0.93),
+  'presenca.besta.dor2': CHAMA19('besta.dor2', 0.9),
+  'presenca.besta.espreita1': CHAMA19('besta.espreita1', 0.72),
+  'presenca.besta.espreita2': CHAMA19('besta.espreita2', 0.6),
+  'presenca.besta.espreita3': CHAMA19('besta.espreita3', 1),
+  'presenca.besta.leito': LEITO19('besta.leito', 0.74),
+  'presenca.capitania.buzina': CHAMA19('capitania.buzina', 0.615, 1),
+  'presenca.capitania.dor1': CHAMA19('capitania.dor1', 0.62),
+  'presenca.capitania.dor2': CHAMA19('capitania.dor2', 0.62),
+  'presenca.capitania.gemido1': CHAMA19('capitania.gemido1', 0.6),
+  'presenca.capitania.gemido2': CHAMA19('capitania.gemido2', 0.6),
+  'presenca.capitania.gemido3': CHAMA19('capitania.gemido3', 0.64),
+  'presenca.capitania.leito': LEITO19('capitania.leito', 0.4),
+  'presenca.capitania.recarga': S19('capitania.recarga', 0.24),
+  'presenca.capitania.recarga2': S19('capitania.recarga2', 0.24),
+  'presenca.capitania.resposta': LONGE19('capitania.resposta', 0.55, 'muitoLonge'),
+  'presenca.enguia.canto1': CHAMA19('enguia.canto1', 0.62),
+  'presenca.enguia.canto2': CHAMA19('enguia.canto2', 0.7),
+  'presenca.enguia.leito': LEITO19('enguia.leito', 0.2),
+  'presenca.guardiao.cabo': CHAMA19('guardiao.cabo', 0.48),
+  'presenca.guardiao.dentro': CHAMA19('guardiao.dentro', 0.47),
+  'presenca.guardiao.dor1': CHAMA19('guardiao.dor1', 1),
+  'presenca.guardiao.dor2': CHAMA19('guardiao.dor2', 0.83),
+  'presenca.guardiao.gemido1': CHAMA19('guardiao.gemido1', 0.55),
+  'presenca.guardiao.gemido2': CHAMA19('guardiao.gemido2', 0.86),
+  'presenca.guardiao.leito': LEITO19('guardiao.leito', 0.26),
+  'presenca.serpente.chamaCiano1': CHAMA19('serpente.chamaCiano1', 0.63),
+  'presenca.serpente.chamaCiano2': CHAMA19('serpente.chamaCiano2', 0.62),
+  'presenca.serpente.chamaLaranja1': CHAMA19('serpente.chamaLaranja1', 1),
+  'presenca.serpente.chamaLaranja2': CHAMA19('serpente.chamaLaranja2', 1),
+  'presenca.serpente.chamaVerde1': CHAMA19('serpente.chamaVerde1', 0.8),
+  'presenca.serpente.chamaVerde2': CHAMA19('serpente.chamaVerde2', 0.86),
+  'presenca.serpente.ciano': LEITO19('serpente.ciano', 0.25),
+  'presenca.serpente.dor1': CHAMA19('serpente.dor1', 1),
+  'presenca.serpente.dor2': CHAMA19('serpente.dor2', 1),
+  'presenca.serpente.laranja': LEITO19('serpente.laranja', 0.22),
+  'presenca.serpente.luto': CHAMA19('serpente.luto', 1, 1),
+  'presenca.serpente.verde': LEITO19('serpente.verde', 0.49),
+  'presenca.torre.chama1': CHAMA19('torre.chama1', 0.55),
+  'presenca.torre.chama2': CHAMA19('torre.chama2', 0.55),
+  'presenca.torre.dor1': CHAMA19('torre.dor1', 0.85),
+  'presenca.torre.dor2': CHAMA19('torre.dor2', 1),
+  'presenca.torre.leito': LEITO19('torre.leito', 0.3),
+  'presenca.torre.sirene': LONGE19('torre.sirene', 0.46, 'longe'),
+  'presenca.capitania.gemido1Longe': LONGE19('capitania.gemido1', 0.31, 'longe'),
+  'presenca.capitania.gemido3Longe': LONGE19('capitania.gemido3', 0.26, 'longe'),
+  'presenca.serpente.chamaVerde1Longe': LONGE19('serpente.chamaVerde1', 0.6, 'muitoLonge'),
+};
+
+/**
+ * SHEET 20 — THE BOSSES' VOICES (02/12, him: *"um pequeno conjunto de 'vozes' para os chefoes"*; `scripts/_som/_sintetizar-vozes.py`), and the
+ * nine takes generated beside them, that he liked too (03/12: *"todos os sons extras gerados fora do jogo ficaram bons, como variações em
+ * determinados momentos da luta"*: `torre.anuncio2/3`, `serpente.conversa/grito`, `enguia.rosnado4/rugido2`, `guardiao.corpo4/urro2`,
+ * `besta.provoca5`). All on the layer that yields to nobody (`voz`), all mastered to the same loudness (`_mestrar-vozes.py`): the volume here
+ * says how loud she is, and nothing else.
+ */
+const VOZ = (nome: string, volume: number, abre = 1): DefSom => ({
+  arquivo: `voz/voz.${nome}`, camada: 'voz', volume, vozes: 1, variacao: { tom: 0.012, vol: 0.03 }, prioridade: 'chefe', abre, sobDemanda: true,
+});
+const FOLHA_20_VOZES: Record<string, DefSom> = {
+  // the second wave (03/12): more of each, and the Capitânia speaks — her bridge, her klaxon, her turrets
+  'voz.torre.luta4': VOZ('torre.luta4', 0.62),
+  'voz.torre.luta5': VOZ('torre.luta5', 0.62),
+  'voz.torre.raiva2': VOZ('torre.raiva2', 0.72),
+  'voz.serpente.conversa2': VOZ('serpente.conversa2', 0.62),
+  'voz.serpente.conversa3': VOZ('serpente.conversa3', 0.62),
+  'voz.serpente.raiva2': VOZ('serpente.raiva2', 0.72),
+  'voz.enguia.rosnado5': VOZ('enguia.rosnado5', 0.62),
+  'voz.enguia.rugido3': VOZ('enguia.rugido3', 0.72),
+  'voz.guardiao.corpo5': VOZ('guardiao.corpo5', 0.72),
+  'voz.guardiao.corpo6': VOZ('guardiao.corpo6', 0.72),
+  'voz.guardiao.urro3': VOZ('guardiao.urro3', 0.72),
+  'voz.besta.provoca6': VOZ('besta.provoca6', 0.72),
+  'voz.besta.provoca7': VOZ('besta.provoca7', 0.72),
+  // (a generated taunt that sounded like English, `provoca8`, gave its place to one more of her own language)
+  'voz.besta.provoca9': VOZ('besta.provoca9', 0.72),
+  'voz.besta.fase2b': VOZ('besta.fase2b', 0.72),
+  'voz.capitania.klaxon': VOZ('capitania.klaxon', 0.45),
+  'voz.capitania.ponte1': VOZ('capitania.ponte1', 0.477),
+  'voz.capitania.ponte2': VOZ('capitania.ponte2', 0.477),
+  'voz.capitania.torres': VOZ('capitania.torres', 0.62),
+  'voz.capitania.casco4': VOZ('capitania.casco4', 0.58),
+  'voz.besta.acerta': VOZ('besta.acerta', 0.72),
+  'voz.besta.bote': VOZ('besta.bote', 0.72),
+  'voz.besta.breu': VOZ('besta.breu', 0.5, 0.6),
+  'voz.besta.chega': VOZ('besta.chega', 0.72),
+  'voz.besta.coracao': VOZ('besta.coracao', 0.72),
+  'voz.besta.fase2': VOZ('besta.fase2', 0.72),
+  'voz.besta.morte': VOZ('besta.morte', 0.72),
+  'voz.besta.olhos': VOZ('besta.olhos', 0.5, 0.6),
+  'voz.besta.provoca1': VOZ('besta.provoca1', 0.72),
+  'voz.besta.provoca2': VOZ('besta.provoca2', 0.72),
+  'voz.besta.provoca3': VOZ('besta.provoca3', 0.72),
+  'voz.besta.provoca4': VOZ('besta.provoca4', 0.72),
+  'voz.besta.provoca5': VOZ('besta.provoca5', 0.72),
+  'voz.besta.sede': VOZ('besta.sede', 0.72),
+  'voz.enguia.morte': VOZ('enguia.morte', 0.72),
+  'voz.enguia.rosnado1': VOZ('enguia.rosnado1', 0.62),
+  'voz.enguia.rosnado2': VOZ('enguia.rosnado2', 0.62),
+  'voz.enguia.rosnado3': VOZ('enguia.rosnado3', 0.62),
+  'voz.enguia.rosnado4': VOZ('enguia.rosnado4', 0.62),
+  'voz.enguia.rugido': VOZ('enguia.rugido', 0.72),
+  'voz.enguia.rugido2': VOZ('enguia.rugido2', 0.72),
+  'voz.guardiao.corpo1': VOZ('guardiao.corpo1', 0.72),
+  'voz.guardiao.corpo2': VOZ('guardiao.corpo2', 0.72),
+  'voz.guardiao.corpo3': VOZ('guardiao.corpo3', 0.72),
+  'voz.guardiao.corpo4': VOZ('guardiao.corpo4', 0.72),
+  'voz.guardiao.raiva': VOZ('guardiao.raiva', 0.72),
+  'voz.guardiao.urro': VOZ('guardiao.urro', 0.72),
+  'voz.guardiao.urro2': VOZ('guardiao.urro2', 0.72),
+  'voz.serpente.chegada': VOZ('serpente.chegada', 0.72),
+  'voz.serpente.ciano1': VOZ('serpente.ciano1', 0.62),
+  'voz.serpente.ciano2': VOZ('serpente.ciano2', 0.62),
+  'voz.serpente.conversa': VOZ('serpente.conversa', 0.62),
+  'voz.serpente.grito': VOZ('serpente.grito', 0.72),
+  'voz.serpente.laranja1': VOZ('serpente.laranja1', 0.62),
+  'voz.serpente.laranja2': VOZ('serpente.laranja2', 0.62),
+  'voz.serpente.raiva': VOZ('serpente.raiva', 0.72),
+  'voz.serpente.selo': VOZ('serpente.selo', 0.72),
+  'voz.serpente.verde1': VOZ('serpente.verde1', 0.62),
+  'voz.serpente.verde2': VOZ('serpente.verde2', 0.62),
+  'voz.torre.anuncio': VOZ('torre.anuncio', 0.72),
+  'voz.torre.anuncio2': VOZ('torre.anuncio2', 0.72),
+  'voz.torre.anuncio3': VOZ('torre.anuncio3', 0.72),
+  'voz.torre.luta1': VOZ('torre.luta1', 0.62),
+  'voz.torre.luta2': VOZ('torre.luta2', 0.62),
+  'voz.torre.luta3': VOZ('torre.luta3', 0.62),
+  'voz.torre.morte': VOZ('torre.morte', 0.72),
+  'voz.torre.raiva': VOZ('torre.raiva', 0.72),
+};
+
+/**
+ * SHEET 21 — THE LIVING WORLD (03/12, `regrasMundo.ts`; him: *"o meu problema não é apenas nos chefões, é também no ambiente"*). The air and the deep
+ * of each place, wide; the three ships alive around the pilot; what happens far away and near. Takes of his PixelLab account
+ * (`assets/raw/sons/mundo/_lista.json`) and the NOAA's blue whales, put together by `scripts/_som/_montar-mundo.py`. Every one is brought by its stage
+ * (`sobDemanda`). The volumes are measured at the end of the chain, WITHOUT the music (`_calibrar-mundo.py`).
+ */
+const S21 = (nome: string, volume: number, distancia?: Distancia): DefSom => ({
+  arquivo: `mundo/mundo.${nome}`, camada: 'acao', volume, vozes: 1, variacao: { tom: 0.05, vol: 0.1 }, prioridade: 'cena', sobDemanda: true, ...(distancia ? { distancia } : {}),
+});
+const AR21 = (nome: string, volume: number, camada: Camada = 'ambiente'): DefSom => ({
+  arquivo: `mundo/mundo.${nome}`, camada, volume, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', laco: true, sobDemanda: true,
+});
+const FOLHA_21_MUNDO: Record<string, DefSom> = {
+  // the second wave (03/12, his asks by stage): the sky of the F1, the radios with fear in them, the rigs of the belt, the nebula made of what NASA's
+  // probes heard (University of Iowa, CC BY 4.0)
+  'mundo.f3.nebCosmo': AR21('f3.nebCosmo', 0.118),
+  'mundo.f1.caca1': S21('f1.caca1', 0.236, 'medio'),
+  'mundo.f1.caca2': S21('f1.caca2', 0.297),
+  'mundo.f1.caca3': S21('f1.caca3', 0.307, 'medio'),
+  'mundo.f1.duelo': S21('f1.duelo', 0.28, 'medio'),
+  'mundo.f1.esquadra': S21('f1.esquadra', 0.378, 'longe'),
+  'mundo.f1.drones': S21('f1.drones', 0.443, 'medio'),
+  'mundo.f1.alien1': S21('f1.alien1', 0.261),
+  'mundo.f1.alien2': S21('f1.alien2', 0.241),
+  'mundo.f1.missil': S21('f1.missil', 0.25, 'medio'),
+  'mundo.f1.transporte': S21('f1.transporte', 0.344, 'medio'),
+  'mundo.f1.rad1': S21('f1.rad1', 0.127),
+  'mundo.f1.rad2': S21('f1.rad2', 0.136),
+  'mundo.f1.rad3': S21('f1.rad3', 0.131),
+  'mundo.f1.rad4': S21('f1.rad4', 0.187, 'longe'),
+  'mundo.f1.rad5': S21('f1.rad5', 0.123),
+  'mundo.f1.rad6': S21('f1.rad6', 0.196, 'longe'),
+  'mundo.f2.rad1': S21('f2.rad1', 0.13),
+  'mundo.f2.rad2': S21('f2.rad2', 0.119),
+  'mundo.f2.rad3': S21('f2.rad3', 0.125),
+  'mundo.f2.rad4': S21('f2.rad4', 0.115),
+  'mundo.f2.rad5': S21('f2.rad5', 0.116),
+  'mundo.f2.rad6': S21('f2.rad6', 0.147),
+  'mundo.f2.minBroca': S21('f2.minBroca', 0.395, 'muitoLonge'),
+  'mundo.f2.minFeixe': S21('f2.minFeixe', 0.387, 'muitoLonge'),
+  'mundo.f2.minDesaba': S21('f2.minDesaba', 0.297, 'muitoLonge'),
+  'mundo.f2.minGarra': S21('f2.minGarra', 0.405, 'muitoLonge'),
+  'mundo.f2.minEsteira': S21('f2.minEsteira', 0.348, 'muitoLonge'),
+  'mundo.f2.minBritador': S21('f2.minBritador', 0.434, 'muitoLonge'),
+  'mundo.f2.minGuindaste': S21('f2.minGuindaste', 0.297, 'muitoLonge'),
+  'mundo.f3.nebRad1': S21('f3.nebRad1', 0.185),
+  'mundo.f3.nebRad2': S21('f3.nebRad2', 0.177),
+  'mundo.f3.nebRad3': S21('f3.nebRad3', 0.145),
+  'mundo.f3.nebRad4': S21('f3.nebRad4', 0.159),
+  'mundo.f3.nebRad5': S21('f3.nebRad5', 0.152),
+  'mundo.f3.nebCoro': S21('f3.nebCoro', 0.205),
+  'mundo.f3.nebAbismo': S21('f3.nebAbismo', 0.173),
+  'mundo.f3.nebPulsar': S21('f3.nebPulsar', 0.183),
+  'mundo.f3.nebEstrela': S21('f3.nebEstrela', 0.184),
+  'mundo.f3.nebSussurro': S21('f3.nebSussurro', 0.247),
+  'mundo.f3.nebCriatura': S21('f3.nebCriatura', 0.18),
+  'mundo.f3.nebVidro': S21('f3.nebVidro', 0.243),
+  'mundo.f3.nebAssobio1': S21('f3.nebAssobio1', 0.185),
+  'mundo.f3.nebAssobio2': S21('f3.nebAssobio2', 0.205),
+  'mundo.f3.nebPires': S21('f3.nebPires', 0.177),
+  'mundo.f3.nebCoroReal': S21('f3.nebCoroReal', 0.29),
+  'mundo.f3.nebOndaReal': S21('f3.nebOndaReal', 0.225),
+  'mundo.f1.ar': AR21('f1.ar', 0.172),
+  'mundo.f1.grave': AR21('f1.grave', 0.418),
+  'mundo.f1.cavAr': AR21('f1.cavAr', 0.185),
+  'mundo.f2.ar': AR21('f2.ar', 0.140),
+  'mundo.f2.grave': AR21('f2.grave', 0.243),
+  'mundo.f3.nebAr': AR21('f3.nebAr', 0.138),
+  'mundo.f3.nebGrave': AR21('f3.nebGrave', 0.178),
+  'mundo.f3.ar': AR21('f3.ar', 0.255),
+  'mundo.f3.grave': AR21('f3.grave', 0.303),
+  'mundo.f4.ar': AR21('f4.ar', 0.564),
+  'mundo.f4.grave': AR21('f4.grave', 0.364),
+  'mundo.f4.aguaAr': AR21('f4.aguaAr', 0.207),
+  'mundo.nave.xaelo': AR21('nave.xaelo', 0.086, 'motor'),
+  'mundo.nave.terminus': AR21('nave.terminus', 0.235, 'motor'),
+  'mundo.nave.charybdis': AR21('nave.charybdis', 0.131, 'motor'),
+  'mundo.nave.rele1': S21('nave.rele1', 0.372),
+  'mundo.nave.rele2': S21('nave.rele2', 0.394),
+  'mundo.nave.servo1': S21('nave.servo1', 0.273),
+  'mundo.nave.servo2': S21('nave.servo2', 0.078),
+  'mundo.nave.bomba1': S21('nave.bomba1', 0.217),
+  'mundo.nave.bomba2': S21('nave.bomba2', 0.082),
+  'mundo.nave.casco1': S21('nave.casco1', 0.331),
+  'mundo.nave.casco2': S21('nave.casco2', 0.152),
+  'mundo.nave.casco3': S21('nave.casco3', 0.098),
+  'mundo.nave.energia1': S21('nave.energia1', 0.083),
+  'mundo.nave.energia2': S21('nave.energia2', 0.149),
+  'mundo.nave.ar1': S21('nave.ar1', 0.082),
+  'mundo.nave.ar2': S21('nave.ar2', 0.14),
+  'mundo.nave.dano1': S21('nave.dano1', 0.267),
+  'mundo.nave.dano2': S21('nave.dano2', 0.105),
+  'mundo.nave.falha1': S21('nave.falha1', 0.443),
+  'mundo.nave.falha2': S21('nave.falha2', 0.209),
+  'mundo.nave.manta1': S21('nave.manta1', 0.104),
+  'mundo.nave.manta2': S21('nave.manta2', 0.303),
+  'mundo.nave.manta3': S21('nave.manta3', 0.238),
+  'mundo.nave.manta4': S21('nave.manta4', 0.085),
+  'mundo.nave.mantaDor': S21('nave.mantaDor', 0.252),
+  'mundo.f1.sirene': S21('f1.sirene', 0.344, 'muitoLonge'),
+  'mundo.f1.radio': S21('f1.radio', 0.201, 'longe'),
+  'mundo.f1.predio1': S21('f1.predio1', 0.433, 'muitoLonge'),
+  'mundo.f1.predio2': S21('f1.predio2', 0.382, 'muitoLonge'),
+  'mundo.f1.combate1': S21('f1.combate1', 0.374, 'muitoLonge'),
+  'mundo.f1.combate2': S21('f1.combate2', 0.656, 'muitoLonge'),
+  'mundo.f1.invasor': S21('f1.invasor', 0.23, 'longe'),
+  'mundo.f1.cabo': S21('f1.cabo', 0.321, 'medio'),
+  'mundo.f1.rajada1': S21('f1.rajada1', 0.252),
+  'mundo.f1.rajada2': S21('f1.rajada2', 0.307),
+  'mundo.f1.mastro': S21('f1.mastro', 0.51, 'medio'),
+  'mundo.f1.cavGota': S21('f1.cavGota', 0.318, 'medio'),
+  'mundo.f1.cavPedra': S21('f1.cavPedra', 0.785, 'longe'),
+  'mundo.f1.cavSopro': S21('f1.cavSopro', 0.225, 'longe'),
+  'mundo.f1.cavBicho': S21('f1.cavBicho', 0.261, 'medio'),
+  'mundo.f1.cavTremor': S21('f1.cavTremor', 0.475, 'longe'),
+  'mundo.f2.sinal': S21('f2.sinal', 0.115, 'longe'),
+  'mundo.f2.voz1': S21('f2.voz1', 0.105, 'longe'),
+  'mundo.f2.voz2': S21('f2.voz2', 0.125, 'longe'),
+  'mundo.f2.voz3': S21('f2.voz3', 0.086, 'longe'),
+  'mundo.f2.casco1': S21('f2.casco1', 0.202, 'longe'),
+  'mundo.f2.casco2': S21('f2.casco2', 0.277, 'longe'),
+  'mundo.f2.batida1': S21('f2.batida1', 0.361),
+  'mundo.f2.batida2': S21('f2.batida2', 0.244),
+  'mundo.f2.colisao': S21('f2.colisao', 0.325, 'muitoLonge'),
+  'mundo.f2.graos': S21('f2.graos', 0.238),
+  'mundo.f2.reator': S21('f2.reator', 0.313, 'longe'),
+  'mundo.f2.batalha': S21('f2.batalha', 0.271, 'muitoLonge'),
+  'mundo.f3.nebDescarga1': S21('f3.nebDescarga1', 0.459, 'longe'),
+  'mundo.f3.nebDescarga2': S21('f3.nebDescarga2', 0.255, 'medio'),
+  'mundo.f3.nebOnda': S21('f3.nebOnda', 0.203),
+  'mundo.f3.nebVulto': S21('f3.nebVulto', 0.293, 'medio'),
+  'mundo.f3.nebLamento': S21('f3.nebLamento', 0.374, 'longe'),
+  'mundo.f3.placa1': S21('f3.placa1', 0.353, 'longe'),
+  'mundo.f3.placa2': S21('f3.placa2', 0.515, 'medio'),
+  'mundo.f3.valvula': S21('f3.valvula', 0.277, 'longe'),
+  'mundo.f3.tubo': S21('f3.tubo', 0.276, 'medio'),
+  'mundo.f3.sino': S21('f3.sino', 0.341, 'longe'),
+  'mundo.f3.garras': S21('f3.garras', 0.377, 'medio'),
+  'mundo.f3.maquinas': S21('f3.maquinas', 0.418, 'longe'),
+  'mundo.f4.fluido1': S21('f4.fluido1', 0.249, 'medio'),
+  'mundo.f4.fluido2': S21('f4.fluido2', 0.382, 'longe'),
+  'mundo.f4.valva': S21('f4.valva', 0.373, 'medio'),
+  'mundo.f4.parasita1': S21('f4.parasita1', 0.357, 'medio'),
+  'mundo.f4.parasita2': S21('f4.parasita2', 0.444, 'medio'),
+  'mundo.f4.nervo': S21('f4.nervo', 0.410),
+  'mundo.f4.osso1': S21('f4.osso1', 0.62, 'medio'),
+  'mundo.f4.osso2': S21('f4.osso2', 0.487, 'longe'),
+  'mundo.f4.garganta': S21('f4.garganta', 0.481, 'medio'),
+  'mundo.f4.aguaBolhas': S21('f4.aguaBolhas', 0.283),
+  'mundo.f4.aguaPressao': S21('f4.aguaPressao', 0.156, 'medio'),
+  'mundo.f4.aguaCorrente': S21('f4.aguaCorrente', 0.111),
+};
+
+export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_21_MUNDO, ...FOLHA_20_VOZES, ...FOLHA_19_PRESENCA, ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
 
 /** Every problem of a catalogue, as text (empty = valid). `existe` receives a path under `public/sfx/`. */
 export function validarCatalogo(sons: Record<string, DefSom>, existe: (caminho: string) => boolean, creditos: string): string[] {

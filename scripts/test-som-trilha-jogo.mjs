@@ -87,7 +87,15 @@ const lufs = (seek, ms) => page.evaluate(async ([seek, ms]) => {
     for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 50)); pior = Math.min(pior, window.__music.diagnostico().duckDb); }
     return pior;
   });
-  ok(laser <= -1.5, `a far event of the scenery clears space (${laser.toFixed(1)} dB)`, laser);
+  // 03/12: the scenery of the stages does not push the track any more (it rises over what covers it by itself, `LUGAR`); asking the track for room each time held
+  // it down for a quarter to half of every stage. The storm of the menu still does.
+  ok(laser > -0.5, `a far event of a stage leaves the track where it is (${laser.toFixed(1)} dB)`, laser);
+  const trovao = await page.evaluate(async () => {
+    window.__som.tocar('fx.menu.trovao.perto'); let pior = 0;
+    for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 50)); pior = Math.min(pior, window.__music.diagnostico().duckDb); }
+    return pior;
+  });
+  ok(trovao <= -1.5, `the menu's thunder clears its space (${trovao.toFixed(1)} dB)`, trovao);
   await page.evaluate(() => { for (const s of window.__game.scene.getScenes(false)) if (s.scene.isPaused()) s.scene.resume(); });
 }
 

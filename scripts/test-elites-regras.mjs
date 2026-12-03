@@ -143,7 +143,8 @@ conferir(!pupaEclode(P.eclodeS - 0.01) && pupaEclode(P.eclodeS), `a pupa eclode 
 const trocas = (de, ate) => { let n = 0; for (let t = de + 0.01; t < ate; t += 0.01) if (pupaQuadro(t) !== pupaQuadro(t - 0.01)) n++; return n; };
 conferir(trocas(0, 0.5 * P.eclodeS) < trocas(0.8 * P.eclodeS, P.eclodeS), 'a pupa pulsa cada vez mais rápido', [trocas(0, 0.5 * P.eclodeS), trocas(0.8 * P.eclodeS, P.eclodeS)]);
 conferir(moscaPersegue(200, 70) && !moscaPersegue(60, 70), 'a mosca persegue até passar da nave; depois segue reto', null);
-conferir(P.hp === 1 && ELITES.mosca.hp === 1 && ELITES.mosca.perseguicao < 150 && ELITES.mosca.velMax < 190, 'pupa e mosca de 1 de vida; a mosca mais lenta que o kamikaze (150 / 190)', ELITES.mosca);
+// (03/12: the egg 1 → 4 — stopped in the line of fire, 0.3 of 6 hatched, and the player never saw a fly; still the weakest thing she has)
+conferir(P.hp > 1 && P.hp <= 5 && ELITES.mosca.hp === 1 && ELITES.mosca.perseguicao < 150 && ELITES.mosca.velMax < 190, 'o ovo aguenta uns tiros e a mosca, um; a mosca mais lenta que o kamikaze (150 / 190)', ELITES.mosca);
 
 // O BURACO
 conferir(buracoQuadro('abre', 0) === 0 && buracoQuadro('abre', B.abreS) === 4 && buracoQuadro('abre', 99) === 4, 'o buraco abre em 5 quadros e fica aberto', null);

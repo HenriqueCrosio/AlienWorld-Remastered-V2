@@ -64,13 +64,14 @@ ok(conta(t, 'guardiao.serpente.trava') === 4 && conta(t, 'guardiao.serpente.bote
 ok(antesDe(t, 'guardiao.serpente.sai', 'guardiao.serpente.trava') && antesDe(t, 'guardiao.serpente.trava', 'guardiao.serpente.bote'), 'out, lock, strike — in that order', t);
 
 await page.evaluate(() => { window.__game.scene.getScene('Game').boss.vezAperto = 0; });
-t = await acao('aperto', 0.2, 10000);
+t = await acao('aperto', 0.2, 40000);
 ok(conta(t, 'guardiao.aperto.puxao') === 1, 'the squeeze: the PULL on the leash', t);
 // sheet 15b, his composition: the swell already tells the gap, then ONE distorted note per ring
 ok(antesDe(t, 'guardiao.aperto.puxao', 'guardiao.aperto.inchaAlto') && antesDe(t, 'guardiao.aperto.inchaAlto', 'guardiao.aperto.notaAlta'), 'the HIGH gap: the pull, the bright swell (D), the high note', t);
-ok(conta(t, 'guardiao.aperto.notaAlta') === 1 && !t.includes('guardiao.aperto.notaBaixa') && !t.includes('guardiao.aperto.inchaBaixo'), 'one note per ring, and only the high pair', t);
-t = await acao('aperto', 0.2, 10000);
-ok(antesDe(t, 'guardiao.aperto.inchaBaixo', 'guardiao.aperto.notaBaixa') && !t.includes('guardiao.aperto.notaAlta'), 'the next squeeze, the LOW gap: the dark swell (E), the low note', t);
+// 03/12, his: *"uma skill que combine as duas notas, ele solta uma e logo solta a outra"* — two rings, the high and then the low
+ok(['puxao', 'inchaAlto', 'notaAlta', 'inchaBaixo', 'notaBaixa'].every((n) => conta(t, `guardiao.aperto.${n}`) === 1) && antesDe(t, 'guardiao.aperto.notaAlta', 'guardiao.aperto.notaBaixa') && antesDe(t, 'guardiao.aperto.inchaBaixo', 'guardiao.aperto.notaBaixa'), 'one note per ring: the high one, and then the low', t);
+t = await acao('aperto', 0.2, 40000);
+ok(antesDe(t, 'guardiao.aperto.inchaBaixo', 'guardiao.aperto.notaBaixa') && antesDe(t, 'guardiao.aperto.notaBaixa', 'guardiao.aperto.notaAlta'), 'the next squeeze: the low one first (the dark swell, E), and then the high', t);
 
 t = await acao('teto', 0.2, 10000);
 ok(conta(t, 'guardiao.teto.bombeia') === 1, 'the ceiling: the PUMP up the cables', t);

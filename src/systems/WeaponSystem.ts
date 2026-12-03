@@ -564,12 +564,15 @@ export class WeaponSystem {
    * fornece; a arma não sabe o que é um inimigo, só que aquilo ali é uma coisa em que se mira.
    */
   update(
-    dt: number,
+    dtReal: number,
     wantsToFire: boolean,
     x: number,
     y: number,
     targets: Phaser.Physics.Arcade.Sprite[] = [],
   ): void {
+    // (the cadence, the barrels, the heat and the homing: all in the slow motion, when there is one)
+    const dt = dtReal * this.ritmo;
+    this.aplicarRitmo();
     this.cooldown -= dt;
 
     // A correção de rumo roda TODO frame, mesmo sem o gatilho: os projéteis já no ar continuam
@@ -692,7 +695,7 @@ export class WeaponSystem {
       if (!alvo) continue;
 
       const body = b.body as Phaser.Physics.Arcade.Body;
-      const speed = b.getData('speed') as number;
+      const speed = (b.getData('speed') as number) * this.ritmo;
 
       const atual = Math.atan2(body.velocity.y, body.velocity.x);
       const desejado = Phaser.Math.Angle.Between(b.x, b.y, alvo.x, alvo.y);
@@ -885,7 +888,9 @@ export class WeaponSystem {
       }
       const rad = Phaser.Math.DegToRad(angle);
 
-      b.setVelocity(Math.cos(rad) * speed, Math.sin(rad) * speed);
+      b.setVelocity(Math.cos(rad) * speed * this.ritmo, Math.sin(rad) * speed * this.ritmo);
+      b.setData('ritmo', this.ritmo);
+      b.anims.timeScale = this.ritmo;
       b.setRotation(rad);
     }
 
@@ -974,10 +979,31 @@ export class WeaponSystem {
     b.setData('origem', p.origem);
     b.setData('forma', 1);
     const rad = Phaser.Math.DegToRad(p.angulo);
-    b.setVelocity(Math.cos(rad) * p.velocidade, Math.sin(rad) * p.velocidade);
+    b.setVelocity(Math.cos(rad) * p.velocidade * this.ritmo, Math.sin(rad) * p.velocidade * this.ritmo);
+    b.setData('ritmo', this.ritmo);
     b.setRotation(rad);
     return b;
   }
+
+  /**
+   * 03/12, THE SLOW MOTION (`StageBoss.ritmoDoTiro`, the Beast's slow wall): the speed of everything that leaves the ship. The shots already in the air
+   * change with it (each remembers the pace it is flying at), so the fire stretches and catches up instead of starting and stopping.
+   */
+  ritmo = 1;
+  private aplicarRitmo(): void {
+    for (const o of this.bullets.getChildren()) {
+      const b = o as Phaser.Physics.Arcade.Sprite;
+      const r = (b.getData('ritmo') as number | undefined) ?? 1;
+      if (!b.active || r === this.ritmo || b.getData('gelo')) continue;
+      const v = (b.body as Phaser.Physics.Arcade.Body).velocity;
+      b.setVelocity((v.x * this.ritmo) / r, (v.y * this.ritmo) / r);
+      b.setData('ritmo', this.ritmo);
+      b.anims.timeScale = this.ritmo;
+    }
+    if (this.rotLaco && this.rotRitmo !== this.ritmo) this.rotLaco.tom(Som.ritmoDaNave, 60);
+    this.rotRitmo = this.ritmo;
+  }
+  private rotRitmo = 1;
 
   /** Devolve ao pool em vez de destruir. */
   /** 25/11, THE HEART STOPS (the Beast): the shots in the air are frozen by the scene; homing and range wait. */

@@ -5,6 +5,7 @@ import { BARRA_CHEFAO_Y, COLORS, GAME_HEIGHT, GAME_WIDTH, SCROLL_SPEED } from '.
 import type { EnemySystem } from '../systems/EnemySystem';
 import type { Fx } from '../systems/Fx';
 import { Som } from '../som/Som';
+import type { VozDoChefe } from '../som/regrasPresenca';
 import type { StageBoss } from './Boss';
 import { CascoVivo } from './cascoVivo';
 import { ERGUER, type Cor } from './gestoSerpente';
@@ -404,6 +405,18 @@ export class BossSerpente implements StageBoss {
   /** A MORTE ENCENADA (a enguia, `StageBoss.morteAcabou`): ela já tocou a própria morte no rombo; a cena só fecha. */
   get morteAcabou(): boolean {
     return this.emEnguia && !!this.enguia?.estado?.acabou;
+  }
+
+  get voz(): VozDoChefe | null {
+    if (this.dead) return null;
+    if (this.emEnguia) {
+      const e = this.enguia?.estado;
+      return e && !e.morta ? { quem: 'enguia', x: e.cabeca.x, vida: this.vidaEnguia?.fracao ?? 1, livre: true } : null;
+    }
+    const l = this.fase.luta;
+    if (this.entrada === 'chegando' || this.entrada === 'freando') return { quem: 'serpenteChega', x: this.romboX(), vida: 1, livre: false };
+    if (this.entrada !== null || l === 'fusao') return null;
+    return { quem: l === 'A' ? 'serpente3' : l === 'B' ? 'serpente2' : 'serpente1', x: this.sprite.x, vida: this.hpFase / this.fase.hp, livre: true };
   }
 
   get isDead(): boolean {
@@ -1242,7 +1255,7 @@ export class BossSerpente implements StageBoss {
   }
 
   /**
-   * O DANO NA ENGUIA (spec §6.1–6.4, `VidaEnguia`): o teto por golpe de sempre; as mordidas a 22 / 13 / 5 % da vida
+   * O DANO NA ENGUIA (spec §6.1–6.4, `VidaEnguia`): o teto por golpe de sempre (03/12: viajando, ¼ — `LUTA.enguiaViajando`); as mordidas a 22 / 13 / 5 % da vida
    * DELA viram pedidos à luta (a cauda espera aparecer; o crânio liga a reta final); fora da pausa do Eco da reta final
    * a vida não passa de 1, e ali ela chega a 0 e a morte começa. Nunca devolve true: a morte é encenada, e a cena fecha
    * pelo `morteAcabou`.
@@ -1251,7 +1264,7 @@ export class BossSerpente implements StageBoss {
     const e = this.enguia?.estado, v = this.vidaEnguia;
     if (this.dead || !e || !v || !this.enguia) return false;
     const antes = v.hp;
-    const r = v.fere(Math.min(amount, golpeMax(LUTA.vida.fusao)), { podeMorrer: e.podeMorrer, imune: e.imune, cicloInteiro: e.cicloInteiro });
+    const r = v.fere(Math.min(amount, golpeMax(LUTA.vida.fusao)) * (e.viaja ? LUTA.enguiaViajando : 1), { podeMorrer: e.podeMorrer, imune: e.imune, cicloInteiro: e.cicloInteiro });
     this.hpTotal -= antes - v.hp;
     this.atualizarBarra();
     if (this.dev?.roteiro !== 'maquete') {

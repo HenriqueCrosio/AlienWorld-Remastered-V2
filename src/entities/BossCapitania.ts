@@ -5,6 +5,7 @@ import { BARRA_CHEFAO_Y, COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { EnemySystem } from '../systems/EnemySystem';
 import type { StageBoss } from './Boss';
 import { Som } from '../som/Som';
+import type { VozDoChefe } from '../som/regrasPresenca';
 
 /** Uma bateria do casco: de onde sai o tiro, medido a partir do CENTRO do sprite. */
 interface Battery {
@@ -66,6 +67,7 @@ export class BossCapitania implements StageBoss {
   private readonly maxHp: number;
   private t = 0;
   private entering = true;
+  private recargas = 0;
   private dead = false;
 
   /** Relógio do COMPASSO (não da luta): volta a zero a cada ciclo. */
@@ -209,6 +211,12 @@ export class BossCapitania implements StageBoss {
       .setDepth(101);
   }
 
+  get voz(): VozDoChefe | null {
+    if (this.dead) return null;
+    // (her engine and her horn come in with her)
+    return { quem: this.enraged ? 'capitaniaFuria' : 'capitania', x: this.sprite.x, vida: this.hp / this.maxHp, livre: !this.entering };
+  }
+
   get isDead(): boolean {
     return this.dead;
   }
@@ -256,6 +264,9 @@ export class BossCapitania implements StageBoss {
         { at: 0.8, run: () => { this.playFire(); this.burst(b0, 3, 26); } },
         { at: 1.1, run: () => this.burst(b1, 3, 26) },
         { at: 1.4, run: () => this.burst(b2, 3, 26) },
+        // 02/12: THE SILENCE LOADS — the rails and the shells, the last clunk just before the hangar opens again (the pause was mute,
+        // and it is where the next salvo is announced)
+        { at: 2.6, run: () => Som.tocar(this.recargas++ % 2 ? 'presenca.capitania.recarga2' : 'presenca.capitania.recarga', { x: this.sprite.x }) },
       ];
     }
 

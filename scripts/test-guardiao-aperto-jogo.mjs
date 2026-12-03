@@ -61,16 +61,20 @@ const rodar = (le) =>
     const balas = () => s.enemies.enemyBullets.getChildren().filter((o) => o.active).length;
     const pecas = () => s.moldura.pecasDaFaixa();
     for (let i = 0; i < 30 && b.acao !== 'aperto'; i++) window.__step();
+    b.__ja = b.vistas.has('aperto');
     const a = b.borda.atual;
-    const vaoY = a?.vaoY ?? null;
+    const vaoY = a?.aneis[0].vaoY ?? null;
+    const vao2 = a?.aneis[1].vaoY ?? null;
     const x0 = b.sprite.x;
     let quadros = 0, menorVao = Infinity, foraDoCorredor = 0, empurroes = 0, maxBalas = 0, dano = null;
-    let apagadas = true, camada = true, tensa = false, maxDesl = 0, fases = [], fioCerto = 0, fioErrado = 0;
+    let apagadas = true, camada = true, tensa = false, maxDesl = 0, fases = [[], []], visto = null, cedo = false, fioCerto = 0, fioErrado = 0;
     const FIO = 0xff78b4ff;
     for (let i = 0; i < 60 * 12 && b.acao === 'aperto'; i++) {
       const at = b.borda.atual;
-      if (le && at && at.fase !== 'aviso') {
-        const dy = at.vaoY - s.ship.y;
+      // (the one that reads: the gap of the nearest ring that has not gone past the ship yet)
+      const vez = at?.aneis.find((r) => r.fase !== 'aviso' && r.fase !== 'fim' && r.xc > 80 - 46);
+      if (le && vez) {
+        const dy = vez.vaoY - s.ship.y;
         s.ship.setPosition(80, s.ship.y + Math.sign(dy) * Math.min(Math.abs(dy), 110 / 60));
       }
       const antes = { x: s.ship.x, y: s.ship.y };
@@ -78,7 +82,9 @@ const rodar = (le) =>
       quadros++;
       const ap = b.borda.atual;
       if (!ap) break;
-      if (fases[fases.length - 1] !== ap.fase) fases.push(ap.fase);
+      ap.aneis.forEach((r, k) => { if (fases[k].at(-1) !== r.fase) fases[k].push(r.fase); });
+      if (ap.mostrou && visto === null) visto = { i, viu: b.vistas.has('aperto') };
+      if (!ap.mostrou && b.vistas.has('aperto') && !b.__ja) cedo = true;
       if (Math.hypot(s.ship.x - antes.x, s.ship.y - antes.y) > 0.01) empurroes++;
       for (let x = 0; x < 384; x++) {
         menorVao = Math.min(menorVao, b.borda.chaoEm(x) - b.borda.tetoEm(x));
@@ -88,7 +94,7 @@ const rodar = (le) =>
       for (let x = Math.round(s.ship.x - 10); x <= Math.round(s.ship.x + 10); x++)
         if (s.ship.y - 4.5 < b.borda.tetoEm(x) - 0.01 || s.ship.y + 4.5 > b.borda.chaoEm(x) + 0.01) { foraDoCorredor++; break; }
       // the lit line: on the twisted surface, and nowhere else
-      if (ap.fase === 'corre') {
+      if (ap.aneis.some((r) => r.fase === 'corre')) {
         const buf = b.borda.buf;
         for (let x = 0; x < 384; x++) {
           for (const teto of [true, false]) {
@@ -114,7 +120,7 @@ const rodar = (le) =>
     for (let i = 0; i < 5; i++) window.__step();
     const p = pecas();
     return {
-      fioCerto, fioErrado, vaoY, quadros, menorVao, foraDoCorredor, empurroes, maxBalas, dano, apagadas, camada, tensa, maxDesl, fases,
+      fioCerto, fioErrado, vaoY, vao2, visto, cedo, quadros, menorVao, foraDoCorredor, empurroes, maxBalas, dano, apagadas, camada, tensa, maxDesl, fases,
       maxX: Math.abs(b.sprite.x - x0),
       danoNave: window.__dano,
       acao: b.acao,
@@ -125,8 +131,9 @@ const rodar = (le) =>
   }, { le });
 
 const A = await rodar(false);
-conferir(A.fases.join('>') === 'aviso>cresce>corre', 'as fases em jogo: aviso → cresce → corre', A.fases);
-conferir(A.vaoY !== null && A.vaoY < 100, 'o 1º aperto: o vão A, alto', A.vaoY);
+conferir(A.fases.every((f, k) => f.join('>') === (k ? 'aviso>cresce>corre' : 'aviso>cresce>corre>fim')), 'as fases em jogo, dos dois anéis: aviso → cresce → corre', A.fases);
+conferir(A.vaoY < 100 && A.vao2 > 120, 'o 1º aperto: a nota alta, e logo a baixa', [A.vaoY, A.vao2]);
+conferir(A.visto?.viu && !A.cedo, 'a trava só o dá por visto com os DOIS anéis na tela (antes, com a mão forte, uma nota bastava)', { visto: A.visto, cedo: A.cedo });
 conferir(A.menorVao >= 50, 'o vão nunca fecha abaixo de 50 px (medido na camada, coluna a coluna, quadro a quadro)', A.menorVao);
 conferir(A.maxDesl >= 60, 'a borda incha de verdade (≥ 60 px numa coluna)', A.maxDesl);
 conferir(A.empurroes >= 1, 'a nave PARADA fora do vão é empurrada', A.empurroes);
@@ -142,8 +149,8 @@ conferir(A.acao === 'flutua' && A.voltou && A.soltou, 'no fim: volta a flutuar, 
 console.log(`     aperto: ${(A.quadros / 60).toFixed(1)} s de ação`);
 
 const B = await rodar(true);
-conferir(B.vaoY !== null && B.vaoY > 120, 'o 2º aperto: o vão B, baixo (alterna)', B.vaoY);
-conferir(B.empurroes === 0, 'a nave que LÊ (vai para a altura do vão quando o anel incha) passa sem encostar', B.empurroes);
+conferir(B.vaoY > 120 && B.vao2 < 100, 'o 2º aperto: a baixa primeiro (alterna)', [B.vaoY, B.vao2]);
+conferir(B.empurroes === 0, 'a nave que LÊ (vai para a altura de cada vão) passa pelos dois sem encostar', B.empurroes);
 conferir(B.danoNave === 0 && B.foraDoCorredor === 0, 'e sem dano, dentro do corredor', { dano: B.danoNave, fora: B.foraDoCorredor });
 
 conferir(erros.length === 0, 'sem erros na página', erros);

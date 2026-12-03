@@ -4,6 +4,7 @@ import { CLARAO } from '../systems/clarao/claraoRegras';
 import { BARRA_CHEFAO_Y, COLORS, GAME_WIDTH } from '../config';
 import type { Fx } from '../systems/Fx';
 import { Som, type Laco } from '../som/Som';
+import type { VozDoChefe } from '../som/regrasPresenca';
 import { explosaoDaQueda, montarPlumas, type Plumas } from '../f1/chefeF1';
 
 /**
@@ -46,6 +47,8 @@ export interface StageBoss {
    * Ausente = 1400ms.
    */
   readonly pausaFinalMs?: number;
+  /** THE BOSS IS THERE (02/12, `som/regrasPresenca.ts`): who is speaking now, or `null` with nobody to speak (dead, inside a scene). */
+  readonly voz?: VozDoChefe | null;
   /**
    * A MORTE ENCENADA (a enguia da Serpente, 08/11): o chefão toca a própria morte (presa no rombo, a cabeça se desfaz, o
    * resto afunda) e, quando ela acaba, isto vira verdadeiro — a cena chama `killBoss`, que então pula a cadeia de
@@ -89,6 +92,12 @@ export interface StageBoss {
    */
   congelado?(): boolean;
   limparCampo?(): void;
+  /**
+   * 03/12, THE SLOW MOTION REACHES THE SHIP'S FIRE (the Beast's slow wall — him: *"é possível fazer com que os tiros da nave, suas cartas, bomba fiquem em
+   * slowmotion tambem?"*): the speed (1 = normal) of everything the ship fires — the shots, the cards, the bombs, their blasts and their sounds. The ship
+   * itself flies as always: the corridor was made for it. Absent = 1.
+   */
+  ritmoDoTiro?(): number;
   /** 25/11: `true` while the boss's DARK is on (the Beast's phase 3): the scene lifts the player's shots over it. */
   escuro?(): boolean;
   /** quanto vale o acerto nos `targets` e na `cabeca` desenhada (a que vai cair: mais, não o dobro); ausente = 1 */
@@ -445,6 +454,11 @@ export class Boss implements StageBoss {
       .setDepth(101);
   }
 
+  get voz(): VozDoChefe | null {
+    if (this.dead) return null;
+    return { quem: this.airborne ? 'torreAr' : 'torre', x: this.sprite.x, vida: this.hp / this.maxHp, livre: !this.entering && !this.takingOff };
+  }
+
   get isDead(): boolean {
     return this.dead;
   }
@@ -791,6 +805,8 @@ export class Boss implements StageBoss {
     if (this.hp > 0) return false;
 
     this.dead = true;
+    // 02/12: the horn running out of air while she comes apart
+    Som.falar('voz.torre.morte', { x: this.sprite.x });
     this.somMotor?.parar(300);
     this.somMotor = null;
     this.body.setVelocity(0, 0);
@@ -844,6 +860,8 @@ export class Boss implements StageBoss {
     this.blowUpBase();
     // the engines tearing her off the base, over the base's blasts (block SOUND, sheet 5a)
     Som.tocar('chefe.torre.decolagem', { x: this.sprite.x });
+    // 02/12: her horn in rage, over the engines
+    this.scene.time.delayedCall(700, () => !this.dead && Som.falar(Math.random() < 0.5 ? 'voz.torre.raiva' : 'voz.torre.raiva2', { x: this.sprite.x }));
 
     this.scene.tweens.add({
       targets: this.sprite,

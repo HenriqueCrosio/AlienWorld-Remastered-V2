@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import type { Moldura } from '../../systems/Moldura';
-import { APERTO, Aperto } from './aperto';
+import { APERTO, ApertoDuplo } from './aperto';
 import type { DeformaBorda } from './deformaBorda';
 
 /** os pixels de uma textura, lidos uma vez (ABGR, como o `Uint32Array` de um `ImageData`) */
@@ -87,9 +87,9 @@ export class CamadaBorda {
     return !this.aperto || this.aperto.acabou;
   }
 
-  /** começa um aperto com o vão centrado em `vaoY` */
-  soltar(vaoY: number): Aperto {
-    const a = new Aperto(vaoY);
+  /** começa um aperto: dois anéis, com os vãos centrados em `vaos`, nessa ordem */
+  soltar(vaos: readonly [number, number]): ApertoDuplo {
+    const a = new ApertoDuplo(vaos);
     this.iniciar(a);
     return a;
   }

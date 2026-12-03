@@ -22,7 +22,8 @@ export const PERFIS_SOM: Record<Lugar, Perfil> = {
   atmosfera: { passaAlta: 30, passaBaixa: 6000, realce: { freq: 180, ganhoDb: 2 }, eco: { seg: 1.8, decai: 3, mistura: 0.22 } },
   caverna: { passaAlta: 40, passaBaixa: 5000, realce: { freq: 400, ganhoDb: 1 }, eco: { seg: 1.2, decai: 2, mistura: 0.35 } },
   cabine: { passaAlta: 60, passaBaixa: 14000, realce: { freq: 2500, ganhoDb: 2 }, eco: { seg: 0.25, decai: 6, mistura: 0.06 } },
-  interior: { passaAlta: 40, passaBaixa: 4500, realce: { freq: 300, ganhoDb: 2 }, eco: { seg: 1.4, decai: 2.5, mistura: 0.3 } },
+  // (02/12: 4500 → 6500 and the box at 300 Hz +2 → +1: the fights in here sat 8–11 dB under the track where the ear reads clarity)
+  interior: { passaAlta: 40, passaBaixa: 6500, realce: { freq: 300, ganhoDb: 1 }, eco: { seg: 1.4, decai: 2.5, mistura: 0.3 } },
   // (18/11, sheet 8, his choice: submerged but MODERATE — at the old 800 Hz the shots and the warnings of the dolphin's
   // duel went under with everything else)
   agua: { passaAlta: 30, passaBaixa: 1800, realce: { freq: 120, ganhoDb: 3 }, eco: { seg: 1.0, decai: 2, mistura: 0.25 } },
@@ -62,6 +63,8 @@ export const CHEFE_NO_VACUO = {
   presenca: { freq: 1400, ganhoDb: 2, q: 0.8 },
   volume: 0.85,
   sala: { seg: 0.6, decai: 4, mistura: 0.08 },
+  // (03/12: what she SAYS keeps its words — the cut where a voice still reads, and no level lost; the closed room stays)
+  fala: { passaBaixa: 4800, volume: 1 },
 } as const;
 export const forcaNoLugar = (forca: number, l: Lugar): number => (l === 'cabine' ? forca * EXPLOSAO_NO_VACUO : forca);
 

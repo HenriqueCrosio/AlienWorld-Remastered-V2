@@ -39,6 +39,8 @@ export interface EstadoEnguia {
   trecho: string;
   cap: string;
   hab: string | null;
+  /** on her way from one place to another (03/12: the hits count less, `LUTA.enguiaViajando`) */
+  viaja: boolean;
   imune: boolean;
   podeMorrer: boolean;
   /** her whole first cycle is over (30/11: the final-stretch lock, `LutaEnguia.cicloInteiro`) */
@@ -119,7 +121,7 @@ export class MotorEnguia {
     }
     return {
       estado: {
-        t: p.t, trecho: tr.nome, cap: tr.cap, hab: tr.hab ?? null, imune: L.imune, podeMorrer: L.podeMorrer, cicloInteiro: L.cicloInteiro, morta: L.morta,
+        t: p.t, trecho: tr.nome, cap: tr.cap, hab: tr.hab ?? null, viaja: tr.tipo === 'move', imune: L.imune, podeMorrer: L.podeMorrer, cicloInteiro: L.cicloInteiro, morta: L.morta,
         acabou: L.acabou, final: L.final, cabeca: { x: (C.pescoco.x + C.focinho.x) / 2, y: (C.pescoco.y + C.focinho.y) / 2 },
         lombada, fissuras: s.fissuras, raspa: L.raspou,
       },

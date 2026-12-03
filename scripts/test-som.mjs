@@ -47,6 +47,15 @@ ok(decidir([], 'a', PESO.jogador, 4, 1, 1 - INTERVALO_MIN * 2).tipo === 'tocar',
   const d2 = decidir(cheio.map((x) => ({ ...x, peso: PESO.chefe })), 'novo', PESO.inimigo, 4, 99, undefined);
   ok(d2.tipo === 'recusar', 'global cap: an enemy does not push out a boss or the player', d2);
   const d3 = decidir(cheio.map((x) => ({ ...x, peso: PESO.interface })), 'novo', PESO.interface, 4, 99, undefined);
+// 02/12: a LOOP is never pushed out (it would not come back) and does not take a hit's place; the victim is the one nearest its end
+{
+  const v = (id, o = {}) => ({ id, nome: `s${id}`, peso: 1, inicio: id / 100, fim: 10 + id, ...o });
+  const cheio = [v(1, { laco: true, fim: Infinity }), ...Array.from({ length: 24 }, (_, i) => v(i + 2))];
+  cheio[10].fim = 5;
+  const d = decidir(cheio, 'novo', 1, 4, 6, undefined);
+  ok(d.tipo === 'trocar' && d.id === cheio[10].id, 'over the cap: out goes the voice nearest its end, never the loop (the oldest of all)', d);
+  ok(decidir(cheio.slice(0, 24), 'novo', 1, 4, 6, undefined).tipo === 'tocar', 'a loop does not count against the 24 hits');
+}
   ok(d3.tipo === 'recusar', 'global cap: interface voices are never pushed out', d3);
 }
 {

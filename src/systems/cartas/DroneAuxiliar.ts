@@ -55,7 +55,8 @@ export class DroneAuxiliar {
     }
     d.setPosition(d.x + vx * dt, d.y + vy * dt);
 
-    this.espera -= dt;
+    // (it follows the ship at its own speed; its gun is in the slow motion with the ship's — `WeaponSystem.ritmo`)
+    this.espera -= dt * this.c.h.weapons.ritmo;
     if (this.espera > 0) return;
     const tiro = texturaDaLinhagem(this.c.h.scene, 'carta-tiro-drone', this.c.h.linhagem);
     const alvo = this.maisProximo(d.x, d.y);

@@ -1521,7 +1521,8 @@ export class BootScene extends Phaser.Scene {
 
     // (the soundtrack is not loaded here: `Music` streams it from its files)
     // THE SOUND EFFECTS (block SOUND, 15/11): every sound of the catalogue, ogg with the m4a fallback (Safari).
-    for (const [nome, d] of Object.entries(SONS)) this.load.audio(chaveSom(nome), [`sfx/${d.arquivo}.ogg`, `sfx/${d.arquivo}.m4a`]);
+    // (the living world of each stage is brought when the stage opens: `Som.trazer`)
+    for (const [nome, d] of Object.entries(SONS)) if (!d.sobDemanda) this.load.audio(chaveSom(nome), [`sfx/${d.arquivo}.ogg`, `sfx/${d.arquivo}.m4a`]);
   }
 
   create(): void {

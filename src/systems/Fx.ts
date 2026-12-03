@@ -28,6 +28,15 @@ export class Fx {
    * monta a cena diz (a `GameScene` pela zona da fase); as cutscenes ficam no vácuo.
    */
   zona: 'vac' | 'atm' = 'vac';
+  /** THE SLOW MOTION of what the ship fires (`StageBoss.ritmoDoTiro`): the blasts and the sparks play at this speed. */
+  private ritmoAtual = 1;
+  get ritmo(): number {
+    return this.ritmoAtual;
+  }
+  set ritmo(k: number) {
+    this.ritmoAtual = k;
+    for (const p of [this.burst, this.hitSpark, this.faisca]) p.timeScale = k;
+  }
   /** o lado de cada estouro alterna (sem tocar no sorteio do jogo) */
   private lado = 0;
   private readonly burst: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -110,6 +119,7 @@ export class Fx {
 
     const s = this.scene.add.sprite(x, y, texKey, 0).setScale(escala).setDepth(depth);
     s.play(anim);
+    s.anims.timeScale = this.ritmoAtual;
     s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.destroy());
     return s;
   }
@@ -199,11 +209,13 @@ export class Fx {
     const vira = (this.lado++ & 1) === 1;
     const s = this.scene.add.sprite(x, y, e.folha.chave, 0).setScale(e.escala).setDepth(depth).setFlipX(vira);
     s.play(e.folha.chave);
+    s.anims.timeScale = this.ritmoAtual;
     s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.destroy());
     if (this.scene.anims.exists(e.folha.luz)) {
       const l = this.scene.add.sprite(x, y, e.folha.luz, 0).setScale(e.escala).setDepth(depth + 0.01).setFlipX(vira)
         .setBlendMode(Phaser.BlendModes.ADD);
       l.play(e.folha.luz);
+      l.anims.timeScale = this.ritmoAtual;
       l.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => l.destroy());
     }
     return s;

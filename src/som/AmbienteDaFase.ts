@@ -2,7 +2,12 @@ import Phaser from 'phaser';
 import { ENGUIA } from '../f3/enguiaCilindro';
 import { GOLFINHOS } from '../f4/golfinhosFundo';
 import type { Parallax } from '../Parallax';
+import { SONS } from './catalogoSons';
+import { MundoVivo } from './MundoVivo';
+import { CHEFES_DA_FASE } from './regrasPresenca';
+import type { LugarVivo } from './regrasMundo';
 import { Som, type Laco } from './Som';
+import type { NaveSom } from './somDaNave';
 import { CamadasDoCinturao, QUASE, REVEZAMENTO, RevezamentoDoInterior, cruzou, passouRaspando, sorteadorSemRepetir } from './regrasAmbiente';
 
 /**
@@ -33,6 +38,9 @@ export interface QuadroDoAmbiente {
   duelo: number | null;
   nave: { x: number; y: number };
   perigos: Phaser.GameObjects.GameObject[];
+  /** on the last life; when the ship was last hit (scene ms) */
+  avariada: boolean;
+  golpeEm: number;
 }
 
 export class AmbienteDaFase {
@@ -40,6 +48,11 @@ export class AmbienteDaFase {
   private fundoB: Laco | null = null;
   private tensao: Laco | null = null;
   private ligado = false;
+  /** the living world over the bed (03/12): the layers, the ship, what happens far and near */
+  private readonly mundo: MundoVivo;
+  private semAr = false;
+  /** 02/12: with a boss there, the place holds its breath (× on its bed) — in the F4, whose bed is a breath too, more */
+  private fator = 1;
   private tAntes = 0;
   private dueloAntes: number | null = null;
   private cavernaAntes = false;
@@ -60,11 +73,16 @@ export class AmbienteDaFase {
     private readonly parallax: Parallax,
     /** the F3 practice starts on the hull, past the turn of the acts */
     private noCasco: boolean,
+    nave: NaveSom,
   ) {
+    this.mundo = new MundoVivo(fase, nave);
+    const daqui = new RegExp(`^(voz|presenca)[.](${(CHEFES_DA_FASE[fase] ?? []).join('|')})[.]`);
+    Som.trazer(Object.keys(SONS).filter((n) => daqui.test(n)));
     parallax.aoEventoDoCenario = (tipo, x) => this.doCenario(tipo, x);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       parallax.aoEventoDoCenario = null;
       this.calar(250);
+      this.mundo.calar(250);
     });
   }
 
@@ -103,6 +121,7 @@ export class AmbienteDaFase {
   /** The F1's climb: the wind thins out with the air. */
   saidaDaAtmosfera(ms: number): void {
     this.calar(ms);
+    this.semAr = true;
   }
 
   /** The F3's turn, in the full black: the nebula gives way to the hull. */
@@ -131,15 +150,36 @@ export class AmbienteDaFase {
     else if (tipo === 'clarao') this.scene.time.delayedCall(600, () => Som.tocar('fx.f3.baque', { x }));
   }
 
+  /** THE PLACE HOLDS ITS BREATH (02/12): what lives around a predator goes quiet — and her presence has room. */
+  private recuar(chefe: boolean): void {
+    const k = chefe ? (this.fase === 4 ? 0.4 : 0.7) : 1;
+    if (k === this.fator || !this.ligado) return;
+    this.fator = k;
+    this.fundo?.volume(this.fase === 4 && this.revezamento.naB ? 0 : k, 2500);
+    if (this.fase === 4 && this.revezamento.naB) this.fundoB?.volume(k, 2500);
+    this.tensao?.volume(k, 2500);
+    this.mundo.recuar(k);
+  }
+
+  private lugarVivo(q: QuadroDoAmbiente): LugarVivo | null {
+    if (this.semAr) return null;
+    if (this.fase === 1) return q.caverna ? 'f1.caverna' : 'f1.fora';
+    if (this.fase === 2) return 'f2';
+    if (this.fase === 3) return this.noCasco ? 'f3.casco' : 'f3.nebulosa';
+    return this.submersa ? 'f4.agua' : 'f4.interior';
+  }
+
   /** Every frame, from `GameScene.update`. */
   quadro(dt: number, q: QuadroDoAmbiente): void {
     const t0 = this.tAntes;
     this.tAntes = q.t;
+    this.recuar(q.chefe);
     if (this.fase === 1) this.quadroF1(q);
     else if (this.fase === 2) this.quadroF2(dt, q);
     else if (this.fase === 3) this.quadroF3(t0, q);
     else this.quadroF4(dt, q);
     if (this.fase === 2 || this.fase === 3) this.rochasPassando(q);
+    if (this.ligado) this.mundo.quadro(dt, { lugar: this.lugarVivo(q), chefe: q.chefe, avariada: q.avariada, golpeEm: q.golpeEm });
   }
 
   private quadroF1(q: QuadroDoAmbiente): void {
@@ -170,8 +210,8 @@ export class AmbienteDaFase {
     this.aguaDaCamara(q);
     if (!this.submersa && this.ligado && this.revezamento.passo(dt)) {
       const b = this.revezamento.naB;
-      this.fundo?.volume(b ? 0 : 1, REVEZAMENTO.trocaMs);
-      this.fundoB?.volume(b ? 1 : 0, REVEZAMENTO.trocaMs);
+      this.fundo?.volume(b ? 0 : this.fator, REVEZAMENTO.trocaMs);
+      this.fundoB?.volume(b ? this.fator : 0, REVEZAMENTO.trocaMs);
     }
     // the living scenery keeps its own time: the sound follows the frame of the piece on screen
     this.batida('orgao', 'fx.f4.coracao', q.t, 1);

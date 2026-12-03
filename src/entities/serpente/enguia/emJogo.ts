@@ -88,10 +88,16 @@ export class EnguiaEmJogo {
   }
 
   /** a bite asked by her life (22 / 13 / 5) */
+  private aneis = 0;
   mordida(pct: number): void {
     this.eventos.push({ tipo: 'mordida', pct });
     // a ring torn off: her pain (block SOUND, sheet 5b)
     Som.tocar('enguia.anel', { x: this.estado?.cabeca.x });
+    // 02/12: and she roars (the T-Rex of it)
+    const x = this.estado?.cabeca.x;
+    this.aneis++;
+    const rugido = ['voz.enguia.rugido2', 'voz.enguia.rugido', 'voz.enguia.rugido3'][(this.aneis - 1) % 3];
+    this.scene.time.delayedCall(260, () => Som.falar(rugido, { x }));
   }
 
   /** THE EEL'S SOUNDS (block SOUND, sheet 5b), read off what her worker sends: a gesture when her `hab` changes, the
@@ -110,6 +116,8 @@ export class EnguiaEmJogo {
       const g = EnguiaEmJogo.SOM_DO_GESTO[agora.hab];
       if (g) Som.tocar(g, { x: agora.cabeca.x });
     }
+    // 02/12: her last roar, that ends in the whale's note
+    if (agora.morta && antes && !antes.morta) Som.falar('voz.enguia.morte', { x: agora.cabeca.x });
     const sob = !!agora.lombada && !agora.morta;
     if (sob && !this.ronco) this.ronco = Som.laco('enguia.sobCasco');
     else if (!sob && this.ronco) {

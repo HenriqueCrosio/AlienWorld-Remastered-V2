@@ -48,6 +48,12 @@ export const LUTA = {
    * A's act 45.7 s, B's 25.7 s (measured, `_ciclo-formas.mjs`), C's short (kept), the eel ~45 s to her 5 % hittable ~55 %
    * of it; with the lock per form (`serpente/trava.ts`) as the safety net for the strong hand */
   vida: { A: 700, B: 400, C: 100, fusao: 400 },
+  /**
+   * 03/12 — THE EEL ON HER WAY (him: *"Reduzir o dano que ela toma enquanto ela está voando de um lugar ao outro, é um momento de muita vulnerabilidade, como ela é
+   * colossal, demora-se um bom tempo até ela cruzar o cenário"*). Measured: 62 % of her life was taken on the way from one place to the next (249 of 400). × on
+   * every hit while she moves; still (the pipes, the Echo, the draw-back before leaving) it is whole: the windows are where she fights.
+   */
+  enguiaViajando: 0.25,
   /** the fusion bursts out of the breach at this speed (px/s; half the old charge's 700) */
   surge: 350,
   /** the heartbeat of the live head's veins (beats per second): at rest, and while a skill runs */

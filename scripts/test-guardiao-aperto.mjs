@@ -1,6 +1,8 @@
 // THE SQUEEZE, the pure rules (23/11, step 4 — spec 2026-11-22 §7): the ring's profile, the phases, the push.
-//   node --experimental-transform-types scripts/test-guardiao-aperto.mjs
-import { APERTO, VAOS_Y, Aperto, anel, deslocamentos, empurrar } from '../src/entities/guardiao/aperto.ts';
+//   node --experimental-transform-types scripts/test-guardiao-aperto.mjs [pasta-do-src]
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const { APERTO, VAOS_Y, Aperto, ApertoDuplo, anel, deslocamentos, empurrar } = await import(pathToFileURL(resolve(process.argv[2] ?? 'src', 'entities/guardiao/aperto.ts')).href);
 
 const falhas = [];
 const conferir = (ok, nome, info) => {
@@ -58,6 +60,44 @@ conferir(anel(100, 100) === 1 && anel(100 + APERTO.MEIA, 100) === 0 && anel(100 
   conferir(!volta, 'corre só da direita para a esquerda', null);
   conferir(APERTO.X0 + APERTO.MEIA > 384 - 1 && APERTO.X1 + APERTO.MEIA <= 0, 'nasce na borda da direita e sai inteiro pela esquerda', { X0: APERTO.X0, X1: APERTO.X1 });
   conferir(Aperto.velocidade > 110 * 1.3, 'mais rápido que a nave (110 px/s): não dá para ficar à frente dele, só passar pelo vão', Aperto.velocidade);
+}
+
+// ── 03/12: the TWO NOTES (him: *"ele solta uma e logo solta a outra ... o jogador precisa se desviar de duas na sequência"*) ──
+/** can a ship at `x`, flying at `v` px/s up and down, cross the two rings without touching? (every height it may be at, frame by frame) */
+function atravessa(vaos, x, v) {
+  const a = new ApertoDuplo(vaos);
+  const Y0 = 20, N = 190;
+  let pode = new Uint8Array(N).fill(1);
+  for (let i = 0; i < 60 * 8 && !a.acabou; i++) {
+    a.passo(DT);
+    let teto = -Infinity, chao = Infinity;
+    for (let c = Math.round(x - 10.5); c <= Math.round(x + 10.5); c++) { const d = a.deslocar(c, tetoEm(c), chaoEm(c)); teto = Math.max(teto, tetoEm(c) + d.teto); chao = Math.min(chao, chaoEm(c) - d.chao); }
+    // (heights in tenths of a frame's travel would be exact; a whole px every 60/v frames is the same speed)
+    const passos = Math.floor((i + 1) * v * DT) - Math.floor(i * v * DT);
+    for (let k = 0; k < passos; k++) { const q = pode.slice(); for (let y = 0; y < N; y++) if (pode[y]) { if (y) q[y - 1] = 1; if (y < N - 1) q[y + 1] = 1; } pode = q; }
+    for (let y = 0; y < N; y++) if (Y0 + y - 4.5 < teto || Y0 + y + 4.5 > chao) pode[y] = 0;
+    if (!pode.includes(1)) return false;
+  }
+  return true;
+}
+for (const vaos of [[VAOS_Y[0], VAOS_Y[1]], [VAOS_Y[1], VAOS_Y[0]]]) {
+  const a = new ApertoDuplo(vaos);
+  let t = 0, menor = Infinity, mostrou = null;
+  const inicio = [null, null];
+  for (; t < 10 && !a.acabou; t += DT) {
+    a.passo(DT);
+    a.aneis.forEach((r, i) => { if (r.fase === 'corre' && inicio[i] === null) inicio[i] = t; });
+    if (a.mostrou && mostrou === null) mostrou = t;
+    for (let x = 0; x < 384; x += 2) { const d = a.deslocar(x, tetoEm(x), chaoEm(x)); menor = Math.min(menor, chaoEm(x) - d.chao - tetoEm(x) - d.teto); }
+  }
+  const nome = vaos[0] < vaos[1] ? 'alta → baixa' : 'baixa → alta';
+  conferir(Math.abs(inicio[1] - inicio[0] - APERTO.ENTRE) < 2 * DT, `${nome}: o 2º anel corre ${APERTO.ENTRE} s atrás do 1º`, inicio);
+  conferir(mostrou !== null && Math.abs(mostrou - inicio[1]) < 2 * DT, `${nome}: só conta como visto com os dois na tela`, { mostrou, inicio });
+  conferir(menor >= APERTO.VAO, `${nome}: com os dois juntos o vão também nunca fecha abaixo de ${APERTO.VAO} px`, menor);
+  let pior = 0;
+  for (const x of [30, 60, 90, 130, 180, 230]) { let v = 5; while (v <= 200 && !atravessa(vaos, x, v)) v += 5; pior = Math.max(pior, v); }
+  conferir(pior <= 110 * 0.6, `${nome}: dá para trocar de vão entre os dois a no máximo 60 % da velocidade da nave (precisa de ${pior} px/s de 110)`, pior);
+  conferir(!atravessa(vaos, 90, 10), `${nome}: e ficar parado num vão não passa pelos dois`, null);
 }
 
 // ── the push ──

@@ -119,7 +119,7 @@ export class ExplosaoDoJogador {
     for (const atraso of [70, 140]) {
       const ex = x + Phaser.Math.FloatBetween(-0.4, 0.4) * raio;
       const ey = y + Phaser.Math.FloatBetween(-0.4, 0.4) * raio;
-      this.c.h.scene.time.delayedCall(atraso, () => estouro(ex, ey, visual * 0.7));
+      this.c.h.scene.time.delayedCall(atraso / fx.ritmo, () => estouro(ex, ey, visual * 0.7));
     }
   }
 
@@ -164,7 +164,7 @@ export class ExplosaoDoJogador {
       sp.setFlipX(Math.random() < 0.5);
       sp.setAngle(Phaser.Math.RND.pick([0, 90, 180, 270]));
     }
-    sp.anims.timeScale = Phaser.Math.FloatBetween(0.85, 1.15);
+    sp.anims.timeScale = Phaser.Math.FloatBetween(0.85, 1.15) * this.c.h.fx.ritmo;
   }
 
   private estilhacos(x: number, y: number, angulo: number | null): void {

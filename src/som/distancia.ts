@@ -31,16 +31,18 @@ export interface PerfilDistancia {
 // 460–850 Hz, exactly where the music is strongest (−21 dB at 63 Hz, −30 at 1 kHz), and took 10 dB off them on top. The
 // cuts stay high enough to keep a body above 500 Hz, and the level of each sound is set against the music
 // (`scripts/_som/_medir-ambiente.mjs`): the distance is heard in the tail, the darkness and the narrow stereo.
+// (02/12, him: *"muitas vezes sinto o som dos efeitos e do cenário muito abafados"* — the cuts up ~1.6×: the scenery's takes are
+// born dark already, and far stays darker, narrower and with its tail)
 export const DISTANCIAS: Record<Meio, Record<Distancia, PerfilDistancia>> = {
   ar: {
-    medio: { passaBaixa: 4200, volume: 0.8, eco: 0.2, pan: 0.75, atrasoEco: 0.03 },
-    longe: { passaBaixa: 2400, volume: 0.62, eco: 0.42, pan: 0.45, atrasoEco: 0.09 },
-    muitoLonge: { passaBaixa: 1300, volume: 0.46, eco: 0.62, pan: 0.22, atrasoEco: 0.18 },
+    medio: { passaBaixa: 6000, volume: 0.8, eco: 0.2, pan: 0.75, atrasoEco: 0.03 },
+    longe: { passaBaixa: 3800, volume: 0.62, eco: 0.42, pan: 0.45, atrasoEco: 0.09 },
+    muitoLonge: { passaBaixa: 2200, volume: 0.46, eco: 0.62, pan: 0.22, atrasoEco: 0.18 },
   },
   vacuo: {
-    medio: { passaBaixa: 3000, volume: 0.82, eco: 0.1, pan: 0.75, atrasoEco: 0.02 },
-    longe: { passaBaixa: 1400, volume: 0.64, eco: 0.2, pan: 0.42, atrasoEco: 0.06 },
-    muitoLonge: { passaBaixa: 900, volume: 0.48, eco: 0.32, pan: 0.18, atrasoEco: 0.12 },
+    medio: { passaBaixa: 4500, volume: 0.82, eco: 0.1, pan: 0.75, atrasoEco: 0.02 },
+    longe: { passaBaixa: 2400, volume: 0.64, eco: 0.2, pan: 0.42, atrasoEco: 0.06 },
+    muitoLonge: { passaBaixa: 1500, volume: 0.48, eco: 0.32, pan: 0.18, atrasoEco: 0.12 },
   },
 };
 

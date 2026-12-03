@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Som, rumo } from '../som/Som';
 import {
-  BOLSO, CONTEXTOS, FAIXAS, curvaEntra, ganhoDaFaixa, ganhoDoContexto, proximoDuck, reducaoDaTrilha,
+  BOLSO, CONTEXTOS, DUCK, FAIXAS, curvaEntra, ganhoDaFaixa, ganhoDoContexto, proximoDuck, reducaoDaTrilha,
   type ContextoTrilha, type Track,
 } from '../som/trilha';
 
@@ -55,6 +55,8 @@ export class Music {
   private static saindo: Faixa[] = [];
   private static contexto: ContextoTrilha = 'menu';
   private static duckDb = 0;
+  /** what took the track down was a boss speaking: it comes back with the rest of the world, not at its slow pace */
+  private static daFala = false;
   private static entrada: GainNode | null = null;
   private static graves: BiquadFilterNode | null = null;
   private static presenca: BiquadFilterNode | null = null;
@@ -64,6 +66,7 @@ export class Music {
   /** 25/11, the Beast's dark (step 10, his idea): a low-pass + a level that close the track almost completely. */
   private static escuroFiltro: BiquadFilterNode | null = null;
   private static escuroNo: GainNode | null = null;
+  private static escuroLigado = false;
   /** The end of the chain (public: the probes tap it). */
   static saidaNo: GainNode | null = null;
   private static mundo: AnalyserNode | null = null;
@@ -103,6 +106,7 @@ export class Music {
       }
     });
     setInterval(() => Music.passo(PASSO_MS / 1000), PASSO_MS);
+    Som.aoTrocarDeCena.push(() => Music.efeitosFora());
     if (import.meta.env?.DEV) (window as unknown as { __music: typeof Music }).__music = Music;
     return ctx;
   }
@@ -126,8 +130,14 @@ export class Music {
       let e = 0;
       for (const v of Music.amostras) e += v * v;
       rmsDb = 10 * Math.log10(e / Music.amostras.length + 1e-12);
+      // (02/12: at GERAL 4 the biggest blast moved the track 0.3 dB instead of 3.8 — one knob for everything must not change the mix. EFEITOS
+      // alone does count. 03/12: it is read before the player's volumes, so only EFEITOS is put back.)
+      rmsDb += 20 * Math.log10(Math.max(1e-6, Som.volumes().efeitos));
     }
-    Music.duckDb = proximoDuck(Music.duckDb, reducaoDaTrilha(rmsDb, Som.cenarioSoando()), dt);
+    const fala = Som.falaAberta();
+    if (fala > 0) Music.daFala = true;
+    else if (Music.duckDb > -0.05) Music.daFala = false;
+    Music.duckDb = proximoDuck(Music.duckDb, reducaoDaTrilha(rmsDb, Som.cenarioSoando(), fala), dt, Music.daFala ? DUCK.solturaDaFala : DUCK.soltura);
     rumo(Music.duckNo.gain, 10 ** (Music.duckDb / 20), ctx.currentTime, PASSO_MS);
 
     const f = Music.atual;
@@ -162,8 +172,8 @@ export class Music {
         f.tocando = true;
         f.soltarEscutas();
         cruzar(ganho.gain, ganhoDaFaixa(track), ctx.currentTime, ms, true);
-        // the bed yields to the music as it comes in (spec §10.11)
-        Som.musicaSoando(1, ms);
+        // the bed yields to the music as it comes in (spec §10.11) — as much as it really sounds (the Beast's dark)
+        Som.musicaSoando(Music.escuroK, ms);
       }).catch(() => undefined);
     };
     f.soltarEscutas = (): void => {
@@ -210,6 +220,8 @@ export class Music {
 
   /** The dark's filter wide open (nothing cut), Hz. */
   static readonly ESCURO_HZ_ABERTO = 20000;
+  /** How much of the track the dark leaves (1 = none taken): what the bed yields to. */
+  private static escuroK = 1;
 
   /**
    * 25/11 — THE BEAST'S DARK (his: *"aplicar um efeito na trilha sonora, para ela se abafar quase completamente nessa
@@ -222,6 +234,11 @@ export class Music {
   static escuro(alvo: { hz: number; db: number } | null, ms: number): void {
     const ctx = Music.montar();
     if (!ctx || !Music.escuroFiltro || !Music.escuroNo) return;
+    // (02/12: the track almost gone in the dark, so the bed — the whispers' layer — stops yielding to it: it kept its −6 dB and its
+    // 1.6 kHz hole for a track 22–28 dB down)
+    Music.escuroK = alvo ? Math.pow(10, alvo.db / 20) : 1;
+    if (Music.atual?.tocando) Som.musicaSoando(Music.escuroK, ms);
+    Music.escuroLigado = !!alvo;
     rumo(Music.escuroFiltro.frequency, alvo ? alvo.hz : Music.ESCURO_HZ_ABERTO, ctx.currentTime, ms);
     rumo(Music.escuroNo.gain, alvo ? Math.pow(10, alvo.db / 20) : 1, ctx.currentTime, ms);
   }
@@ -258,6 +275,20 @@ export class Music {
   private static taxaNo(el: HTMLAudioElement, r: number): void {
     (el as HTMLAudioElement & { preservesPitch: boolean }).preservesPitch = false;
     el.playbackRate = r;
+  }
+
+  /**
+   * A SCENE CHANGES (02/12): whatever the old one did to the track leaves with it. Measured: quitting (or dying and trying
+   * again) in the Beast's dark left the menu's track — and every one after it — at −28 dB behind a 180 Hz low-pass until
+   * the next dark. It opens in `EFEITOS_FORA_MS`, after the usual 800 ms crossfade: the track that leaves does not swell.
+   */
+  private static readonly EFEITOS_FORA_MS = 1400;
+  private static efeitosFora(): void {
+    const ctx = Som.contexto();
+    if (Music.escuroLigado) Music.escuro(null, Music.EFEITOS_FORA_MS);
+    // (the F1's boom dips the track and a timer of that scene brings it back: a scene that ends first never does)
+    if (ctx && Music.abafoNo) rumo(Music.abafoNo.gain, 1, ctx.currentTime, 400);
+    if (Music.taxa !== 1 || Music.taxaTimer) Music.lento(1, 0);
   }
 
   /** Ducks the track to `k` of its level (the pause: 0.4) or restores it (1), in `ms`. */

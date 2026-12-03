@@ -5,6 +5,7 @@ import type { Fx } from '../systems/Fx';
 import { GROUND_Y, TETO_Y } from '../systems/TerrainSystem';
 import { explosaoSangrenta, sangueNaTela } from './sangue';
 import { Som, type Laco } from '../som/Som';
+import type { VozDoChefe } from '../som/regrasPresenca';
 import { somDaExplosao } from '../som/somDaExplosao';
 import { Music } from '../systems/Music';
 import { QUADROS_BESTA, type Caixa, type QuadrosClipe } from './besta/quadros';
@@ -821,6 +822,7 @@ export class Predador {
       this.golpeAcertou = true;
       Som.calar('predador.golpe.erra');
       Som.tocar('predador.golpe.acerta', { x: this.sprite.x });
+      this.dizer('acerta', 550);
     }
     this.t += dt;
     this.estadoT -= dt;
@@ -834,6 +836,9 @@ export class Predador {
       this.musicaLentaAte = 0;
       Music.lento(1, 900);
     }
+    // … and what the ship fires goes with it, in the same 900 ms (03/12, `StageBoss.ritmoDoTiro`)
+    const passo = ((1 - Predador.PAREDE_TIRO) / 0.9) * dt;
+    this.ritmoDoTiro = this.musicaLentaAte ? Math.max(Predador.PAREDE_TIRO, this.ritmoDoTiro - passo) : Math.min(1, this.ritmoDoTiro + passo);
 
     if (this.dead) {
       this.posicionarCore();
@@ -849,6 +854,7 @@ export class Predador {
       this.fasePassada = f;
       // phase 2: he roars (his E, sheet 5c round 2 — "E e D em outros momentos")
       Som.tocar('predador.urro2', { x: this.sprite.x });
+      this.dizer('fase2', 1300);
     }
 
     switch (this.estado) {
@@ -1009,6 +1015,7 @@ export class Predador {
     this.caiuDeQuatro = false;
     this.mudar('carga', dur);
     Som.tocar('predador.carga', { x: this.sprite.x });
+    if (Math.random() < 0.5) this.dizer('bote', 420);
   }
 
   /** O BOTE: galopa de quatro PELO CHÃO até a nave — o salto na altura dela é do golpe. */
@@ -1088,6 +1095,7 @@ export class Predador {
    */
   private sede(): void {
     this.mudar('sede');
+    this.dizer('sede');
     this.body.setVelocity(0, 0);
     this.corpoCasca();
     this.bebidos = [];
@@ -1834,6 +1842,9 @@ export class Predador {
   private paredeN = Phaser.Math.Between(0, 2);
   /** The track's speed while the slab crosses (a tape slowed: 0.6 = a minor sixth-ish lower, clearly dragging). */
   static readonly PAREDE_TRILHA_TAXA = 0.6;
+  /** The speed of what the ship fires while the slab crosses (slower than the track: a shot has to be SEEN slow). */
+  static readonly PAREDE_TIRO = 0.45;
+  ritmoDoTiro = 1;
   private musicaLentaAte = 0;
   private musicaLentaGuarda = false;
 
@@ -1994,6 +2005,7 @@ export class Predador {
       return;
     }
     this.mudar('coracao');
+    this.dizer('coracao');
     this.body.setVelocity(0, 0);
     this.corpoCasca();
     const vivo = () => !this.dead && this.estado === 'coracao';
@@ -2253,6 +2265,7 @@ export class Predador {
     this.coreBody.enable = true;
     this.posicionarCore();
     Som.tocar('besta.olhos.acende', { x: L.find((l) => l.verdadeira)?.x ?? GAME_WIDTH });
+    this.dizer('olhos', 900);
     this.somMurmurioOlhos?.parar(0);
     this.somMurmurioOlhos = Som.laco('besta.murmurio.olhos', 0);
     // 26/11, him: *"eu mal escuto o coração nessa parte"* — measured, her beat stood 0 dB over the rest of the mix (the
@@ -2644,6 +2657,9 @@ export class Predador {
 
   /** `somMs`: how fast the whispers' loop goes (default the light's `ms`); `trilhaEmMs`: when the track opens again. */
   private sairDoBreu(ms: number, somMs = ms, trilhaEmMs = 0): void {
+    // (02/12: `destroy` calls this again 1.2 s after the blow that killed her, and it opened the track in 300 ms over the howl —
+    // the death had already said WHEN the track comes back)
+    const eraBreu = this.breu;
     if (this.breuCamada) {
       const camada = this.breuCamada;
       this.scene.tweens.add({ targets: camada, alpha: 0, duration: ms, onComplete: () => camada.destroy() });
@@ -2657,8 +2673,37 @@ export class Predador {
     this.breu = false;
     this.somMurmurio?.parar(Math.max(120, somMs));
     this.somMurmurio = null;
+    if (!eraBreu) return;
     if (trilhaEmMs <= 0) Music.escuro(null, Math.max(300, ms));
     else this.scene.time.delayedCall(trilhaEmMs, () => Music.escuro(null, Math.max(300, ms)));
+  }
+
+  /**
+   * SHE SPEAKS (02/12, him: *"quero que ela grite ou fale coisas [...] numa lingua desconhecida"*): a line tied to what she does — the same
+   * word always means the same attack, so who listens learns it. Never over another line of hers.
+   */
+  private dizer(qual: 'acerta' | 'fase2' | 'bote' | 'sede' | 'coracao' | 'olhos', ms = 0): void {
+    // (a word tied to an attack waits its turn, a little; a taunt of the moment does not)
+    const importa = qual !== 'bote' && qual !== 'acerta';
+    const diz = (vezes = importa ? 7 : 0): void => {
+      if (this.dead) return;
+      const ja = Som.falando();
+      // (03/12: a word tied to an attack comes WITH the attack: a taunt still being said gives it the floor)
+      const solta = !!ja && /provoca|espreita|breu/.test(ja);
+      if (ja && importa && solta) Som.calar(ja, 160);
+      const nome = qual === 'fase2' && Math.random() < 0.5 ? 'fase2b' : qual;
+      if (!ja || (importa && solta)) Som.tocar(`voz.besta.${nome}`, { x: qual === 'olhos' ? GAME_WIDTH * 0.6 : this.sprite.x });
+      else if (vezes > 0) this.scene.time.delayedCall(300, () => diz(vezes - 1));
+    };
+    if (ms > 0) this.scene.time.delayedCall(ms, () => diz());
+    else diz();
+  }
+
+  /** 02/12, her presence: nothing while she bursts out or the heart is stopped (the silence is the event); off the screen, in the walls. */
+  get voz(): VozDoChefe | null {
+    if (this.dead || this.congelado || this.estado === 'surgindo' || this.estado === 'morto') return null;
+    const fora = this.estado === 'fora';
+    return { quem: this.breu ? 'bestaBreu' : 'besta', x: fora ? GAME_WIDTH : this.sprite.x, vida: this.hp / Predador.HP, livre: !fora && this.estado !== 'aviso', perto: fora ? 0.45 : 1 };
   }
 
   // ─── Dano, morte ─────────────────────────────────────────────────────────────
@@ -2747,6 +2792,8 @@ export class Predador {
     this.tocar('besta-morte', 'besta:lado');
     this.galopar(false);
     Som.tocar('predador.morte', { x: this.sprite.x });
+    // 02/12: the howl alone, as it was; her last words come with the body on the floor
+    this.scene.time.delayedCall(3100, () => Som.falar('voz.besta.morte', { x: this.sprite.x }));
     this.luz.setAlpha(1).setScale(1.8);
     this.scene.tweens.add({ targets: this.luz, alpha: 0, duration: Predador.MORTE_MS });
 

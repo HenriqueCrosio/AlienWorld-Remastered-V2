@@ -18,6 +18,10 @@
  * direita antes de correr (*"é preciso uma primeira leitura justa, depois é reflexo do jogador"*). O empurrão é pela
  * NORMAL da parede (no flanco da frente ele também leva a nave para a esquerda) — é ele que tira a nave de dentro dela
  * depois do toque, e os i-frames do `damageShip` separam os toques.
+ *
+ * AS DUAS NOTAS (03/12, ele: *"Dependendo das cartas, o guardiao nao solta essas duas notas. Quero que essa skill seja uma skill que combine as duas
+ * notas, ele solta uma e logo solta a outra. Isso dá mais complexidade à skill, pois o jogador precisa se desviar de duas na sequência"*): um aperto são
+ * DOIS anéis (`ApertoDuplo`), o 2º `ENTRE` s atrás do 1º, com o OUTRO vão. Qual vem primeiro continua alternando.
  */
 
 import type { DeformaBorda } from './deformaBorda';
@@ -36,6 +40,11 @@ export const APERTO = {
   CRESCE: 0.45,
   /** s: o anel atravessa a tela */
   TRAVESSIA: 2.5,
+  /**
+   * s: entre os dois anéis (*"ele solta uma e logo solta a outra"*). A distância (~140 px) é maior que a largura de um (128): entre eles o corredor
+   * abre, e de um centro de vão ao outro a nave voa a 2/3 da velocidade dela (pela beira dos vãos, menos de 1/3: `test-guardiao-aperto`).
+   */
+  ENTRE: 0.8,
   /**
    * px: meia largura do anel (um cosseno levantado: suave, sem quina). Com 46 a parede de 80 px subia em tenda, íngreme
    * (medido no 1º filme): 64 é a borda INCHANDO.
@@ -95,7 +104,8 @@ export class Aperto implements DeformaBorda {
   amp = 0;
   private t = 0;
 
-  constructor(readonly vaoY: number) {}
+  /** `avisoS`: quanto ele espera antes de inchar (o 2º anel espera mais) */
+  constructor(readonly vaoY: number, private readonly avisoS: number = APERTO.AVISO) {}
 
   get acabou(): boolean {
     return this.fase === 'fim';
@@ -125,7 +135,7 @@ export class Aperto implements DeformaBorda {
     this.t += dt;
     switch (this.fase) {
       case 'aviso':
-        if (this.t >= A.AVISO) this.troca('cresce');
+        if (this.t >= this.avisoS) this.troca('cresce');
         break;
       case 'cresce': {
         const k = Math.min(1, this.t / A.CRESCE);
@@ -150,6 +160,38 @@ export class Aperto implements DeformaBorda {
   private troca(f: FaseAperto): void {
     this.fase = f;
     this.t = 0;
+  }
+}
+
+/** Os dois anéis de um aperto: o 1º com o vão `vaos[0]`, o 2º `APERTO.ENTRE` s atrás com o outro. A borda de cada coluna é a mais fechada das duas. */
+export class ApertoDuplo implements DeformaBorda {
+  readonly aneis: readonly [Aperto, Aperto];
+
+  constructor(vaos: readonly [number, number]) {
+    this.aneis = [new Aperto(vaos[0]), new Aperto(vaos[1], APERTO.AVISO + APERTO.ENTRE)];
+  }
+
+  get acabou(): boolean {
+    return this.aneis.every((a) => a.acabou);
+  }
+
+  /** o aviso é um só: a borda inteira estremece antes do 1º */
+  get treme(): boolean {
+    return this.aneis[0].treme;
+  }
+
+  /** os dois já correram ou correm (o ataque foi MOSTRADO: é o que a trava por degrau espera) */
+  get mostrou(): boolean {
+    return this.aneis[1].fase === 'corre' || this.aneis[1].acabou;
+  }
+
+  deslocar(x: number, yTeto: number, yChao: number): { teto: number; chao: number } {
+    const a = this.aneis[0].deslocar(x, yTeto, yChao), b = this.aneis[1].deslocar(x, yTeto, yChao);
+    return { teto: Math.max(a.teto, b.teto), chao: Math.max(a.chao, b.chao) };
+  }
+
+  passo(dt: number): void {
+    for (const a of this.aneis) a.passo(dt);
   }
 }
 
