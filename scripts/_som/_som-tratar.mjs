@@ -35,7 +35,11 @@ const silencioInicial = (f) => {
  * `corte` ([ini, fim], s): keeps only that stretch of the take, before anything else — 18/11, the ambience beds: PixelLab
  * takes can open or close on ~1 s of silence, and a loop made from them drops out on every lap.
  */
-export function tratar(entrada, saida, { camada = 'acao', laco = false, estereo = false, max = 0, tempo = 1, limpar = false, corte = null } = {}) {
+/**
+ * `aoPico` (02/12): a long sound that has to be LOUD — the same loudness treatment (its dynamics are what he approved), then the
+ * peak back to −1 dBFS: installed at −24 LUFS the catalogue's volume ran out at 1 and what he asked for never arrived.
+ */
+export function tratar(entrada, saida, { camada = 'acao', laco = false, estereo = false, max = 0, tempo = 1, limpar = false, corte = null, aoPico = false } = {}) {
   mkdirSync(dirname(resolve(saida)), { recursive: true });
   const tmp = mkdtempSync(join(tmpdir(), 'tratar-'));
   try {
@@ -63,7 +67,11 @@ export function tratar(entrada, saida, { camada = 'acao', laco = false, estereo 
     const b = join(tmp, 'b.wav');
     // loudness for what sits under the game for a long time; the peak for everything that hits
     const longo = camada === 'ambiente' || camada === 'motor';
-    if (longo) ff(['-i', a, '-af', 'loudnorm=I=-24:TP=-1.5:LRA=11', '-ar', '44100', b]);
+    if (longo) {
+      const n = aoPico ? join(tmp, 'n.wav') : b;
+      ff(['-i', a, '-af', 'loudnorm=I=-24:TP=-1.5:LRA=11', '-ar', '44100', n]);
+      if (aoPico) ff(['-i', n, '-af', `volume=${(-1 - pico(n)).toFixed(2)}dB`, b]);
+    }
     else ff(['-i', a, '-af', `volume=${(-1 - pico(a)).toFixed(2)}dB`, b]);
     const c = join(tmp, 'c.wav');
     const d = duracao(b);

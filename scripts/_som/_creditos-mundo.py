@@ -1,0 +1,33 @@
+# THE CREDITS of the living world and of the bosses' voices (03/12), in `docs/SONS.md`: one line per sound of the catalogue, from the lists that made them. Run again
+# after adding a sound: the two sections are rewritten whole.
+#   python scripts/_som/_creditos-mundo.py
+import json, re
+J = lambda p: json.load(open(p, encoding='utf-8')); RAW = 'assets/raw/sons/'; cat = open('src/som/catalogoSons.ts', encoding='utf-8').read(); nomes = re.findall(r"^  '((?:voz|mundo)\.[\w.]+)':", cat, re.M)
+M, V, P = J(RAW + 'mundo/_lista.json'), J(RAW + 'voz-gerada/_lista.json'), {v[0]: v[2] for k, v in J(RAW + 'voz-gerada/_pedidos.json').items() if isinstance(v, list)}
+NASA = 'NASA / University of Iowa'; CC = 'CC BY 4.0 (crédito obrigatório)'; IOWA = 'https://space.physics.uiowa.edu/space-audio'; NPS = 'U.S. National Park Service'; PX = ('gerado na conta dele', 'PixelLab (conta dele)', '—')
+chave = lambda n: re.sub(r'^(f\d)\.(cav|neb|agua)([A-Z])', lambda m: f'{m[1]}{m[2]}.{m[3].lower()}', n)
+REAIS = {'f3.nebAssobio1': 'sonda Polar, assobio', 'f3.nebAssobio2': 'sonda Polar, assobio', 'f3.nebPires': 'sonda Polar, pires auroral', 'f3.nebCoroReal': 'sondas Van Allen, coro', 'f3.nebOndaReal': 'sondas Van Allen, coro de plasma', 'f3.nebCosmo': 'sondas Van Allen e Juno (perto de Europa)'}
+GRAVES = {'f1.grave': 'f1.invasor', 'f2.grave': 'f2.casco1', 'f3.grave': 'f3.sino', 'f4.grave': 'f4.osso1'}
+def mundo(n):
+    c = n[6:]
+    if c in REAIS: return f'ondas de plasma do espaço: {REAIS[c]}', NASA, CC, IOWA, 'limpo por espectro e desacelerado 2 a 3,5 vezes (`_montar-mundo.py`)'
+    if c == 'f3.nebGrave': return 'NOAA PMEL · baleia-azul (`atlblue`) + tons do projeto', 'NOAA PMEL Acoustics Program · o projeto', 'informação pública, citar a fonte', 'https://www.pmel.noaa.gov/acoustics/multimedia.html', 'esticado até virar lugar, no tom da trilha da fase (`_montar-mundo.py`)'
+    if c in GRAVES: return f'tons do projeto + PixelLab (`{GRAVES[c]}`)', 'o projeto · gerado na conta dele', 'próprio · PixelLab (conta dele)', '—', 'o som esticado até virar lugar, no tom da trilha da fase (`_montar-mundo.py`)'
+    k = chave(c)
+    if c == 'f2.sinal': return 'sintetizado no projeto + PixelLab (chiado)', 'o projeto · gerado na conta dele', 'próprio · PixelLab (conta dele)', '—', 'três notas (sol, sol, ré) pelo rádio que falha (`_montar-mundo.py`)'
+    assert k in M, (n, k); feito = 'aberto em estéreo e fechado em laço' if "'ambiente'" in (re.search(rf"^  '{re.escape(n)}': (\w+)", cat, re.M)[1]) or re.search(rf"^  '{re.escape(n)}': AR21", cat, re.M) else 'aparado e nivelado'
+    if re.match(r'f3\.nebRad', c): return f'PixelLab `create_sound_effect` + sonda Polar (a radiação auroral, nos buracos)', f'gerado na conta dele · {NASA}', f'PixelLab (conta dele) · {CC}', IOWA, f'prompt: "{M[k][1]}"; as sílabas trocadas, picado e esmagado (`picado`)'
+    if 'rad' in c.lower() or 'voz' in c: feito = 'as sílabas trocam de lugar: nunca vira palavra'
+    return ('PixelLab `create_sound_effect`', *PX, f'prompt: "{M[k][1]}"; {feito} (`_montar-mundo.py`)')
+SINT = {'torre': ('sintetizado no projeto (um didgeridoo construído)', 'o projeto', 'próprio', '—'), 'serpente': ('NPS · jacaré, alce, orca, bisão, urso-pardo', NPS + ' · o projeto', 'domínio público', 'https://www.nps.gov/subjects/sound/gallery.htm'), 'enguia': ('NPS · jacaré, bisão, urso-pardo, lobo', NPS + ' · o projeto', 'domínio público', 'https://www.nps.gov/subjects/sound/gallery.htm'),
+        'guardiao': ('NPS · bisão, urso-pardo, fumarola e lama; NOAA · tremor', NPS + ' · NOAA PMEL Acoustics Program · o projeto', 'domínio público · informação pública, citar a fonte', 'https://www.nps.gov/subjects/sound/gallery.htm · https://www.pmel.noaa.gov/acoustics/multimedia.html'),
+        'besta': ('uma língua inventada lida pela voz Thorsten-Voice (piper `de_DE-thorsten_emotional`) + NPS · bisão e jacaré', 'Thorsten Müller (Thorsten-Voice) · ' + NPS + ' · o projeto', 'CC0 · domínio público', 'https://www.thorsten-voice.de · https://www.nps.gov/subjects/sound/gallery.htm')}
+def voz(n):
+    c = n[4:]; p = P.get(n) or (V[c][1] if isinstance(V.get(c), list) else None); m = 'masterizado e aberto em estéreo (`_mestrar-vozes.py`)'
+    if p: return ('PixelLab `create_sound_effect`', *PX, f'prompt: "{p}"; {m}')
+    return (*SINT[c.split('.')[0]], f'`_sintetizar-vozes.py`; {m}')
+CAB = '| nome | arquivo | fonte | autor | licença | link | o que foi feito |\n|---|---|---|---|---|---|---|\n'
+tab = lambda pre, f: CAB + ''.join(f"| `{n}` | `{pre}/{n}` | {' | '.join(x.replace('|', '/') for x in f(n))} |\n" for n in nomes if n.startswith(pre + '.'))
+texto = ('\n## As vozes dos chefões (02–03/12)\n\n> Pedidos e ids em `assets/raw/sons/voz-gerada/`; as frases da Besta em `assets/raw/sons/voz-besta/_frases.json`. (A presença, acima, foi aberta em estéreo em 03/12, e o `presenca.torre.chama1` refeito a meia velocidade.)\n\n' + tab('voz', voz)
+         + '\n## O mundo vivo (03/12)\n\n> Os originais em `assets/raw/sons/mundo/` (pedidos em `_lista.json`, ids em `_origem.json`) e `assets/raw/sons/espaco/`. **Crédito obrigatório nos créditos do jogo: "Space sounds: NASA / University of Iowa (CC BY 4.0)".**\n\n' + tab('mundo', mundo))
+d = open('docs/SONS.md', encoding='utf-8', newline='').read(); crlf = '\r\n' in d; d = d.replace('\r\n', '\n'); i = d.find('\n## As vozes dos chefões (02–03/12)'); d = (d[:i] if i >= 0 else d.rstrip('\n') + '\n') + texto; open('docs/SONS.md', 'w', encoding='utf-8', newline='').write(d.replace('\n', '\r\n') if crlf else d); print(len(nomes), 'linhas')

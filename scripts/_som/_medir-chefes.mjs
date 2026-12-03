@@ -114,7 +114,8 @@ const resultado = await page.evaluate(async () => {
   }
   const chefes = Object.keys(SONS).filter((n) => SONS[n].prioridade === 'chefe');
   // (the F4 core fights INSIDE the creature: the `interior` place, no vacuum containment)
-  const lugarDe = (n) => (n.startsWith('chefe.torre.') ? 'atmosfera' : /^(guardiao|predador)\./.test(n) ? 'interior' : 'cabine');
+  // (01/12: + `besta.` — the remade Beast's own sounds, 25–26/11, are F4 too; before this they were measured in the cabin)
+  const lugarDe = (n) => (n.startsWith('chefe.torre.') ? 'atmosfera' : /^(guardiao|predador|besta)\./.test(n) ? 'interior' : 'cabine');
   const refs = ['explosao.metalGrande', 'nave.xaelo.tiro', 'aranha.tiro', 'drone.tiro'];
   const out = [];
   for (const r of refs) for (const l of ['atmosfera', 'cabine']) out.push({ ...(await medir(r, l)), ref: true });

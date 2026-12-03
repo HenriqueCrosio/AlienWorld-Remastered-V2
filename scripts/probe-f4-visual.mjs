@@ -37,6 +37,12 @@ for (const p of pinturas) {
 // ─── O INTERIOR: a pintura entrou e o hangar SUMIU ───
 await page.keyboard.press('L'); // atalho: direto na Fase 4
 await page.waitForTimeout(1500);
+// ⚠️ A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do golfinho 400 ms depois da morte dele (e esta sonda o mata, ver
+// `pinturaEm`) e a do meio em t93. Esta sonda não mede mesa: desliga as mesas desta partida, como o sandbox faz
+// (`semMesas`). Sem isto a fase ficava pausada esperando uma escolha, `getScenes(true)[0]` virava a cena da mesa e a
+// sonda lia `undefined` nas trocas de cenário e 0 quadros na amostragem (a quebra anotada em 15/10 e de novo em 01/12).
+await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+await page.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
 
 const interior = await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
@@ -95,9 +101,11 @@ const c2 = await pinturaEm(45);
 console.log('cenario 2', JSON.stringify(c2));
 ok(c2?.tex === 'paintBgF4b', `t=45s: TROCOU para a caixa torácica (${c2?.tex})`);
 
-const c3 = await pinturaEm(70);
+// ⚠️ t=75, NÃO MAIS t=70 (01/12): a nuvem de drones nova da F4 (t17) INSERIU 5 s e o duto andou 68 → 73
+// (`STAGE_4`); a mesma folga de 2 s depois do evento.
+const c3 = await pinturaEm(75);
 console.log('cenario 3', JSON.stringify(c3));
-ok(c3?.tex === 'paintBgF4c', `t=70s: TROCOU para o duto (${c3?.tex})`);
+ok(c3?.tex === 'paintBgF4c', `t=75s: TROCOU para o duto (${c3?.tex})`);
 
 // ⚠️ t=110, e NÃO t=84. A câmara do núcleo entrava em t=82 até 10/09; com o duto crescendo de 11s
 // para 38s (as três portas), ela foi para t=109 e o chefão para t=113. Este assert falhou verde na
@@ -108,9 +116,12 @@ ok(c3?.tex === 'paintBgF4c', `t=70s: TROCOU para o duto (${c3?.tex})`);
 // atrás do pilar da junta enquanto ele atravessa a tela (`Parallax.setPinturaPelaEmenda`), e só vira
 // a `pinturaAtual` quando a borda macia inteira passou da esquerda, por volta de t≈114,5. Em t=110 a
 // emenda ainda nem entrou na tela, e o duto continua sendo o lugar certo à esquerda dela.
-const c4 = await pinturaEm(116);
+//
+// ⚠️ E t=121, NÃO MAIS t=116 (01/12): a nuvem de drones nova da F4 (t17) INSERIU 5 s — o núcleo andou 109 → 114 e a
+// emenda passa por volta de t≈119,5; a mesma folga de antes.
+const c4 = await pinturaEm(121);
 console.log('cenario 4', JSON.stringify(c4));
-ok(c4?.tex === 'paintBgF4d', `t=116s: TROCOU para a câmara do núcleo, pela emenda (${c4?.tex})`);
+ok(c4?.tex === 'paintBgF4d', `t=121s: TROCOU para a câmara do núcleo, pela emenda (${c4?.tex})`);
 
 // ─── A LEITURA DO MIOLO: o que a decoração NÃO pode tapar (teste jogado de 12/09) ───
 //

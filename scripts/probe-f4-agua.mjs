@@ -30,6 +30,12 @@ await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await page.keyboard.press('L');
 await page.waitForTimeout(800);
+// ⚠️ DESDE O DRAFT (29/11) A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do golfinho 400 ms depois da morte dele e a
+// do meio em t93 (um salto além dela a abre no 1º quadro). Esta sonda não mede mesa: desliga as mesas desta partida,
+// como o sandbox faz (`semMesas`). Sem isto a fase ficava pausada esperando uma escolha (a água não drenava) e
+// `getScenes(true)[0]` virava a cena da mesa — a sonda quebrou assim de 29/11 a 01/12.
+await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+await page.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
 
 // ─── A ÁGUA NASCE SECA, e fora da arena ela não existe ───
 const antes = await page.evaluate(() => {

@@ -26,6 +26,12 @@ await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await page.keyboard.press('L'); // atalho: direto na Fase 4
 await page.waitForTimeout(1500);
+// ⚠️ DESDE O DRAFT (29/11) A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do meio em t93: o atalho para o chefão (a
+// tecla 5, t122) passa dela e ela abria no 1º quadro, pausando a fase antes de o chefão entrar (`s.boss` undefined,
+// `getScenes(true)[0]` = a cena da mesa). Esta sonda não mede mesa: desliga as mesas desta partida, como o sandbox
+// faz (`semMesas`).
+await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+await page.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
 
 const inicio = await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
@@ -188,7 +194,13 @@ const hpG1 = await page.evaluate(() => window.__game.scene.getScenes(true)[0].bo
 ok(hpG1 < hpG0, `a bala real fere a MASSA do guardião parado (hp ${hpG0} → ${hpG1})`);
 
 // Mata a casca → a TROCA (B3, 16/09): a explosão sangrenta, e o PREDADOR sai de dentro dela.
-await page.evaluate(() => window.__game.scene.getScenes(true)[0].boss.damage(999));
+// ⚠️ O GOLPE INTEIRO, PELA VIDA DELE: desde a coleira (22–23/11) o Guardião tem a TRAVA POR DEGRAU, e só um golpe ≥ a
+// vida inteira a pula (o "one-shot" de dev, `BossNucleo.damage`). Era `damage(999)`, que bastava com 800 de vida; com
+// 1.000 (30/11) virou um golpe parado no piso — a sonda quebrou ali. Lido da classe, não digitado.
+await page.evaluate(() => {
+  const b = window.__game.scene.getScenes(true)[0].boss;
+  b.damage(b.constructor.HP_GUARDIAO);
+});
 await page.waitForTimeout(200);
 const travaNaMorte = await page.evaluate(() => window.__game.scene.getScenes(true)[0].boss.armaTravada === true);
 ok(travaNaMorte, 'a arma TRAVA assim que o guardião morre (a pausa dramática é para olhar)');
@@ -202,13 +214,17 @@ const troca = await page.evaluate(() => {
     trava: s.boss.armaTravada === true,
     // A escala LÓGICA (a da luta): desde a rodada 3 cada clipe é desenhado em `escala / f` (ver `Predador.QUADRO`).
     escala: +(p?.escala ?? s.boss.sprite.scaleX).toFixed(2),
+    // ⚠️ as escalas lidas da CLASSE, não digitadas: a Besta refeita (24–26/11) surge em 1,0 e luta em 0,7 (eram 0,7 e
+    // 0,47 — a sonda quebrou ali)
+    surge: p?.constructor.ESCALA_SURGE,
+    luta: p?.constructor.ESCALA_LUTA,
     tex: s.boss.sprite.texture.key,
   };
 });
 console.log('troca    ', JSON.stringify(troca));
 ok(troca.forma === 'predador', `a casca morta revela o PREDADOR (forma=${troca.forma})`);
 ok(troca.estado === 'surgindo' && troca.trava, `ele SURGE com a arma travada (estado=${troca.estado}, trava=${troca.trava})`);
-ok(troca.escala === 0.7, `surge GRANDE, na escala 0,7 (${troca.escala})`);
+ok(troca.escala === troca.surge && troca.surge > troca.luta, `surge GRANDE, na escala de surgir (${troca.escala}; surge ${troca.surge} > luta ${troca.luta})`);
 await page.screenshot({ path: 'probe-stage4-predador-surge.png' });
 
 // O surgimento acaba: pousa em 0,47 e a arma destrava.
@@ -225,7 +241,7 @@ for (let i = 0; i < 40; i++) {
 console.log('luta     ', JSON.stringify(luta));
 ok(luta.estado !== 'surgindo', `o surgimento TERMINA (estado=${luta.estado})`);
 ok(!luta.trava, 'a arma DESTRAVA quando a luta começa');
-ok(luta.escala === 0.47, `ele luta na escala 0,47 (${luta.escala})`);
+ok(luta.escala === troca.luta, `ele luta na escala de luta, menor (${luta.escala}; a da classe ${troca.luta})`);
 await page.screenshot({ path: 'probe-stage4-predador.png' });
 
 // A bala real fere o PEITO (o alvo está sempre aberto). Espera um momento em que ele está no chão.
@@ -253,12 +269,14 @@ const dobra = await page.evaluate(() => {
 });
 ok(dobra.normal === 5 && dobra.recup === 10, `o dano DOBRA na recuperação (normal=${dobra.normal}, recuperando=${dobra.recup})`);
 
-// Fase 3 (≤33%): o BREU.
+// Fase 3 (≤33%): o BREU. ⚠️ A VIDA POSTA DIRETO, como o `test-som-nucleo`: desde 26/11 a Besta tem a TRAVA POR FASE
+// (o dano além do piso espera ela mostrar a fase) e 240 de vida (30/11) — o `damage(p.hp − 180 × 0,3)` de antes parava
+// no piso e o breu nunca vinha. O que esta linha mede é o BREU da fase 3, não a trava.
 await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
   const p = s.boss.predador;
   p.recuperando = false;
-  s.boss.damage(Math.ceil(p.hp - 180 * 0.3));
+  p.hp = Math.floor(p.constructor.HP * 0.3);
 });
 let breu = false;
 for (let i = 0; i < 25; i++) {
@@ -298,19 +316,21 @@ ok(costura.fundo === 'f8Costura', `a cutscene abre na fotografia da luta (fundo=
 ok(costura.w === 384 && costura.h === 216, `a fotografia tem a resolução nativa (${costura.w}×${costura.h})`);
 await page.screenshot({ path: 'probe-stage4-cutscene-final.png' });
 
-// Atravessa a interlude SEM tecla de pular (de propósito — docs/HANDOFF.md): espera a
-// timeline real (~42s) até ela entregar o GameOver.
+// Atravessa a interlude SEM tecla de pular (de propósito — docs/HANDOFF.md): espera a timeline real (~42s) até ela
+// entregar a tela final. ⚠️ DESDE 13/11 A TELA FINAL É O MENU DO AMANHECER (bloco I etapa 3, spec
+// `2026-11-13-bloco-i-tela-final-amanhecer-design.md`; `Interlude4Scene.terminar`): quem zera a campanha vai ao Menu em
+// modo RESULTADO, a colônia ao amanhecer — o `GameOver` ficou só para o treino. Era o `GameOver` aqui; a sonda quebrou ali.
 let fim = { cena: null };
 for (let i = 0; i < 65; i++) {
   await page.waitForTimeout(1000);
   fim = await page.evaluate(() => {
     const s = window.__game.scene.getScenes(true)[0];
-    return { cena: s?.scene.key };
+    return { cena: s?.scene.key, qual: s?.qual, resultado: s?.emResultado };
   });
-  if (fim.cena === 'GameOver') break;
+  if (fim.cena === 'Menu' || fim.cena === 'GameOver') break;
 }
 console.log('fim      ', JSON.stringify(fim));
-ok(fim.cena === 'GameOver', `a cutscene final fecha a campanha na tela de vitória (cena=${fim.cena})`);
+ok(fim.cena === 'Menu' && fim.qual === 'amanhecer' && fim.resultado === true, `a cutscene final fecha a campanha no MENU DO AMANHECER, com o resultado (${JSON.stringify(fim)})`);
 
 console.log(falhas === 0 ? '\n✔ FASE 4 DE PONTA A PONTA (com o PREDADOR)' : `\n✘ ${falhas} asserts falharam`);
 await browser.close();

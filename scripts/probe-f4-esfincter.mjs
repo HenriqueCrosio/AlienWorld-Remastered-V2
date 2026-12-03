@@ -63,6 +63,14 @@ await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await page.keyboard.press('L');
 await page.waitForTimeout(1200);
+// ⚠️ DESDE O DRAFT (29/11) A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do meio em t93: o salto desta sonda (t112)
+// passa dela e ela abria no 1º quadro, pausando a fase (o `ate` estourava o tempo esperando um relógio parado). Esta
+// sonda não mede mesa: desliga as mesas desta partida, como o sandbox faz (`semMesas`) — nas duas páginas.
+const semMesas = async (p) => {
+  await p.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+  await p.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
+};
+await semMesas(page);
 
 const blindar = () =>
   page.evaluate(() => {
@@ -346,6 +354,7 @@ await p2.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await p2.waitForTimeout(1500);
 await p2.keyboard.press('L');
 await p2.waitForTimeout(1200);
+await semMesas(p2);
 await p2.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
   s.lives = 99;

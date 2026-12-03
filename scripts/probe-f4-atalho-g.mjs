@@ -28,6 +28,12 @@ await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await page.keyboard.press('L');
 await page.waitForTimeout(700);
+// ⚠️ DESDE O DRAFT (29/11) A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do meio em t93: o atalho (a tecla 5, o
+// antigo `G`) salta para o chefão (t122), passa dela e ela abria no 1º quadro, pausando a fase (e `getScenes(true)[0]` virava a cena da mesa: a
+// `moldura` lida dela era `undefined`). Esta sonda não mede mesa: desliga as mesas desta partida, como o sandbox faz
+// (`semMesas`).
+await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+await page.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
 
 // ─── O SALTO PARA DENTRO DO DUTO: o pior estado possível para saltar de novo ───
 await page.evaluate(() => {

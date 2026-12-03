@@ -13,7 +13,7 @@ const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.inde
 const PORTA = arg('--porta', '5173');
 const ZOOM = Number(arg('--zoom', '2'));
 const PAINEIS = arg('--paineis', '0:le,0:parada').split(',').map((p) => p.split(':'));
-const ROTULOS = PAINEIS.map(([v, m]) => `vao ${['A alto', 'B baixo'][Number(v)]} ${m === 'le' ? 'lendo' : 'parada'}`);
+const ROTULOS = PAINEIS.map(([v, m]) => `${['alta e baixa', 'baixa e alta'][Number(v)]}, ${m === 'le' ? 'desviando' : 'parada'}`);
 const [NAVE_X, NAVE_Y] = arg('--nave', '80:110').split(':').map(Number);
 const FOTOS = arg('--fotos', null);
 const QUADRO = 1000 / 60;
@@ -73,7 +73,9 @@ async function filmar([vez, modo], k) {
         if (b.acao === 'flutua') b.cdTiro = 99;
         const a = b.borda.atual;
         // the robot reads the gap as soon as the ring swells (cresce) and slides to its height
-        const alvo = le && a && a.fase !== 'aviso' ? { x: window.__casa.x, y: a.vaoY } : window.__casa;
+        // (03/12: two rings — the gap of the nearest one that has not gone past the ship)
+        const vez = a?.aneis.find((r) => r.fase !== 'aviso' && r.fase !== 'fim' && r.xc > window.__casa.x - 46);
+        const alvo = le && vez ? { x: window.__casa.x, y: vez.vaoY } : window.__casa;
         if (le || !a) {
           const dx = alvo.x - s.ship.x, dy = alvo.y - s.ship.y, d = Math.hypot(dx, dy);
           if (d > 0.5) s.ship.setPosition(s.ship.x + (dx / d) * Math.min(d, V), s.ship.y + (dy / d) * Math.min(d, V));
