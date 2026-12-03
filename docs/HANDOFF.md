@@ -25,9 +25,105 @@ sprite que se desfaz nos próprios pixels).
 > menu, sem atalho): registrar o que ele disser, letra por letra, antes de propor. A vida dos chefões só se precisar (a
 > enguia dura ~33 s; o alvo da spec era 60–80). **Entram nela as duas sobras da calibragem visual** (a etapa 2, absorvida
 > em 01/12): **o hitstop de 150 ms na morte do chefão** (o número original, nunca avaliado por ele) e **os véus pretos da
-> F3/F4 com névoa e grão** (o "preto total" levemente enevoado — a Atmosfera, revisão da Fatia 9). Pendência de ferramenta: as sondas da F4 que fixam horário (`probe-f4-agua`,
-> `-golfinho`, `-esfincter`, `-atalho-g`) já falhavam antes de 01/12 (as mesmas 70 ✔ / 5 ✘ antes e depois) — consertar
-> quando ele quiser (com `probe-elites`, `probe-stage3`, `probe-stage4`).
+> F3/F4 com névoa e grão** (o "preto total" levemente enevoado — a Atmosfera, revisão da Fatia 9). Pendência de
+> ferramenta que sobra: `probe-elites` e `probe-stage3` (as da F4 foram consertadas, 📍 01/12 (4) abaixo).
+>
+> 📍 **03/12 — O SOM VIVO E OS AJUSTES DAS LUTAS, NO PROJETO E COMMITADOS (`223db6e7`; ele: *"Pode manter tudo, aplique no projeto, commita e iniciamos as cutscenes"*; NÃO empurrado).**
+> O que entrou, com as palavras dele, as medidas e as regras novas, em duas specs: **`specs/2026-12-03-ambiente-vivo-design.md`** (a mistura, as vozes ouvidas na luta real, o mundo vivo das
+> quatro fases, a segunda leva, os volumes medidos **com e sem a trilha**) e **`specs/2026-12-03-ajustes-das-lutas-design.md`** (as falas que seguem o chefão no fone, as duas notas do Guardião, os
+> tiros na câmera lenta da Besta, a Enguia ¼ viajando, a vida dos elites). Junto entraram a varredura de 01–02/12 e a presença dos chefões, que estavam sem commit.
+> Os créditos: `docs/SONS.md`, refeito por `scripts/_som/_creditos-mundo.py`. ⚠️ **Falta o crédito da NASA / University of Iowa (CC BY 4.0) numa tela do jogo** (é obrigação da licença).
+> As folhas (123 MB de áudio) ficam só no disco dele: `folhas/2026-12-02/` e `folhas/2026-12-03/`.
+> ⚠️ `test-guardiao-lava-jogo` tem 1 falha que **já existia no `0664781c`** (provado num checkout à parte): *"nave PARADA em (60, 60): a lava a acerta"*. Não é do som nem dos ajustes.
+> ⏭️ **A FRENTE DE AGORA: AS CUTSCENES** no mesmo padrão (*"para que elas reflitam essa melhoria que implementamos"*). As decisões dele a respeitar: §10.9, §10.12 e §10.13 da
+> `specs/2026-11-15-bloco-som-design.md` (as cutscenes entre as fases SEM música; os fundos são arquivos dele; a trilha final na 1ª cena; nada atravessa a troca de cena). Depois delas, a etapa 5.
+>
+> 📍 **02/12 (4) — A PRESENÇA APROVADA E NO PROJETO; AS VOZES DOS CHEFÕES (aplicadas e commitadas em 03/12, ver acima).** Ele: *"eu testei cada
+> um dos aprimoramentos do 'presenca-chefoes', gostei do resultado"* → aplicada no `src` (`regrasPresenca.ts`, `PresencaDoChefe.ts`, a camada `presenca`,
+> `StageBoss.voz`), 47 linhas no `SONS.md`, os sons em `public/sfx/presenca`. E pediu *"um pequeno conjunto de 'vozes'"*: a Torre (os tripods de 2005), a
+> Serpente (dragões conversando), a Enguia (o rosnado do T-Rex), o Guardião (biomecânico), a Besta (fala numa língua desconhecida); a Capitânia já
+> está boa. São 38 sons: a tabela, as regras e as fontes na **§7 de `specs/2026-12-02-presenca-chefes-design.md`**; **a folha
+> `folhas/2026-12-02/vozes-chefes/index.html`**; o código foi aplicado em 03/12; os sons se refazem com
+> `_sintetizar-vozes.py` + `_instalar-presenca.mjs` + `_calibrar-presenca.py`.
+> Testes: `test-vozes-jogo.mjs --porta 5174` (21 ✔) e `test-presenca.mjs <src da cópia>`; ⚠️ os dois já esperam as vozes, então falham no projeto até elas entrarem.
+> ⏭️ Ele ouve e diz o que fica; aplicar (`public/sfx/voz`, o catálogo sem `../sfx-proposta`, o `SONS.md`). Depois, perguntar se commita o som todo.
+>
+> 📍 **02/12 (3) — A PRESENÇA DOS CHEFÕES (aprovada depois, ver (4)) E A VARREDURA APLICADA (sem commit).**
+> **Aplicado no `src`:** tudo da varredura (§9 do relatório) com as decisões dele: os sussurros +4,5 dB, congelar os sons na pausa E na
+> mesa de cartas (`Som.congelar`), as explosões das cartas como estavam. Os 13 testes de som no jogo passam, e o `test-som` inteiro.
+> **O pedido novo:** *"sinto falta de sons de bosses em cada luta. Eu joguei sem a trilha e me senti bem solitário, sem emoção, é um monte de
+> efeito sendo usado [...] procure repositorios, conceitos e teorias"*. Medido (`_varrer-luta.mjs`): na 1ª fase de cada luta, **nada do chefão soa em
+> 35–62 % do tempo**, e o que soa é ataque. A pesquisa, o conceito de cada um e as fontes: **`specs/2026-12-02-presenca-chefes-design.md`**.
+> O protótipo: uma camada `presenca` (o leito, o chamado nos silêncios, a dor, o lugar que responde; cede quando um ataque é lido), 44 sons de
+> gravações de domínio público (NPS, NOAA) e síntese, no tom da trilha de cada fase. **A folha para ouvir lado a lado:
+> `folhas/2026-12-02/presenca-chefes/index.html`.** Os
+> sons se refazem com `_sintetizar-presenca.py` + `_instalar-presenca.mjs`.
+> ⏭️ Ele ouve e diz, por chefão, o que fica, o que muda e o que sai. Depois: aplicar (os arquivos em `public/sfx/presenca`, o catálogo, o `SONS.md`,
+> `test-presenca` e um teste no jogo). Seguem abertas as oportunidades O1–O4 e o §7 do relatório.
+>
+> 📍 **02/12 (2) — A VARREDURA COMPLETA DO SOM, E A PROPOSTA DA 5174 AMPLIADA (esperando o ouvido dele; sem commit; nada no
+> `src` do projeto).** Ele: *"Antes de testar, se nesses pontos foram achados pequenos erros de leitura ou regulagem, pode
+> haver outros no sistema de som. Procure por mais desses, mas faça uma varredura completa."* Tudo na **§9 do
+> `plans/2026-12-01-analise-som-START.md`** (12 erros provados, V1–V12, com o antes e o depois). Os que mais pesam:
+> - **sair do breu da Besta deixava a trilha em −28 dB para sempre** (menu e fases seguintes);
+> - **o LASTRO não é contínuo**: 2–3 s de ronco, 4 s de silêncio e um baque a cada volta de 7,5 s;
+> - **o teto de vozes matava laços** (a broca do drone minerador) e cortava o laser, a enguia e a fornalha do cenário;
+> - **12 sons "na escala" que não passavam da trilha**: a escala de 18/11 foi feita em LUFS e sem música, e LUFS conta o grave;
+> - a trilha abria em cima do urro de morte; o GERAL mudava a mistura; 8 laços com clique na emenda.
+>
+> Corrigi duas leituras minhas de 01/12 (§9.2): o E2 estava 3 dB exagerado, e o R1 media energia, não som.
+> (Aplicada no projeto em 02/12 (3).) Os sons se refazem com
+> `scripts/_som/_clarear.mjs` e `_terminus-clareza.mjs`. Medidores novos: `scripts/_som/_varrer-*`.
+> ⏭️ Ele ouve na 5174 (a 5173 = hoje; chaves no §8 e `?claro=0`) e escolhe a altura dos sussurros. Depois: aplicar o patch SEM
+> as chaves, os arquivos em `public/sfx`, o `SONS.md`, os testes, medir de novo. As 4 decisões dele estão no §9.4 (a 1ª:
+> a pausa e a mesa de cartas não congelam os sons).
+> ⚠️ O `test-pausa-jogo` tem 1 falha que já existe hoje, sem relação com o som: *"and the menu has its keyboard back"*.
+>
+> 📍 **02/12 — O ABAFO, A TERMINUS E OS SUSSURROS: A PROPOSTA NA 5174, ESPERANDO O OUVIDO DELE.** Ele, sobre a análise:
+> *"Muitas vezes sinto o som dos efeitos e do cenário muito abafados, por vezes não escuto direito o som do tiro da nave
+> Terminus [...] Sobre os sussurros, é preciso rever então. Sobre as oportunidades, são bem vindas."* Medido
+> (`scripts/_som/_medir-abafo.mjs`, `_medir-breu.mjs`; a seção 8 do relatório `plans/2026-12-01-analise-som-START.md`):
+> nas F2/F4 o mundo fica 6–11 dB SOB a trilha em 1–4 kHz (a faixa da clareza) e 5–10 dB sobre ela no grave; a TERMINUS
+> 12 dB sob a trilha em 1–4 kHz (a X-AELO, que ele ouve bem, 3–5) — o laço M2 nasceu com um corte de 1,8 kHz na
+> síntese, e no espaço leva outro corte de 1,8 kHz; os `fx.*` do cenário nascem 11 dB mais escuros que o tiro da X-AELO
+> e ainda levam o corte da distância; e **no breu a trilha cai −22/−28 dB mas o tocador seguia achando que ela tocava
+> cheia** (a camada dos sussurros cedendo −6 dB e o buraco em 1,6 kHz para uma música que sumiu). **A proposta roda na
+> cópia `scratchpad/clareza` na 5174** (a 5173 = hoje), com chaves na URL para ouvir parte por parte (o relatório §8
+> lista). Medido na proposta: a TERMINUS 3 dB sob a trilha em 2–4 kHz (como a X-AELO), o mundo no nível da trilha na
+> clareza, os sussurros +6 dB no mesmo volume (+9/+12 nas alturas 3 e 6). **NADA no `src` do projeto; sem commit.**
+> ⏭️ Ele ouve, escolhe; aplicar no projeto do jeito certo (os arquivos da TERMINUS e dos sussurros de novo a partir dos
+> originais, `_som-tratar`/`_som-renivelar`; o `Music.escuro` avisando o `Som`; a tabela de distâncias; o interior) com
+> os testes de som; depois a Besta (E2) e as oportunidades (O1–O4, cada uma com folha).
+>
+> 📍 **01/12 (5) — A ANÁLISE DO SOM (ele fora: *"atuar como um sound design de prestígio senior... analisar
+> cuidadosamente... verificar possíveis melhorias, verificar se existe algo errado"*).** O relatório inteiro:
+> **`plans/2026-12-01-analise-som-START.md`**. Nenhum som mexido; só ferramentas e testes (sem commit). O resumo: a
+> arquitetura é sólida e os **11 testes de som no jogo passam (302 ✔)**; o errado é localizado — **os sussurros da
+> Besta** (os dois pedidos dele de 25–26/11 não chegaram: a voz tem teto 1 e o 1,75 toca a 1,0; e a camada `ambiente`
+> cede −6 dB à trilha com um buraco em 1,6 kHz — medido −28,6 LUFS contra o coração a −4,8), **a Besta refeita nunca
+> medida** (o coração que repete 6–7 dB acima da regra, picos acima de 0 dBFS), **3 fundos dele sem crédito** no
+> `SONS.md`, órfãos (4 sons + 12 MB de MP3 de julho no `public/audio`); e o que mudou hoje — **o Explosivo no chefão
+> deixa o LASTRO quase cheio a luta inteira** (5 explosões/s; a trilha não afunda), **as nuvens encostam nos tetos**
+> (23/24 vozes, o limitador tirando 3,9 dB), e **o golpe na trava soa igual ao que fere**. ⏭️ As decisões dele, na
+> ordem do §7 do relatório (1º os sussurros).
+>
+> 📍 **01/12 (4) — AS NOVE SONDAS DA F4 CONSERTADAS (sem commit; pedido dele: *"conserte as sondas da F4 que estão
+> quebradas"*).** Causa por causa, provada antes de cada conserto (nenhum limite afrouxado, o jogo intocado):
+> - **As MESAS que pausam a fase** (desde o draft, 29/11): a do golfinho na morte dele e a do meio em t93 (um salto
+>   além dela a abre no 1º quadro). As sondas não respondiam a mesa: a fase ficava pausada e `getScenes(true)[0]` virava
+>   a cena da mesa (os `undefined`, o "a fase não volta a andar", o esfíncter estourando o tempo). Conserto: cada sonda
+>   desliga as mesas DA SUA PARTIDA, como o sandbox (`cartas.h.semMesas`) — `agua`, `golfinho`, `esfincter`, `atalho-g`,
+>   `moldura`, `visual`, `stage4`.
+> - **A `probe-stage4`**, atrás disso: o golpe de dev no Guardião era `damage(999)` — bastava com 800 de vida, e com 1.000
+>   (30/11) parava no piso da trava por degrau → agora `damage(HP_GUARDIAO)`, lido da classe; as escalas da Besta
+>   refeita (26/11: surge 1,0, luta 0,7 — eram 0,7/0,47 digitados) lidas da classe; o breu pela vida posta em 30% da vida
+>   da classe (a trava por fase segurava o dano); o fim no MENU DO AMANHECER com o resultado (13/11; o `GameOver` ficou
+>   para o treino).
+> - **A `probe-f4-visual`** e a **`probe-f4-moldura`**: os instantes cravados andaram +5 s (a nuvem nova da F4 em t17).
+>   A moldura ainda tinha três esperas na beira da faca: o degrau agora é medido PLACA A PLACA (`Moldura.placas`, n
+>   com n−1; a leitura a leitura somava duas placas quando o headless engasgava — o "maior=16" nunca reproduzido em 3
+>   corridas medidas); a mesa espera o par do regime velho sair (a virada 120 → 76 em t55); a pele C espera a troca
+>   terminar (medido: 5,6 s depois do cenário de t73 — a sonda lia em 6 s).
 >
 > 📍 **01/12 (3) — A ETAPA 4 COMMITADA E EMPURRADA** para `origin/feat/cartas-preview`: `67002a5b` (o código) +
 > `21db1c53` (os docs e as folhas; os GIFs das folhas ficam fora do git pelo `.gitignore`). Ele: *"pode commitar e
@@ -2367,8 +2463,8 @@ contra arte que mudava — o playtest de balanço é este.
 | Atmosfera nas fases (revisão final da 9) | ~~para a CALIBRAGEM~~ (01/12: a (a) vai para a passada dele, etapa 5 do rebalanceamento; a (b) para antes do deploy), com ele jogando: (a) os véus pretos (profundidade 90: `pretoDoCasco`, `veuDaFusao`) recebem névoa e grão — o "preto total" fica levemente enevoado; (b) medir o fps numa GPU integrada fraca (o halo lê 49 amostras por pixel em todo quadro de jogo); (c) `Parallax.setPintura(k, 0)` síncrono não cancela um fade em curso de uma troca anterior (nenhum chamador faz isso hoje) |
 | GDD pilar 5 (26/09) | *"nenhuma imagem vai crua para a tela"* — avaliar a Atmosfera no **menu** e em cada **fase jogável** (só onde não custar a leitura do pilar 3), com o olho dele. As fases e chefões viraram a **FATIA 9**; o menu entra na CALIBRAGEM — ✅ feito no bloco E (20/10, `9ef1347c`: o menu sob a Atmosfera `menu`) |
 | ferramenta | **a sonda de VÍDEO**: as sondas fotografam, e beat de explosão só se julga em movimento. Molde em `scripts/_ver-cargueiro-mov.mjs` |
-| ferramenta | a `probe-f4-moldura` pisca ~1 em 3 — o conserto é a AMOSTRAGEM, nunca afrouxar o número (diagnóstico no START da Fatia 7). ⚠️ 15/10: hoje ela QUEBRA em t≈50 (`s.terrain` undefined em `lerMesas`), igual no código anterior ao bloco B do polimento — a sonda precisa de conserto |
-| ferramenta | a `probe-f4-visual` tem 4 falhas de sonda velha (as trocas de cenário leem `undefined`, a amostragem roda 0 quadros) — conferido em 15/10 |
+| ferramenta | ✅ 01/12 consertada — a `probe-f4-moldura` pisca ~1 em 3 — o conserto é a AMOSTRAGEM, nunca afrouxar o número (diagnóstico no START da Fatia 7). ⚠️ 15/10: hoje ela QUEBRA em t≈50 (`s.terrain` undefined em `lerMesas`), igual no código anterior ao bloco B do polimento — a sonda precisa de conserto. (01/12: a quebra era a mesa do golfinho pausando a fase; o degrau passou a ser medido placa a placa — ver o 📍 01/12 (4)) |
+| ferramenta | ✅ 01/12 consertada — a `probe-f4-visual` tem 4 falhas de sonda velha (as trocas de cenário leem `undefined`, a amostragem roda 0 quadros) — conferido em 15/10. (01/12: era a mesa do golfinho pausando a fase; e os instantes andaram +5 s) |
 | repositório | ✅ 26/09 — todas as `feat/*` apagadas (as 8 locais e a do `origin`); só resta a `main` |
 | Fatia 8 | tirar o `?pulso=17` de `src/scenes/final/dentro.ts` e o `f8-pulso-17.png` se ele ficar com a seed 3 (é código de comparação) |
 
