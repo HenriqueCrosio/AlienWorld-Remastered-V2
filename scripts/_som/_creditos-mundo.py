@@ -3,13 +3,16 @@
 #   python scripts/_som/_creditos-mundo.py
 import json, re
 J = lambda p: json.load(open(p, encoding='utf-8')); RAW = 'assets/raw/sons/'; cat = open('src/som/catalogoSons.ts', encoding='utf-8').read(); nomes = re.findall(r"^  '((?:voz|mundo)\.[\w.]+)':", cat, re.M)
-M, V, P = J(RAW + 'mundo/_lista.json'), J(RAW + 'voz-gerada/_lista.json'), {v[0]: v[2] for k, v in J(RAW + 'voz-gerada/_pedidos.json').items() if isinstance(v, list)}
+K = J(RAW + 'cena/_lista.json'); M, V, P = J(RAW + 'mundo/_lista.json'), J(RAW + 'voz-gerada/_lista.json'), {v[0]: v[2] for k, v in J(RAW + 'voz-gerada/_pedidos.json').items() if isinstance(v, list)}
 NASA = 'NASA / University of Iowa'; CC = 'CC BY 4.0 (crédito obrigatório)'; IOWA = 'https://space.physics.uiowa.edu/space-audio'; NPS = 'U.S. National Park Service'; PX = ('gerado na conta dele', 'PixelLab (conta dele)', '—')
 chave = lambda n: re.sub(r'^(f\d)\.(cav|neb|agua)([A-Z])', lambda m: f'{m[1]}{m[2]}.{m[3].lower()}', n)
 REAIS = {'f3.nebAssobio1': 'sonda Polar, assobio', 'f3.nebAssobio2': 'sonda Polar, assobio', 'f3.nebPires': 'sonda Polar, pires auroral', 'f3.nebCoroReal': 'sondas Van Allen, coro', 'f3.nebOndaReal': 'sondas Van Allen, coro de plasma', 'f3.nebCosmo': 'sondas Van Allen e Juno (perto de Europa)'}
 GRAVES = {'f1.grave': 'f1.invasor', 'f2.grave': 'f2.casco1', 'f3.grave': 'f3.sino', 'f4.grave': 'f4.osso1'}
 def mundo(n):
     c = n[6:]
+    if c.startswith('cut.'):
+        k = f'{c[4]}.{c[5].lower()}{c[6:]}'; dois = f' + "{K["l.longe2"][1]}"' if k == 'l.radio' else ''; feito = 'as sílabas trocam de lugar: nunca vira palavra' + ('; falha e estática' if k in ('d.radio1', 'd.radio2', 'l.radio') else '; some aos pedaços' if k.startswith('f.radio') else '') if re.search('radio|torre|panico|anuncio', k) else 'aberto em estéreo e fechado em laço' if k.endswith('.ar') else 'aparado e nivelado'
+        return ('PixelLab `create_sound_effect`', *PX, f'prompt: "{K[k][1]}"{dois}; {feito} (`_montar-cena.py`)')
     if c in REAIS: return f'ondas de plasma do espaço: {REAIS[c]}', NASA, CC, IOWA, 'limpo por espectro e desacelerado 2 a 3,5 vezes (`_montar-mundo.py`)'
     if c == 'f3.nebGrave': return 'NOAA PMEL · baleia-azul (`atlblue`) + tons do projeto', 'NOAA PMEL Acoustics Program · o projeto', 'informação pública, citar a fonte', 'https://www.pmel.noaa.gov/acoustics/multimedia.html', 'esticado até virar lugar, no tom da trilha da fase (`_montar-mundo.py`)'
     if c in GRAVES: return f'tons do projeto + PixelLab (`{GRAVES[c]}`)', 'o projeto · gerado na conta dele', 'próprio · PixelLab (conta dele)', '—', 'o som esticado até virar lugar, no tom da trilha da fase (`_montar-mundo.py`)'
@@ -27,7 +30,7 @@ def voz(n):
     if p: return ('PixelLab `create_sound_effect`', *PX, f'prompt: "{p}"; {m}')
     return (*SINT[c.split('.')[0]], f'`_sintetizar-vozes.py`; {m}')
 CAB = '| nome | arquivo | fonte | autor | licença | link | o que foi feito |\n|---|---|---|---|---|---|---|\n'
-tab = lambda pre, f: CAB + ''.join(f"| `{n}` | `{pre}/{n}` | {' | '.join(x.replace('|', '/') for x in f(n))} |\n" for n in nomes if n.startswith(pre + '.'))
+tab = lambda pre, f: CAB + ''.join(f"| `{n}` | `{'cena' if '.cut.' in n else pre}/{n}` | {' | '.join(x.replace('|', '/') for x in f(n))} |\n" for n in nomes if n.startswith(pre + '.'))
 texto = ('\n## As vozes dos chefões (02–03/12)\n\n> Pedidos e ids em `assets/raw/sons/voz-gerada/`; as frases da Besta em `assets/raw/sons/voz-besta/_frases.json`. (A presença, acima, foi aberta em estéreo em 03/12, e o `presenca.torre.chama1` refeito a meia velocidade.)\n\n' + tab('voz', voz)
-         + '\n## O mundo vivo (03/12)\n\n> Os originais em `assets/raw/sons/mundo/` (pedidos em `_lista.json`, ids em `_origem.json`) e `assets/raw/sons/espaco/`. **Crédito obrigatório nos créditos do jogo: "Space sounds: NASA / University of Iowa (CC BY 4.0)".**\n\n' + tab('mundo', mundo))
+         + '\n## O mundo vivo (03/12)\n\n> Os originais em `assets/raw/sons/mundo/` (pedidos em `_lista.json`, ids em `_origem.json`), `assets/raw/sons/cena/` (as cutscenes, 03–04/12) e `assets/raw/sons/espaco/`. Os 30 sons antigos das cutscenes foram só abertos em estéreo, com o mesmo meio (`_montar-cena.py --abrir`). **Crédito obrigatório nos créditos do jogo: "Space sounds: NASA / University of Iowa (CC BY 4.0)".**\n\n' + tab('mundo', mundo))
 d = open('docs/SONS.md', encoding='utf-8', newline='').read(); crlf = '\r\n' in d; d = d.replace('\r\n', '\n'); i = d.find('\n## As vozes dos chefões (02–03/12)'); d = (d[:i] if i >= 0 else d.rstrip('\n') + '\n') + texto; open('docs/SONS.md', 'w', encoding='utf-8', newline='').write(d.replace('\n', '\r\n') if crlf else d); print(len(nomes), 'linhas')

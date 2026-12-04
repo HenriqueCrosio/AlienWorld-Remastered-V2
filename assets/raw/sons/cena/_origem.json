@@ -1,0 +1,272 @@
+{
+ "a.oficina3": {
+  "id": "1cc96220-8bdf-479c-a299-d50da2dd9cec",
+  "seconds": 5,
+  "prompt": "heavy ammunition belts being loaded into a starfighter cannon, metal links feeding rhythmically, a bolt locking, hangar echo, no music"
+ },
+ "a.torre1": {
+  "id": "b12d7c90-02b9-471b-a125-cd3a0c9be773",
+  "seconds": 4.5,
+  "prompt": "a calm flight deck controller talking a pilot down over a radio, professional filtered voice, squelch clicks, unintelligible, no music"
+ },
+ "a.oficina2": {
+  "id": "f9639011-aa5e-41c4-bf4c-0e1e6875c420",
+  "seconds": 5,
+  "prompt": "a thick fuel hose coupling onto a starfighter: a metal lock turning, fluid rushing through the pipe under pressure, then released, no music"
+ },
+ "a.oficina4": {
+  "id": "8356823b-78c2-4f1d-aa14-60cb580fd269",
+  "seconds": 6,
+  "prompt": "a giant aircraft elevator platform moving far away inside a carrier ship: deep motors, chains, a distant heavy stop, big echo, no music"
+ },
+ "a.oficina1": {
+  "id": "6bdc4143-61b2-48cf-b016-e537dff9f291",
+  "seconds": 5,
+  "prompt": "mechanics repairing a starfighter in a huge metal hangar: an impact wrench in short bursts, a panel dropped and slid, echo, no voices, no music"
+ },
+ "a.sobe": {
+  "id": "be481631-3143-4798-ba24-d6c93f076eee",
+  "seconds": 8,
+  "prompt": "a colossal battleship hull rising right beneath you: enormous slow passing rumble, long thruster bursts, hull plates groaning, very deep and wide stereo, no explosions, no music"
+ },
+ "a.torre2": {
+  "id": "8b7038da-b4c9-44f6-9033-a55bb6c6b997",
+  "seconds": 4,
+  "prompt": "two flight deck operators answering each other on a military radio, quick and calm, squelch clicks between them, unintelligible, no music"
+ },
+ "a.trava": {
+  "id": "2cee6442-b798-421c-b401-ad587393784c",
+  "seconds": 4,
+  "prompt": "heavy magnetic clamps locking a landed starfighter onto a metal deck: two deep clanks, a hydraulic hiss, a settling hum, no music"
+ },
+ "a.ar": {
+  "id": "6ef9cffe-b0c8-4479-8e4e-f87246a29970",
+  "seconds": 22,
+  "prompt": "the landing deck of a colossal military space carrier: huge quiet ventilation, deep reactor hum, far away machinery and echoing metal, wide stereo, calm, continuous, no alarms, no voices, no music"
+ },
+ "a.solda": {
+  "id": "d4baaa59-87fc-4fe5-b67a-79ce2f1c3085",
+  "seconds": 4,
+  "prompt": "welding on a spaceship hull: crackling arc bursts and falling sparks, close, hangar echo, no music"
+ },
+ "a.anuncio": {
+  "id": "1632682b-7f92-4bbf-b08e-b28d9911bb6c",
+  "seconds": 5,
+  "prompt": "a soft two tone chime and a calm announcement over the loudspeakers of a huge metal hangar, very echoing and distant, unintelligible, no music"
+ },
+ "a.panico1": {
+  "id": "ecf0569a-245c-48b7-8911-b6ab2b844885",
+  "seconds": 4,
+  "prompt": "the bridge of a warship shouting over the radio as missiles hit, several voices in panic, metal screaming behind them, cut off by static, unintelligible, no music"
+ },
+ "a.panico2": {
+  "id": "d437f385-79ab-4c38-a700-ed893488e6c8",
+  "seconds": 3.5,
+  "prompt": "one man screaming a last order on a military radio while everything explodes, then dead static, unintelligible, no music"
+ },
+ "a.racha": {
+  "id": "465ae3e7-5ea7-4c5a-ad0b-c924888f6e18",
+  "seconds": 7,
+  "prompt": "a colossal warship breaking apart: giant steel beams tearing and bending, deep hull groans, compartments collapsing one after another, huge low end, wide stereo, no voices, no music"
+ },
+ "a.descomp": {
+  "id": "70517f66-deea-4976-8ab2-209a0c5038b0",
+  "seconds": 5,
+  "prompt": "air roaring out of a ruptured spaceship hull into the vacuum, a howling rush that thins out into silence, no voices, no music"
+ },
+ "a.detritos": {
+  "id": "c950ff5f-dd2a-4d0d-91c6-a681bbb3ca81",
+  "seconds": 4.5,
+  "prompt": "a storm of metal debris pelting the hull of a small fighter escaping an explosion, sharp hits on both sides, wide stereo, no music"
+ },
+ "d.ar": {
+  "id": "31d24141-2f79-41d7-810a-6787070cc239",
+  "seconds": 22,
+  "prompt": "a lonely mining dock bolted to an asteroid: transformers humming, cables swaying and creaking softly, small machines far away, empty and wide stereo, continuous, no voices, no music"
+ },
+ "d.radio1": {
+  "id": "aabaa86b-cd9a-45fa-9cad-ae38304bb7ab",
+  "seconds": 4.5,
+  "prompt": "a tired old miner answering a docking call on a weak radio, relieved, heavy static, unintelligible, no music"
+ },
+ "d.radio2": {
+  "id": "b0ea27c2-2059-4839-bb6c-f1274e35dd3a",
+  "seconds": 4,
+  "prompt": "an automated docking computer voice breaking up on a weak radio, robotic, static, unintelligible, no music"
+ },
+ "d.cabo1": {
+  "id": "a07ef9ce-ea1b-4935-94e6-1bf2d3c37543",
+  "seconds": 6,
+  "prompt": "colossal steel cables holding floating asteroids, stretching under tension: slow deep creaks and a long metallic moan, no music"
+ },
+ "d.cabo2": {
+  "id": "3f4789c3-3d53-4827-b9f4-0d6f41f9225d",
+  "seconds": 5,
+  "prompt": "a giant steel cable under tension pinging and singing like a huge string, a low twang travelling away, no music"
+ },
+ "d.luz": {
+  "id": "5e0d0272-0be2-46bd-9b86-a6c56f286733",
+  "seconds": 3,
+  "prompt": "a failing industrial floodlight: electric buzz, flicker, a pop and the buzz coming back, no music"
+ },
+ "d.guindaste": {
+  "id": "b856e5d7-c767-4fee-b7a0-65c367bbe90a",
+  "seconds": 6,
+  "prompt": "an old dock crane moving a container slowly: rusty gears, a swinging chain, a dull metal stop, distant, no music"
+ },
+ "d.gerador": {
+  "id": "e961fb62-819e-4809-9bed-0f40ffb49217",
+  "seconds": 6,
+  "prompt": "an old power generator coughing, almost dying and picking up again, deep diesel and electric hum, distant, no music"
+ },
+ "d.manta": {
+  "id": "b575b83e-5706-4393-b433-8f0bf44b1aec",
+  "seconds": 7,
+  "prompt": "an unknown living alien ship asleep on a dock: slow wet breath, a deep whale-like purr, something inside stirring and calling softly, close and mysterious, no music"
+ },
+ "d.manta2": {
+  "id": "faf0ecf8-dae8-466e-a4b7-c4169d073ab0",
+  "seconds": 5,
+  "prompt": "a living alien ship waking up: a low rising purr, wet membranes unfolding, a soft curious whale call, no music"
+ },
+ "d.sobrecarga": {
+  "id": "07e1319f-4a62-47c4-9df3-69e95731869c",
+  "seconds": 5,
+  "prompt": "a power station overloading: an electric surge rising, transformers bursting one after another, arcs snapping on both sides, no siren, no music"
+ },
+ "d.panico": {
+  "id": "5e3251ff-c1fa-4e7f-9852-77a72fcbc10c",
+  "seconds": 4,
+  "prompt": "miners shouting on a radio while their station falls apart, panic and static, unintelligible, no music"
+ },
+ "d.racha": {
+  "id": "be29f4bf-b4a4-4249-9fd5-f4f885ccb632",
+  "seconds": 7,
+  "prompt": "a huge metal platform tearing off an asteroid: steel supports snapping, rock cracking, everything sliding down, deep and wide stereo, no voices, no music"
+ },
+ "l.ar": {
+  "id": "2e8a5525-e440-4e6c-a435-3dff20a1f3dd",
+  "seconds": 22,
+  "prompt": "inside a dead hangar within a colossal living creature: wet walls breathing slowly, a low organic resonance, dripping, metal ticking, dark and wide stereo, continuous, no voices, no music"
+ },
+ "l.nave": {
+  "id": "e99a2172-d931-47db-bb31-7fb04ae276dc",
+  "seconds": 6,
+  "prompt": "a damaged starfighter dying in flight: the engine coughing and cutting out, electric failures sputtering, power draining down, no siren, no music"
+ },
+ "l.radio": {
+  "id": "1b01466b-1fbe-4a5e-aa95-47c55d4e31cf",
+  "seconds": 4.5,
+  "prompt": "a pilot calling for help on a radio that nobody answers, breaking into heavy static, unintelligible, desperate, no music"
+ },
+ "l.boca1": {
+  "id": "fc6b8612-5c11-453d-8685-3c9433f1521b",
+  "seconds": 3,
+  "prompt": "a colossal creature's throat pulsing: a wet inhale and a deep throb of energy swelling inside, close, no roar, no music"
+ },
+ "l.boca2": {
+  "id": "be7baca4-8606-41ae-83d7-bd2c962f63c2",
+  "seconds": 3,
+  "prompt": "giant wet jaws slowly opening and closing once, teeth sliding, a low hungry gurgle, close, no roar, no music"
+ },
+ "l.boca3": {
+  "id": "221cd5b8-6f64-4f50-83aa-362ee12f38b7",
+  "seconds": 3,
+  "prompt": "a colossal throat exhaling hot air with a low organic hum fading, wet, close, no roar, no music"
+ },
+ "l.carcaca1": {
+  "id": "8bbf9f74-0694-4e6c-8554-f337be78dd6c",
+  "seconds": 6,
+  "prompt": "a pile of wrecked spaceships settling inside a dark hangar: steel groaning, a plate sliding and falling, long echo, no music"
+ },
+ "l.carcaca2": {
+  "id": "631e96a2-9d69-4a29-8495-9372f60af9ff",
+  "seconds": 5,
+  "prompt": "a wrecked starfighter's canopy creaking open by itself in a dark hangar, metal whining, then a small clang far away, no music"
+ },
+ "l.faisca1": {
+  "id": "1b7ee10d-7ab2-4970-a4b8-3c244f372c98",
+  "seconds": 2,
+  "prompt": "a broken electric junction sparking once, sharp crackle and falling sparks, hangar echo, no music"
+ },
+ "l.faisca2": {
+  "id": "7565cdb3-8b05-4d4b-b9aa-fc200b629f59",
+  "seconds": 2,
+  "prompt": "a short electric arc snapping and buzzing in a dark metal room, sparks falling, no music"
+ },
+ "l.parede": {
+  "id": "f279f41a-ed29-4be0-851f-787ae778909d",
+  "seconds": 6,
+  "prompt": "something large crawling slowly inside the metal walls of a dark hangar, scraping and wet, passing from left to right, no voices, no music"
+ },
+ "l.dor": {
+  "id": "fbf2fd64-6ad7-4a9f-85d1-aa44b6f1a2e1",
+  "seconds": 5,
+  "prompt": "a colossal creature screaming in pain as its mouth burns from inside, a wet monstrous shriek with a deep bellow under it, very close, no music"
+ },
+ "l.fecha": {
+  "id": "e0b8a206-4a3a-4561-9d47-7bfb643a34f2",
+  "seconds": 3,
+  "prompt": "giant jaws slamming shut: heavy teeth clashing, wet flesh, a deep final thud with long echo, no music"
+ },
+ "l.desaba": {
+  "id": "7bf81bcf-f170-41bd-8d52-6c323769de12",
+  "seconds": 7,
+  "prompt": "the ceiling of a gigantic hangar collapsing in waves: steel, bones and wreckage crashing down closer and closer, huge low end, wide stereo, no voices, no music"
+ },
+ "f.uivo": {
+  "id": "5def51d9-9309-4134-b517-475f833fc104",
+  "seconds": 8,
+  "prompt": "a colossal dying creature heard from far away in space: one very long descending moan, half whale half machine, losing its strength, sad, no music"
+ },
+ "f.restos": {
+  "id": "7d709ea7-bcfe-420b-ac51-81e95a845010",
+  "seconds": 8,
+  "prompt": "pieces of a colossal broken body drifting past a small ship: soft muffled thuds, bones and steel plates scraping slowly, both sides, quiet, no music"
+ },
+ "f.cai": {
+  "id": "0c8fc7b9-c08a-4d28-98f1-774852315f4c",
+  "seconds": 8,
+  "prompt": "a colossal burning body falling through the atmosphere: roaring fire and tearing air growing closer, distant thunder cracks, wide stereo, no impact, no music"
+ },
+ "f.onda": {
+  "id": "8a468d7d-c930-4e9c-8fc6-604e7a744e56",
+  "seconds": 7,
+  "prompt": "the shockwave of a colossal impact rolling over a valley: a wall of wind arriving, windows bursting far away, then dust and small debris raining down, wide stereo, no music"
+ },
+ "f.desmorona": {
+  "id": "35ccb577-cf8e-4607-906c-66eebd8ca6cc",
+  "seconds": 6,
+  "prompt": "a burning building collapsing far away in a ruined colony at night, beams breaking, embers and dust, long echo, no voices, no music"
+ },
+ "f.estala": {
+  "id": "5358f175-8b66-4fa1-97d3-c4c1c1302c14",
+  "seconds": 6,
+  "prompt": "a colossal hot metal carcass cooling down: deep slow ticks and pings, a plate bending, quiet, no music"
+ },
+ "f.radio1": {
+  "id": "d4457434-67d9-4e9e-b4aa-e2b56f4187be",
+  "seconds": 6,
+  "prompt": "survivors on a radio after a battle: disbelief, someone laughing and crying at the same time, others joining, weak signal, unintelligible, no music"
+ },
+ "f.radio2": {
+  "id": "b994a590-0fc1-4ad7-b921-00694d56f306",
+  "seconds": 5,
+  "prompt": "a tired man's calm voice on a weak radio after the war is over, long pauses, soft static, unintelligible, no music"
+ },
+ "f.sopro": {
+  "id": "b488a6cf-2fb7-436d-8f30-0618739428fb",
+  "seconds": 8,
+  "prompt": "the last breath of a dying colossal creature: a very long hot exhale through broken ribs and pipes, slowly fading to nothing, no music"
+ },
+ "f.costela": {
+  "id": "4f83e747-a7b7-4a42-bb89-14a26f5ec4da",
+  "seconds": 5,
+  "prompt": "the giant ribcage of a dead colossal creature settling, bones creaking deeply and dust falling, no music"
+ },
+ "l.longe2": {
+  "id": "955cd790-64a8-4498-a84b-a32d834954d3",
+  "seconds": 6,
+  "prompt": "a woman calling out a name far away, long desperate vowels, weak voice, then silence, invented language, dry, no background, no music"
+ }
+}

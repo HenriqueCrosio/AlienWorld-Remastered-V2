@@ -15,14 +15,14 @@ const r = await page.evaluate(async (so) => {
   const [a, b] = coef(); const k1 = ctx.createIIRFilter(a[0], a[1]); const k2 = ctx.createIIRFilter(b[0], b[1]); S.fimNo.connect(k1).connect(k2); const p = ctx.createScriptProcessor(1024, 2, 1); k2.connect(p); const z = ctx.createGain(); z.gain.value = 0; p.connect(z).connect(ctx.destination);
   let e = []; p.onaudioprocess = (x) => { const L = x.inputBuffer.getChannelData(0); const R = x.inputBuffer.getChannelData(1); let s = 0; for (let i = 0; i < L.length; i++) s += L[i] * L[i] + R[i] * R[i]; e.push(s / L.length); };
   const w = Math.round(0.4 * sr / 1024); const out = []; let lugar = null;
-  const nomes = Object.keys(SONS).filter((n) => new RegExp(so).test(n)); const lugarDe = (n) => (/mundo\.f1\.cav/.test(n) ? 'caverna' : /mundo\.f1/.test(n) ? 'atmosfera' : /mundo\.f4\.agua/.test(n) ? 'agua' : /mundo\.f4/.test(n) ? 'interior' : 'cabine');
+  const nomes = Object.keys(SONS).filter((n) => new RegExp(so).test(n)); const lugarDe = (n) => (/mundo\.cut\.f(Onda|Desmorona|Estala|Costela|Radio|Sopro)/.test(n) ? 'atmosfera' : /mundo\.f1\.cav/.test(n) ? 'caverna' : /mundo\.f1/.test(n) ? 'atmosfera' : /mundo\.f4\.agua/.test(n) ? 'agua' : /mundo\.f4/.test(n) ? 'interior' : 'cabine');
   // (the menu's thunder came by its own timer into the middle of a measurement: only what is measured may sound)
   const tocar = S.tocar.bind(S); S.tocar = (n, o) => (nomes.includes(n) ? tocar(n, o) : null);
   nomes.sort((x, y) => lugarDe(x).localeCompare(lugarDe(y)));
   for (const n of nomes) {
     if (lugarDe(n) !== lugar) { lugar = lugarDe(n); S.trocarDeCena(lugar, 50); await esp(600); S.trazer(nomes.filter((x) => lugarDe(x) === lugar)); for (let i = 0; i < 100 && !nomes.filter((x) => lugarDe(x) === lugar).every((x) => S.tem(x)); i++) await esp(100); }
     if (!S.tem(n)) { out.push({ nome: n, erro: 'não chegou' }); continue; }
-    e = []; const d = SONS[n]; const v0 = d.variacao; d.variacao = { tom: 0, vol: 0 }; const l = d.laco ? S.laco(n, 1) : null; if (!l) S.tocar(n, { x: 250 }); await esp(d.laco ? 5000 : S.duracao(n) * 1000 + 250); d.variacao = v0; const s = e.slice(); if (l) l.parar(40); else S.calar(n, 20); await esp(d.distancia ? 500 : 180);
+    e = []; const d = SONS[n]; const v0 = d.variacao; d.variacao = { tom: 0, vol: 0 }; const l = d.laco ? S.laco(n, 1) : null; if (!l) S.tocar(n, S.achar(n).buffer.numberOfChannels > 1 || /cut[.].*(Radio|Torre|Panico)/.test(n) ? {} : { x: 250 }); await esp(d.laco ? 5000 : S.duracao(n) * 1000 + 250); d.variacao = v0; const s = e.slice(); if (l) l.parar(40); else S.calar(n, 20); await esp(d.distancia ? 500 : 180);
     let m = 0; for (let i = 0; i + w <= s.length; i++) m = Math.max(m, s.slice(i, i + w).reduce((q, x) => q + x, 0) / w); const med = s.reduce((q, x) => q + x, 0) / s.length; const lu = (x) => +(-0.691 + 10 * Math.log10(x + 1e-12)).toFixed(1); out.push({ nome: n, laco: !!d.laco, volume: d.volume, distancia: d.distancia ?? null, lugar, lufs: lu(d.laco ? med : m) });
   }
   return out;

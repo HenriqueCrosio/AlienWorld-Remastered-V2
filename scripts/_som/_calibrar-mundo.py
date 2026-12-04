@@ -13,16 +13,22 @@ ALVO = [(r'f1\.(caca|alien|drones|duelo|missil)', -18.5), (r'f1\.(esquadra|trans
 # gun; the F1 and the F3 a little; the F4 he had said is good as it is. (The beds stay.)
 DESCE = [(r'f2\.min', 0), (r'^f2\.rad', -3), (r'^f2\.', -4.5), (r'^f[13]\.', -2.5), (r'', 0)]
 PERTO = 3
+# THE CUTSCENES (03/12): composed, so every sound is brought exactly to its step. No music under the first three: the bed around −28, what works around the player −24, a radio −20.5 (he has
+# to catch the voice, never the words), what is colossal −13 to −16 (the old chain peaked at −10 and stays the loudest thing)
+CUT = [(r'[adl]Ar$', -28), (r'Panico', -17), (r'Torre|dRadio|lRadio', -22.5), (r'fRadio1', -29), (r'fRadio2', -31), (r'aOficina4|aAnuncio|dCabo|dGuindaste|dGerador|Carcaca', -25), (r'aOficina|aSolda|aTrava', -24), (r'dLuz|Faisca', -26.5), (r'dManta$', -22.5), (r'dManta2', -20),
+       (r'Boca', -26.5), (r'lParede', -24), (r'lNave', -20), (r'aSobe', -19), (r'[ad]Racha|lDesaba', -15.5), (r'aDescomp', -18), (r'aDetritos', -19), (r'dSobrecarga', -17), (r'lDor', -13.5), (r'lFecha', -14), 
+       # (the end has his track: what is new goes round it)
+       (r'fUivo', -22.5), (r'fRestos', -26), (r'fCai|fOnda', -17), (r'fDesmorona|fCostela', -25), (r'fEstala', -26), (r'fSopro', -24)]
 so = re.compile(sys.argv[sys.argv.index('--so') + 1]) if '--so' in sys.argv else re.compile('')
 L = json.load(open(sys.argv[1], encoding='utf-8')); p = sys.argv[2]; s = open(p, encoding='utf-8', newline='').read()
 for l in L:
     if 'erro' in l: print(l); continue
     if not so.search(l['nome']): continue
-    c = l['nome'].split('.', 1)[1]; alvo = next(v for r, v in ALVO if re.search(r, c)) + next(v for r, v in DESCE if re.search(r, c))
+    c = l['nome'].split('.', 1)[1]; corte = c.startswith('cut.'); alvo = next(v for r, v in CUT if re.search(r, c)) if corte else next(v for r, v in ALVO if re.search(r, c)) + next(v for r, v in DESCE if re.search(r, c))
     # (the menu's thunder had got into every measurement of 03/12: the sounds were up to 15 dB apart. What is over its step comes down to it; what is under is
     # only brought within `PERTO` of it — he had heard them quieter, and asked for less, not more. The beds stay as he heard them.)
-    if re.search(r'\.(ar|grave|cavAr|nebAr|nebGrave|aguaAr)$', c): continue
-    if l['lufs'] < alvo: alvo = max(l['lufs'], alvo - PERTO)
+    if not corte and re.search(r'\.(ar|grave|cavAr|nebAr|nebGrave|aguaAr)$', c): continue
+    if not corte and l['lufs'] < alvo: alvo = max(l['lufs'], alvo - PERTO)
     v = l['volume'] * 10 ** ((alvo - l['lufs']) / 20); teto = v > 1; v = round(min(1, max(.02, v)), 3)
     print(f"{c:18s} {l['lufs']:6.1f} → {alvo:6.1f}   vol {l['volume']:.2f} → {v:.3f}{'  NO TETO' if teto else ''}")
     if '--so-ver' not in sys.argv: s, k = re.subn(rf"('{re.escape(l['nome'])}': \w+\('[\w.]+', )[0-9.]+", rf"\g<1>{v:g}", s); assert k == 1, (l['nome'], k)

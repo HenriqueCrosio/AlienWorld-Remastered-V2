@@ -5,7 +5,7 @@
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 const src = process.argv[2] ?? 'src'; const imp = (f) => import(pathToFileURL(resolve(src, f)).href);
-const { LUGARES_DA_FASE, MUNDOS, NAVE, RITMO, RelogioDoMundo, deriva, motorTosse, motorVivo, sonsDoMundo } = await imp('som/regrasMundo.ts'); const { SONS } = await imp('som/catalogoSons.ts');
+const { CENAS, CENA_DEPOIS, LUGARES_DA_FASE, MUNDOS, NAVE, RITMO, RelogioDoMundo, deriva, motorTosse, motorVivo, sonsDaCena, sonsDoMundo } = await imp('som/regrasMundo.ts'); const { SONS } = await imp('som/catalogoSons.ts');
 let falhas = 0; const ok = (c, m, e) => { console.log(`${c ? '✔' : '✘'} ${m}${!c && e !== undefined ? `  ${JSON.stringify(e)}` : ''}`); if (!c) falhas++; };
 const semente = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647; const DT = 1 / 60;
 const q = (o = {}) => ({ lugar: 'f2', nave: 'xaelo', chefe: false, ocupado: false, cheio: false, avariada: false, golpe: false, ...o });
@@ -13,11 +13,13 @@ const corre = (r, s, f) => { const d = []; for (let t = 0; t < s; t += DT) for (
 {
   const todos = Object.keys(MUNDOS).flatMap((l) => sonsDoMundo([l], 'xaelo')).concat(sonsDoMundo([], 'terminus'), sonsDoMundo([], 'charybdis'));
   ok(todos.every((n) => SONS[n]?.sobDemanda), 'every sound of the world is in the catalogue, brought by its stage', [...new Set(todos.filter((n) => !SONS[n]?.sobDemanda))]);
-  const usados = new Set(todos); ok(Object.keys(SONS).filter((n) => n.startsWith('mundo.')).every((n) => usados.has(n)), 'and none was made for nothing', Object.keys(SONS).filter((n) => n.startsWith('mundo.') && !usados.has(n)));
+  for (const c of Object.keys(CENAS)) todos.push(...sonsDaCena(c, 'xaelo')); const usados = new Set(todos); ok(Object.keys(SONS).filter((n) => n.startsWith('mundo.')).every((n) => usados.has(n)), 'and none was made for nothing', Object.keys(SONS).filter((n) => n.startsWith('mundo.') && !usados.has(n)));
   ok(Object.values(MUNDOS).flatMap((m) => m.camadas).every((c) => SONS[c.nome].laco && SONS[c.nome].camada === 'ambiente') && Object.values(NAVE).every((n) => SONS[n.laco].laco && SONS[n.laco].camada === 'motor'), 'the layers are loops of the place, the ship\'s of the engine\'s');
-  ok(Object.values(LUGARES_DA_FASE).flat().length === Object.keys(MUNDOS).length, 'every place belongs to a stage');
+  const das = [...Object.values(LUGARES_DA_FASE).flat(), ...Object.values(CENAS).flatMap((c) => c.lugares), 'cut.doca.vazia']; ok(das.length === Object.keys(MUNDOS).length && das.every((l) => MUNDOS[l]), 'every place belongs to a stage or to a cutscene', Object.keys(MUNDOS).filter((l) => !das.includes(l)));
+  ok([1, 2, 3, 4].every((f) => CENA_DEPOIS[f] && sonsDaCena(CENA_DEPOIS[f], 'charybdis').every((n) => SONS[n])), 'and each stage knows the cutscene after it');
 }
-for (const lugar of Object.keys(MUNDOS)) {
+// (the way in of a cutscene, `.voo`, is the script's: the place has only its air there)
+for (const lugar of Object.keys(MUNDOS).filter((l) => !l.endsWith('.voo'))) {
   const d = corre(new RelogioDoMundo(semente(11)), 240, { lugar }); const t = d.map((x) => x.t); const curto = lugar === 'f1.caverna' || lugar === 'f4.agua';
   let maior = 0; for (let i = 1; i < t.length; i++) maior = Math.max(maior, t[i] - t[i - 1]);
   const min = d.length / 4; ok(min >= 12 && min <= (curto ? 42 : 34) && maior < (MUNDOS[lugar].ritmo?.vazio ?? RITMO.vazio) + 2, `${lugar}: ${min.toFixed(0)} things a minute, the longest wait ${maior.toFixed(1)} s`);
