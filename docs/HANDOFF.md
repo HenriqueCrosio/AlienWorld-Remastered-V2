@@ -28,15 +28,15 @@ sprite que se desfaz nos próprios pixels).
 > F3/F4 com névoa e grão** (o "preto total" levemente enevoado — a Atmosfera, revisão da Fatia 9). Pendência de
 > ferramenta que sobra: `probe-elites` e `probe-stage3` (as da F4 foram consertadas, 📍 01/12 (4) abaixo).
 >
-> 📍 **03/12 — O SOM VIVO E OS AJUSTES DAS LUTAS, NO PROJETO E COMMITADOS (`223db6e7`; ele: *"Pode manter tudo, aplique no projeto, commita e iniciamos as cutscenes"*; NÃO empurrado).**
+> 📍 **03/12 — O SOM VIVO E OS AJUSTES DAS LUTAS, NO PROJETO E COMMITADOS (`223db6e7`; ele: *"Pode manter tudo, aplique no projeto, commita e iniciamos as cutscenes"*; empurrado em 04/12).**
 > O que entrou, com as palavras dele, as medidas e as regras novas, em duas specs: **`specs/2026-12-03-ambiente-vivo-design.md`** (a mistura, as vozes ouvidas na luta real, o mundo vivo das
 > quatro fases, a segunda leva, os volumes medidos **com e sem a trilha**) e **`specs/2026-12-03-ajustes-das-lutas-design.md`** (as falas que seguem o chefão no fone, as duas notas do Guardião, os
 > tiros na câmera lenta da Besta, a Enguia ¼ viajando, a vida dos elites). Junto entraram a varredura de 01–02/12 e a presença dos chefões, que estavam sem commit.
-> Os créditos: `docs/SONS.md`, refeito por `scripts/_som/_creditos-mundo.py`. O crédito da NASA / University of Iowa (CC BY 4.0, obrigatório) vai no `public/CREDITS.txt`, junto com o jogo; ⚠️ **no deploy, pôr a mesma linha na página do jogo, com o link** (ele perguntou se no código valia: só no código não, o
+> Os créditos: `docs/SONS.md`, refeito por `scripts/_som/_creditos-mundo.py`. O crédito da NASA / University of Iowa (CC BY 4.0, obrigatório) vai no `public/CREDITS.txt`, junto com o jogo; ⚠️ **no deploy, pôr a mesma linha na página do jogo, com o link** (aprovado por ele em 04/12: *"gostei da alternativa do link"*; ele perguntou se no código valia: só no código não, o
 > jogador não vê).
 > As folhas (123 MB de áudio) ficam só no disco dele: `folhas/2026-12-02/` e `folhas/2026-12-03/`.
 > ⚠️ `test-guardiao-lava-jogo` tem 1 falha que **já existia no `0664781c`** (provado num checkout à parte): *"nave PARADA em (60, 60): a lava a acerta"*. Não é do som nem dos ajustes.
-> 📍 **04/12 — AS CUTSCENES VIVAS NO PROJETO E COMMITADAS** (ele: *"Pode aplicar"*; NÃO empurrado): `specs/2026-12-03-cutscenes-vivas-design.md`. As quatro com o lugar vivo enquanto ele escolhe a carta; os rádios (a Aurora
+> 📍 **04/12 — AS CUTSCENES VIVAS NO PROJETO E COMMITADAS** (ele: *"Pode aplicar"*; empurradas no mesmo dia): `specs/2026-12-03-cutscenes-vivas-design.md`. As quatro com o lugar vivo enquanto ele escolhe a carta; os rádios (a Aurora
 > limpa, a doca falhando, o hangar interceptado, os do fim se desfazendo); o hangar do Leviatã desabando em pedaços da própria pintura (*"ótimos e muito bem acabado"*) e sem os quadrados de sombra (⚠️ luz ADD sobre fundo
 > não opaco: `test-fundo-opaco-jogo` confere todas as cenas). Folha `folhas/2026-12-03/cutscenes/`. No menu de dev: `I` a Aurora, `O` a doca, `P` o Leviatã, `F` o fim.
 > ⏭️ **Agora a etapa 5** (acima).
