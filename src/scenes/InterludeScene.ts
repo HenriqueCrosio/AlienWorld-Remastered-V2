@@ -14,6 +14,7 @@ import { PERFIS } from '../systems/atmosfera/perfis';
 import { Music } from '../systems/Music';
 import { tocarFundo } from '../som/AmbienteDaFase';
 import { lugarDaCena } from '../som/acustica';
+import { CenaViva } from '../som/MundoVivo';
 import { Som, type Laco } from '../som/Som';
 import { daNaveNaCena, naveDoSom, somDaNave, type NaveSom } from '../som/somDaNave';
 import { SHIPS, DEFAULT_SHIP, naveEscolhida, visualDaNave } from '../ships';
@@ -76,6 +77,8 @@ export class InterludeScene extends Phaser.Scene {
   private naveId: string = DEFAULT_SHIP;
   /** THE SOUND (block SOUND, sheet 7): the ship's own engine while it flies in (it stops on the deck) */
   private somMotor: Laco | null = null;
+  /** 03/12: the place around, alive on its own — above all while the player chooses (`regrasMundo.ts` `CENAS`) */
+  private viva: CenaViva | null = null;
   /** which of the three ships is flying (the landing, the departure are its own) */
   private get naveSom(): NaveSom {
     return naveDoSom(this.naveId, naveEscolhida(this.registry).modelo);
@@ -298,6 +301,7 @@ export class InterludeScene extends Phaser.Scene {
   override update(_time: number, delta: number): void {
     const dt = delta / 1000;
     this.atm.update(dt);
+    this.viva?.quadro(dt);
     this.starfield.update(dt);
     // Devagar: a nave está em aproximação, não em fuga. O fundo dita o ritmo da cena.
     this.parallax?.update(dt, 26);
@@ -312,6 +316,12 @@ export class InterludeScene extends Phaser.Scene {
   private roteiro(): void {
     this.placar();
     this.somMotor = Som.laco(somDaNave(this.naveSom, 'motor'), 0.8);
+    // 03/12 — SHE IS ALIVE, so that losing her costs something: the deck's control talks the ship down (never words), the hull comes up under it, the deck works around it while the
+    // player chooses; and the same radio screams as she dies
+    this.viva = new CenaViva('Interlude', this.naveSom);
+    this.time.delayedCall(900, () => !this.done && Som.assimQue('mundo.cut.aTorre1'));
+    this.time.delayedCall(2400, () => !this.done && Som.assimQue('mundo.cut.aSobe'));
+    this.time.delayedCall(5300, () => !this.done && Som.assimQue('mundo.cut.aTorre2'));
     // the Aurora rising from below (her own tween starts at 2.4 s) — block SOUND, sheet 7
     this.time.delayedCall(2400, () => !this.done && Som.tocar('cut.aurora.capitania'));
 
@@ -403,7 +413,7 @@ export class InterludeScene extends Phaser.Scene {
     if (this.done) return;
 
     this.aviso('CAPITÂNIA AURORA · CONVÉS DE POUSO', COLORS.playerBright);
-    Som.tocar(daNaveNaCena('cut.pouso.descida', this.naveSom));
+    Som.tocar(daNaveNaCena('cut.pouso.descida', this.naveSom), { x: this.ship.x, xFim: 210 });
 
     this.tweens.add({
       targets: this.ship,
@@ -423,7 +433,9 @@ export class InterludeScene extends Phaser.Scene {
         this.fx.hit(this.ship.x, this.ship.y + 6);
         this.cameras.main.shake(140, 0.004);
         // the touch on the deck; the engine goes quiet (sheet 7)
-        Som.tocar(daNaveNaCena('cut.pouso.toque', this.naveSom));
+        Som.tocar(daNaveNaCena('cut.pouso.toque', this.naveSom), { x: this.ship.x });
+        this.time.delayedCall(480, () => !this.done && Som.tocar('mundo.cut.aTrava', { x: this.ship.x }));
+        this.viva?.vai('cut.aurora');
         this.somMotor?.parar(500);
         this.somMotor = null;
         this.escolha();
@@ -496,6 +508,7 @@ export class InterludeScene extends Phaser.Scene {
     this.aviso(`${nave.name} · ARMADA`, COLORS.hotBright);
     claraoDe(this).sinal(this.ship.x, this.ship.y, 0x3ee0f0, CLARAO.sinal.raioNave);
 
+    this.viva?.vai('cut.aurora.voo');
     this.time.delayedCall(1400, () => this.implosao());
   }
 
@@ -504,6 +517,14 @@ export class InterludeScene extends Phaser.Scene {
     if (this.done) return;
 
     this.aviso('IMPACTO · A FROTA CAIU', COLORS.enemyBright);
+    // (03/12) the deck goes silent and the bridge screams; she breaks in two under the chain; what is left of her pelts the ship on its way out; the last order is cut by the last blast
+    this.viva?.calar(700);
+    const em = (ms: number, n: string, op = {}): void => void this.time.delayedCall(ms, () => !this.done && Som.tocar(`mundo.cut.${n}`, op));
+    em(40, 'aPanico1');
+    em(250, 'aRacha');
+    em(1850, 'aDetritos');
+    em(2000, 'aPanico2');
+    em(2760, 'aDescomp');
 
     // A CADEIA VARRE O CASCO DA DIREITA PARA A ESQUERDA, ao longo da linha do convés — e ela
     // chega ATÉ a nave. É a direção que cria a urgência: o jogador vê a destruição vindo na
@@ -526,7 +547,8 @@ export class InterludeScene extends Phaser.Scene {
         // every step is a LOW metal-grande (they overlap three at a time — the cap keeps the newest), the big ones a
         // little louder, all pouring into the LASTRO that rolls under the chain; the final blast (below) closes it.
         const grande = i % 4 === 3;
-        Som.tocar('explosao.metalGrande', { x, forca: grande ? 0.7 : 0.45 });
+        // (03/12: lower, 0.7 / 0.45 → 0.55 / 0.34: the hull breaking carries the weight now, and the chain is heard inside it)
+        Som.tocar('explosao.metalGrande', { x, forca: grande ? 0.55 : 0.34 });
         if (grande) this.fx.explodeBig(x, y - 14, 1.2, 26, 'chefeFim', false);
         else this.fx.explode(x, y, 2, 26, 'metal', false);
       });
@@ -540,7 +562,7 @@ export class InterludeScene extends Phaser.Scene {
     this.time.delayedCall(1600, () => {
       if (this.done) return;
       // the departure — the chosen ship's own (sheet 7)
-      Som.tocar(daNaveNaCena('cut.decolagem', this.naveSom));
+      Som.tocar(daNaveNaCena('cut.decolagem', this.naveSom), { x: this.ship.x, xFim: GAME_WIDTH });
 
       this.tweens.add({ targets: this.ship, x: GAME_WIDTH + 40, duration: 1600, ease: 'Sine.easeIn' });
       this.tweens.add({ targets: this.ship, y: 60, duration: 1600, ease: 'Cubic.easeOut' });

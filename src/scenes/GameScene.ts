@@ -75,7 +75,7 @@ import { Destrocos } from '../systems/morte/Destrocos';
 import { ENGUIA } from '../f3/enguiaCilindro';
 import { PresencaDoChefe } from '../som/PresencaDoChefe';
 import { AmbienteDaFase } from '../som/AmbienteDaFase';
-import { MOTOR, motorTosse, motorVivo } from '../som/regrasMundo';
+import { CENA_DEPOIS, MOTOR, motorTosse, motorVivo, sonsDaCena } from '../som/regrasMundo';
 import { IrParaFase } from '../dev/irParaFase';
 import { ehPartidaDeAtalho, maoDeEntradaDev } from '../dev/draftDevRegras';
 import { cascoMorde, quemTocaNave } from '../systems/colisao/colisaoPeloDesenho';
@@ -2252,6 +2252,8 @@ export class GameScene extends Phaser.Scene {
   // ─── Chefão ─────────────────────────────────────────────────────────────────
 
   private spawnBoss(): void {
+    // (the cutscene after him is made of sounds that only it uses: fetched while he is fought)
+    if (CENA_DEPOIS[this.stage.id]) Som.aquecer(sonsDaCena(CENA_DEPOIS[this.stage.id], this.naveSom));
     this.propRate = 0;
     this.hazardRate = 0;
     this.corredorRate = 0;

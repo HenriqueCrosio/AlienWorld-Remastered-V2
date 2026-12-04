@@ -6,6 +6,7 @@ import { CLARAO } from '../systems/clarao/claraoRegras';
 import { COLORS, GAME_WIDTH } from '../config';
 import { Starfield } from '../Starfield';
 import { Parallax } from '../Parallax';
+import { CASCALHO_HANGAR, DESTROCOS_HANGAR, QUADROS_DA_QUEDA } from '../systems/destrocosHangar';
 import { resetVariantCache } from '../art';
 import { pixelText } from '../ui';
 import { Fx } from '../systems/Fx';
@@ -14,6 +15,7 @@ import { PERFIS } from '../systems/atmosfera/perfis';
 import { Music } from '../systems/Music';
 import { tocarFundo } from '../som/AmbienteDaFase';
 import { lugarDaCena } from '../som/acustica';
+import { CenaViva } from '../som/MundoVivo';
 import { Som, type Laco } from '../som/Som';
 import { naveDoSom, somDaNave, type NaveSom } from '../som/somDaNave';
 import { SHIPS, DEFAULT_SHIP, naveEscolhida, visualDaNave } from '../ships';
@@ -59,6 +61,8 @@ const ENTRA_O_FUNDO_MS = 2000;
 export class Interlude3Scene extends Phaser.Scene {
   private starfield!: Starfield;
   private parallax!: Parallax;
+  private poeira: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private cascalho: { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; piso: number; quica: boolean }[] = [];
   private fx!: Fx;
   /** A névoa, a luz e o grão (spec 2026-09-25-atmosfera-engine-design.md). */
   private atm!: Atmosfera;
@@ -76,11 +80,14 @@ export class Interlude3Scene extends Phaser.Scene {
   private fagulhas!: Phaser.GameObjects.Particles.ParticleEmitter;
   private sputter?: Phaser.Time.TimerEvent;
 
+  private faiscaEm = -Infinity;
   private score = 0;
   private handling: HandlingMode = 'diegetico';
   private naveId: string = DEFAULT_SHIP;
   /** THE SOUND (block SOUND, sheet 7): the ship's own engine while it limps in (it dies in the fall) */
   private somMotor: Laco | null = null;
+  /** 03/12: the place around, alive on its own — above all while the player chooses (`regrasMundo.ts` `CENAS`) */
+  private viva: CenaViva | null = null;
   private get naveSom(): NaveSom {
     return naveDoSom(this.naveId, naveEscolhida(this.registry).modelo);
   }
@@ -219,6 +226,8 @@ export class Interlude3Scene extends Phaser.Scene {
    * do interior) mede 84px de altura nos quadros 1–3 e despenca para **28px no quadro 8**, ficando
    * assim até o fim. É ali que ela fecha, e é esse número que manda no beat da nave.
    */
+  /** the idle's frame where the light in the throat starts to grow (the brightest is the 7th) */
+  private static readonly QUADRO_DA_LUZ = 5;
   private static readonly MORTE = { fps: 5, quadros: 11, fechaNoQuadro: 8 } as const;
 
   /** Quando, em ms depois do impacto, a boca fecha. */
@@ -240,28 +249,19 @@ export class Interlude3Scene extends Phaser.Scene {
   private static readonly CADEIA = { n: 10, x0: Interlude3Scene.GARGANTA.bocaX, x1: 8, t0: 200, passo: 140 } as const;
 
   /**
-   * O ENTULHO QUE MURA A BOCA — `[x, yFinal, textura, ângulo]`.
-   *
-   * ⚠️ AS 9 POSIÇÕES SÃO AS MEDIDAS DA 1ª VOLTA e NÃO mudam: elas foram escolhidas para empilhar
-   * uma parede que fecha a abertura, e a sonda fotografa a cena — posição sorteada não se
-   * reproduz.
-   *
-   * ⚠️ O QUE INVERTEU FOI A ORDEM, e as DUAS leis convivem. As FIADAS continuam de baixo para
-   * cima (pilha que começa pelo topo é chuva, não desabamento — 2026-07-19). Dentro de cada
-   * fiada, as peças agora entram da DIREITA para a ESQUERDA, acompanhando a cadeia que acabou de
-   * passar por elas. Antes era esquerda → direita, contra a onda.
-   *
-   * ⚠️ SEM `setScale` E SEM `setTint`. Eram `asteroid`/`asteroid2`/`asteroid3` — pedras genéricas
-   * de 24px esticadas 2,2 a 2,8× e multiplicadas por um azul só. Agora o tamanho (53 a 67px, os
-   * mesmos que aquelas escalas davam na tela) e a cor estão ASSADOS no arquivo, e a cena desenha
-   * em escala 1.
+   * WHAT WALLS THE WAY OUT — `[x, y, piece]`, where each one comes to rest. The pieces are the hangar ITSELF (03/12, him: *"os destroços que caem [...] são totalmente fora do que o visual do
+   * jogo representa"*): the column between the windows, the arch, the beam, the deck, cut from the painting and broken (`scripts/_cut3/_assar-destrocos.py`). Two laws stay from 2026-07-19 and
+   * 2026-09-04: the rows go up from the floor (a pile that starts at the top is rain), and inside a row they arrive right to left, after the chain that tore them off. Fixed places: the probe
+   * photographs the scene. Scale 1, no tint, no `setAngle`: size, colour and turn are in the file, frame by frame.
    */
-  private static readonly ENTULHO: ReadonlyArray<readonly [number, number, string, number]> = [
-    [112, 141, 'entulho3', 32], [66, 146, 'entulho2', -20], [22, 142, 'entulho1', 12],
-    [132, 100, 'entulho4', -28], [90, 108, 'entulho1', 24], [40, 104, 'entulho2', -8],
-    [108, 62, 'entulho3', -14], [58, 66, 'entulho4', 16],
-    [78, 30, 'entulho2', 8],
+  private static readonly ENTULHO: ReadonlyArray<readonly [number, number, string]> = [
+    [146, 130, 'peitoril'], [84, 122, 'raiz'], [24, 130, 'conves'],
+    [118, 80, 'arco'], [64, 88, 'mastro'], [26, 88, 'nervos'],
+    [92, 50, 'viga'], [52, 52, 'coluna'],
+    [34, 36, 'cabeca'],
   ];
+  /** The rubble: how many, and how it falls (px/s²). Derived from the index, like everything in this beat. */
+  private static readonly CASCALHO = { n: 64, g: 420, t0: 260, dura: 3100 } as const;
 
   /**
    * AS 17 LÂMPADAS QUE JÁ ESTÃO PINTADAS NA ARTE — `[x, y, w, h, cor própria]`.
@@ -339,12 +339,17 @@ export class Interlude3Scene extends Phaser.Scene {
     this.panel = null;
     this.alarme = false;
     this.cadeiaX = [];
+    this.cascalho = [];
+    this.poeira = null;
     this.luzes = [];
     this.t = 0;
     this.fase = 'entrando';
 
     resetVariantCache();
 
+    // THE SKY BEHIND THE WINDOWS IS HALF TRANSPARENT, and that drew squares (03/12, him: *"a explosao que cruza o cenario deixa quadrados de sombra"*): the engine's ADD multiplies what is behind by
+    // ITS alpha, so over a sky that is not opaque the whole quad of a light darkened, its empty part too. The colour of the void, opaque, under everything.
+    this.add.rectangle(GAME_WIDTH / 2, 108, GAME_WIDTH, 216, COLORS.bgDeep).setDepth(-200).setName('fundoOpacoCut3');
     this.starfield = new Starfield(this);
     // O espaço que aparece pelas janelas e pela boca é o de onde a nave VEIO: a NEBULOSA da
     // Fase 3 (modo `espaco` mostrava a Lua de Kepler e o cinturão marrom — o céu da Fase 2, a
@@ -355,6 +360,7 @@ export class Interlude3Scene extends Phaser.Scene {
     this.parallax.setNebulaDensity(0.45, 0);
     this.parallax.setLeviathanVisible(false);
     this.fx = new Fx(this);
+    this.fx.zona = 'atm'; // (there is air in here: the smoke goes up)
     // A ATMOSFERA: o placar e o painel de escolha (profundidade 99+) ficam limpos; a poeira mora logo abaixo da nave.
     this.atm = new Atmosfera(this, { limiteLimpo: 99, profundidadePoeira: Interlude3Scene.DEPTH_NAVE - 1 });
     this.atm.perfil(PERFIS.hangar);
@@ -558,6 +564,12 @@ export class Interlude3Scene extends Phaser.Scene {
       .setName('gargantaCut3');
 
     if (this.anims.exists('garganta-idle')) this.garganta.play('garganta-idle');
+    // (03/12) IT IS SEEN SWELLING AND WAS MUTE: each time the light grows in the throat, its pulse; the jaws and the breath between them
+    let volta = 0;
+    this.garganta.on(Phaser.Animations.Events.ANIMATION_UPDATE, (a: Phaser.Animations.Animation, f: Phaser.Animations.AnimationFrame) => {
+      if (this.done || a.key !== 'garganta-idle' || f.index !== Interlude3Scene.QUADRO_DA_LUZ) return;
+      Som.tocar(`mundo.cut.${['lBoca1', 'lBoca3', 'lBoca1', 'lBoca2'][volta++ % 4]}`, { x: Interlude3Scene.GARGANTA.bocaX, forca: 0.8 + 0.2 * Math.random() });
+    });
   }
 
   /**
@@ -636,7 +648,12 @@ export class Interlude3Scene extends Phaser.Scene {
         loop: true,
         startAt: i * 400,
         callback: () => {
-          if (!this.done) em.explode(3 + i, x, y);
+          if (this.done) return;
+          em.explode(3 + i, x, y);
+          // (heard now and then, not at every spark: three junctions would crackle every second)
+          if (this.time.now - this.faiscaEm < 2600) return;
+          this.faiscaEm = this.time.now;
+          Som.tocar(i % 2 ? 'mundo.cut.lFaisca2' : 'mundo.cut.lFaisca1', { x, forca: 0.7 + 0.3 * Math.random() });
         },
       });
     });
@@ -655,10 +672,12 @@ export class Interlude3Scene extends Phaser.Scene {
     const dt = delta / 1000;
     this.t += dt;
     this.atm.update(dt);
+    this.viva?.quadro(dt);
 
     this.starfield.update(dt);
     this.parallax.update(dt, 14);
     this.pulsarLampadas();
+    this.moverCascalho(dt);
 
     // O VOO CAMBALEANTE: enquanto a nave está no ar, y e ângulo oscilam por senoide — o tween só
     // leva o x. Cambalear por tween seria uma coreografia; por senoide é um sistema falhando.
@@ -673,6 +692,12 @@ export class Interlude3Scene extends Phaser.Scene {
   private roteiro(): void {
     this.placar();
     this.somMotor = Som.laco(somDaNave(this.naveSom, 'motor'), 0.8);
+    // 03/12 — swallowed: the ship dying as it comes in, a call nobody answers, the place breathing; and the throat at the end of the hangar sounds with every swell of its light
+    this.viva = new CenaViva('Interlude3', this.naveSom);
+    this.viva.avariada = true;
+    // (04/12, him: the call breaking up, *"com o novo som no final, indicando que o que tinha ali foi interceptado"*: it starts early so that the thing on the channel is heard before the fall, at 5.2 s)
+    this.time.delayedCall(700, () => !this.done && Som.assimQue('mundo.cut.lRadio'));
+    this.time.delayedCall(900, () => !this.done && Som.assimQue('mundo.cut.lNave', { x: 20, xFim: 120 }));
 
     this.time.delayedCall(2300, () => {
       if (this.done) return;
@@ -799,6 +824,7 @@ export class Interlude3Scene extends Phaser.Scene {
         this.tweens.add({ targets: this.ship, angle: 0, duration: 280 });
         // Parada, ela ainda fumega — só MENOS: o incêndio acabou, o estrago ficou.
         this.fumaca.frequency = 160;
+        this.viva?.vai('cut.leviata');
         this.time.delayedCall(800, () => this.escolha());
       },
     });
@@ -867,6 +893,8 @@ export class Interlude3Scene extends Phaser.Scene {
     this.aviso(`${nave.name} · REARMADA`, COLORS.hotBright);
     claraoDe(this).sinal(this.ship.x, this.ship.y, 0x3ee0f0, CLARAO.sinal.raioNave);
 
+    if (this.viva) this.viva.avariada = false;
+    this.viva?.vai('cut.leviata.voo');
     this.time.delayedCall(1400, () => this.colapso());
   }
 
@@ -966,6 +994,12 @@ export class Interlude3Scene extends Phaser.Scene {
 
     // A legenda, não a causa.
     this.aviso('A ENTRADA ESTÁ COLAPSANDO', COLORS.enemyBright);
+    // (03/12) it SCREAMS, its mouth burning from inside; the jaws shut as they are seen shutting; and the hangar comes down behind
+    this.viva?.calar(500);
+    const em = (ms: number, n: string, op = {}): void => void this.time.delayedCall(ms, () => !this.done && Som.tocar(`mundo.cut.${n}`, op));
+    em(60, 'lDor', { x: g.bocaX });
+    em(Interlude3Scene.bocaFechaEm, 'lFecha', { x: g.bocaX });
+    em(1500, 'lDesaba');
     // the throat caving in, A then B (him: "na sequência ficaram bons")
     Som.emSequencia(['cut.leviata.colapso', 'cut.leviata.colapso2'], (ms, f) => this.time.delayedCall(ms, f));
 
@@ -988,7 +1022,9 @@ export class Interlude3Scene extends Phaser.Scene {
 
       this.time.delayedCall(t0 + i * passo, () => {
         if (this.done) return;
-        this.fx.explode(x, y, 1.4, 50, 'carne');
+        // (03/12) IN FRONT of the wall it runs along (at 50 it burst outside, behind the painting, and only the windows showed it), and by what bursts: flesh where it leaves the throat, then the
+        // hangar itself, in fire. 2 and 1.25 are the sizes the sheets were baked at: no pixel is resampled.
+        this.fx.explode(x, y, i % 2 ? 1.25 : 2, Interlude3Scene.DEPTH_ENTULHO - 0.5, i < 2 ? 'carne' : 'metal');
       });
     }
   }
@@ -1063,54 +1099,74 @@ export class Interlude3Scene extends Phaser.Scene {
     });
   }
 
-  /**
-   * O entulho que mura a boca. As peças caem de FORA da tela e assentam nas 9 posições medidas,
-   * cada uma com um impacto curto ao encostar. São restos da frota engolida — casco com osso
-   * dentro —, não pedra de cenário: a mesma leitura das carcaças do convés, agora de pé contra a
-   * saída.
-   *
-   * ⚠️ Posições FIXAS, não sorteadas: a sonda fotografa a cena, e o quadro tem que ser
-   * reproduzível. Ver `ENTULHO` para as duas leis de ordem que convivem aqui.
-   */
+  /** The hangar comes down and walls the way out: each piece falls from out of the screen, turning (frames, never `setAngle`), and lands with its weight, its dust and its dying lamps. */
   private selarBoca(): void {
-    // ⚠️ O PORTÃO SAIU DAQUI EM 2026-09-04, e não por gosto: o Henrique jogou a cena e o reprovou
-    // inteiro — "totalmente sem nexo, sem contexto. Apenas surge um asset sem relação nenhuma com
-    // a arte, direção do jogo, e as pedras caem sobre ele". Ele falhava por DUAS coisas somadas:
-    // sem MOLDURA (colado sobre parede pintada) e sem CAUSA (caía porque um banner dizia). Quem
-    // resolve as duas agora é a GARGANTA — ela é um corpo ocluindo a parede, e é a explosão dela
-    // que derruba o teto.
-
-    Interlude3Scene.ENTULHO.forEach(([x, yFinal, tex, angulo], i) => {
-      if (!this.textures.exists(tex)) return;
-
-      // ⚠️ A PILHA COMEÇA SÓ DEPOIS DE A CADEIA PASSAR (ela acaba em t≈1460 daqui). Entulho
-      // caindo ANTES da onda seria a mesma mentira de antes com outra roupa: a pedra chegando
-      // primeiro que a explosão que a arrancou.
+    this.desmoronar();
+    Interlude3Scene.ENTULHO.forEach(([x, yFinal, nome], i) => {
+      const d = DESTROCOS_HANGAR[nome];
+      if (!d || !this.textures.exists(d.chave)) return;
+      // (only after the chain has passed, at +1460: a piece must not arrive before the blast that tore it off)
       this.time.delayedCall(1700 + i * 190, () => {
         if (this.done) return;
-
-        const peca = this.add
-          .image(x, -40, tex)
-          .setAngle(angulo)
-          // ACIMA da pintura: o entulho mura a metade esquerda NA FRENTE das janelas #1 e #2 — é
-          // a vista para fora que ele existe para apagar, e é a parede que a Fase 4 pressupõe.
-          .setDepth(Interlude3Scene.DEPTH_ENTULHO)
-          .setName('entulhoCut3');
-
+        const peca = this.add.sprite(x, -d.h / 2 - 8, d.chave, 0).setDepth(Interlude3Scene.DEPTH_ENTULHO + i * 0.01).setName('entulhoCut3');
         this.tweens.add({
           targets: peca,
           y: yFinal,
           duration: 420,
           ease: 'Quad.easeIn',
+          onUpdate: (tw) => peca.setFrame(Math.min(QUADROS_DA_QUEDA - 1, Math.floor(tw.progress * (QUADROS_DA_QUEDA - 0.01)))),
           onComplete: () => {
             if (this.done) return;
-            this.fx.hit(x, yFinal + 6);
-            this.cameras.main.shake(70, 0.002);
-            Som.tocar('cut.leviata.selar');
+            peca.setFrame(QUADROS_DA_QUEDA - 1).setY(yFinal);
+            const [e, , r, b] = d.caixa;
+            const chao = Math.min(yFinal + b - 4, Interlude3Scene.DECK_Y - 4);
+            this.fx.hit(x + e * 0.5, chao);
+            this.poeira?.setDepth(peca.depth + 0.005);
+            for (let k = 0; k < 5; k++) this.poeira?.explode(2, x + e + ((r - e) * (k + 0.5)) / 5, chao);
+            this.cameras.main.shake(i % 3 === 0 ? 110 : 70, i % 3 === 0 ? 0.0035 : 0.002);
+            Som.tocar('cut.leviata.selar', { x });
+            d.lampadas.forEach(([lx, ly], k) => this.lampadaMorre(x + lx, yFinal + ly, peca.depth + 0.004, i * 3 + k));
           },
         });
       });
     });
+  }
+
+  /** A lamp that came down with its wall: it still flickers, less each time, and goes out. */
+  private lampadaMorre(x: number, y: number, depth: number, i: number): void {
+    const luz = this.add.rectangle(x, y, 4, 2, i % 2 ? 0xd8402c : 0xe0702e).setBlendMode('ADD').setDepth(depth).setAlpha(0);
+    const passos = [0.9, 0, 0.75, 0.1, 0.6, 0, 0, 0.45, 0, 0, 0.25, 0];
+    passos.forEach((a, k) => this.time.delayedCall(60 + k * (70 + ((i * 37 + k * 53) % 60)), () => luz.active && luz.setAlpha(a)));
+    this.time.delayedCall(2200, () => luz.destroy());
+  }
+
+  /** The rubble of the ceiling: it falls from the blast on, bounces once on the deck and stays there. */
+  private desmoronar(): void {
+    const { n, t0, dura } = Interlude3Scene.CASCALHO;
+    if (!this.textures.exists(CASCALHO_HANGAR.chave)) return;
+    this.poeira = this.add.particles(0, 0, 'puff', { lifespan: { min: 500, max: 1100 }, speedX: { min: -26, max: 26 }, speedY: { min: -20, max: -3 }, scale: { start: 1, end: 2.4 }, alpha: { start: 0.5, end: 0 }, tint: [0x2b2320, 0x1d1a1c, 0x352823], emitting: false }).setDepth(Interlude3Scene.DEPTH_ENTULHO);
+    const h = (i: number, k: number): number => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < n; i++) {
+      const k = i / n;
+      // it follows the chain (right to left) and gathers where the wall comes down
+      const x = Math.round(h(i, 1) < 0.35 ? Phaser.Math.Linear(330, 10, k) + (h(i, 2) - 0.5) * 60 : h(i, 2) * 190);
+      this.time.delayedCall(t0 + k * dura, () => {
+        if (this.done) return;
+        const img = this.add.image(x, -8, CASCALHO_HANGAR.chave, Math.floor(h(i, 3) * CASCALHO_HANGAR.quadros)).setAngle(90 * Math.floor(h(i, 4) * 4));
+        const piso = Interlude3Scene.DECK_Y - 16 + Math.round(h(i, 5) * 13);
+        img.setDepth(Interlude3Scene.DEPTH_HANGAR + 1 + (piso - 150) * 0.01);
+        this.cascalho.push({ img, x, y: -8, vx: (h(i, 6) - 0.5) * 34, vy: 20 + h(i, 7) * 60, piso, quica: true });
+      });
+    }
+  }
+
+  private moverCascalho(dt: number): void {
+    for (const c of this.cascalho) {
+      if (c.y >= c.piso && !c.quica) continue;
+      c.vy += Interlude3Scene.CASCALHO.g * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+      if (c.y >= c.piso) { c.y = c.piso; if (c.quica && c.vy > 60) { c.vy *= -0.22; c.y -= 0.01; c.quica = false; } else { c.quica = false; } }
+      c.img.setPosition(Math.round(c.x), Math.round(c.y));
+    }
   }
 
   private aviso(texto: string, cor: number): void {

@@ -105,10 +105,10 @@ const FOLHA_1_NAVE: Record<string, DefSom> = {
   'nave.flare.soltar': daNave('nave/nave.flare.soltar', 0.55, 2),
   // the Aurora's last blast in cutscene 1 (16/11, him: *"continua bem estilo de atmosfera, quero um bum oco e abafado"*):
   // the boss's end cut to its low body, hollowed, its open-air tail removed, a sub thump under it
-  'momento.aurora.fim': { arquivo: 'momentos/momento.aurora.fim', camada: 'acao', volume: 0.85, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena' },
+  'momento.aurora.fim': { arquivo: 'momentos/momento.aurora.fim', camada: 'acao', volume: 1, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena' },
   'momento.f1.estrondo': { arquivo: 'nave/momento.f1.estrondo', camada: 'acao', volume: 0.9, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
   // (18/11, him: the boom stays with the TERMINUS, *"acrescentar aquele flyby da falcon para quem escolhe a X-aelo"*)
-  'momento.f1.estrondo.xaelo': { arquivo: 'cutscenes/fim.sobrevoo.xaelo', camada: 'acao', volume: 0.74, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
+  'momento.f1.estrondo.xaelo': { arquivo: 'cutscenes/fim.sobrevoo.xaelo', camada: 'acao', volume: 0.715, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
 };
 
 /** A one-shot of the world (explosions, effects, hits): `prioridade` says who may push it out under the voice cap. */
@@ -442,54 +442,55 @@ const FOLHA_6_INTERFACE: Record<string, DefSom> = {
  * `naveDoSom` picks it (`somDaCutscene`); HIS flybys are the X-AELO's and the TERMINUS's. IN SEQUENCE (*"A e B na
  * sequência ficaram bons"*): `<nome>` then `<nome>2`. The final cutscene, mute until today, sounds chapter by chapter.
  */
+/** (03/12: these were mono — a point in the middle; opened, and nothing else: `_montar-cena.py --abrir`) */
 const DA_CENA = (nome: string, volume: number, vozes = 1, tom = 0, vol = 0): DefSom => ({
   arquivo: `cutscenes/${nome}`, camada: 'acao', volume, vozes, variacao: { tom, vol }, prioridade: 'cena',
 });
 // (the volumes measured in their places, 17/11 — `_medir-chefes.mjs --cena`: the beats ~-10/-13 LUFS, the big moments
 // -7/-9, the wound "almost nothing" ~-15, the ships' versions matched to each other)
 const FOLHA_7_CUTSCENES: Record<string, DefSom> = {
-  'momento.f1.saida.xaelo': DA_CENA('momento.f1.saida.xaelo', 0.8),
+  'momento.f1.saida.xaelo': DA_CENA('momento.f1.saida.xaelo', 0.738),
   'momento.f1.saida.terminus': DA_CENA('momento.f1.saida.terminus', 0.8),
   'cut.piloto': DA_CENA('cut.piloto', 0.36),
-  'cut.pouso.descida.xaelo': DA_CENA('cut.pouso.descida.xaelo', 0.41),
-  'cut.pouso.descida.terminus': DA_CENA('cut.pouso.descida.terminus', 0.68),
-  'cut.pouso.toque.xaelo': DA_CENA('cut.pouso.toque.xaelo', 0.52),
-  'cut.pouso.toque.terminus': DA_CENA('cut.pouso.toque.terminus', 0.65),
-  'cut.decolagem.xaelo': DA_CENA('cut.decolagem.xaelo', 0.6),
-  'cut.decolagem.terminus': DA_CENA('cut.decolagem.terminus', 0.5),
-  'cut.aurora.capitania': DA_CENA('cut.aurora.capitania', 0.38),
-  'cut.doca.alarme': DA_CENA('cut.doca.alarme', 0.66),
-  'cut.doca.cabos': DA_CENA('cut.doca.cabos', 0.87),
-  'cut.doca.afunda': DA_CENA('cut.doca.afunda', 0.52),
-  'cut.doca.afunda2': DA_CENA('cut.doca.afunda2', 0.47),
+  'cut.pouso.descida.xaelo': DA_CENA('cut.pouso.descida.xaelo', 0.705),
+  'cut.pouso.descida.terminus': DA_CENA('cut.pouso.descida.terminus', 1),
+  'cut.pouso.toque.xaelo': DA_CENA('cut.pouso.toque.xaelo', 0.894),
+  'cut.pouso.toque.terminus': DA_CENA('cut.pouso.toque.terminus', 1),
+  'cut.decolagem.xaelo': DA_CENA('cut.decolagem.xaelo', 1),
+  'cut.decolagem.terminus': DA_CENA('cut.decolagem.terminus', 0.911),
+  'cut.aurora.capitania': DA_CENA('cut.aurora.capitania', 0.49),
+  'cut.doca.alarme': DA_CENA('cut.doca.alarme', 0.86),
+  'cut.doca.cabos': DA_CENA('cut.doca.cabos', 1),
+  'cut.doca.afunda': DA_CENA('cut.doca.afunda', 0.647),
+  'cut.doca.afunda2': DA_CENA('cut.doca.afunda2', 0.592),
   // 20/11, him: *"um som agudo altissimo [...] Um assovio alto, quero que corte isso ou abafe ele"*: the alarm carries a
   // steady 3.8 kHz whistle (+27 dB over its spectrum, harmonics at 8 and 12 kHz); its own low-pass takes the whistle
   // down ~15 dB and the body ~1 dB (measured on the file)
   'cut.leviata.alerta': { ...DA_CENA('cut.leviata.alerta', 0.42), passaBaixa: 1800 },
-  'cut.leviata.derrapagem': DA_CENA('cut.leviata.derrapagem', 0.7),
-  'cut.leviata.colapso': DA_CENA('cut.leviata.colapso', 0.5),
-  'cut.leviata.colapso2': DA_CENA('cut.leviata.colapso2', 0.55),
-  'cut.leviata.engolida': DA_CENA('cut.leviata.engolida', 0.49),
+  'cut.leviata.derrapagem': DA_CENA('cut.leviata.derrapagem', 0.933),
+  'cut.leviata.colapso': DA_CENA('cut.leviata.colapso', 0.615),
+  'cut.leviata.colapso2': DA_CENA('cut.leviata.colapso2', 0.692),
+  'cut.leviata.engolida': DA_CENA('cut.leviata.engolida', 0.61),
   'cut.leviata.selar': DA_CENA('cut.leviata.selar', 0.55, 3, 0.05, 0.1),
   // 20/11, him: the first scene (the ship sucked out) *"muito altos, diminuir um pouco apenas, não muito"*: −1.7 dB
-  'fim.rasgo': DA_CENA('fim.rasgo', 0.7),
-  'fim.descompressao': DA_CENA('fim.descompressao', 0.66),
-  'fim.ferida': DA_CENA('fim.ferida', 0.2),
-  'fim.ferida2': DA_CENA('fim.ferida2', 0.21),
-  'fim.queda': DA_CENA('fim.queda', 0.8),
-  'fim.sobrevoo.xaelo': DA_CENA('fim.sobrevoo.xaelo', 0.75),
+  'fim.rasgo': DA_CENA('fim.rasgo', 0.861),
+  'fim.descompressao': DA_CENA('fim.descompressao', 0.87),
+  'fim.ferida': DA_CENA('fim.ferida', 0.235),
+  'fim.ferida2': DA_CENA('fim.ferida2', 0.264),
+  'fim.queda': DA_CENA('fim.queda', 0.962),
+  'fim.sobrevoo.xaelo': DA_CENA('fim.sobrevoo.xaelo', 0.7),
   'fim.sobrevoo.terminus': DA_CENA('fim.sobrevoo.terminus', 0.75),
-  'fim.apaga': DA_CENA('fim.apaga', 0.27),
-  'fim.apaga2': DA_CENA('fim.apaga2', 0.9),
+  'fim.apaga': DA_CENA('fim.apaga', 0.34),
+  'fim.apaga2': DA_CENA('fim.apaga2', 1),
   // ROUND 2 (17/11): the MANTA's own (*"falta a Manta"*) — its way out of the F1 is kept for later (him: *"ela só
   // aparece na doca da Fase 2. Mas deixe guardado"*: today it never plays) — and the fall redone (*"engine falhando"*)
   // (measured, matched to the X-AELO's and the TERMINUS's)
   'momento.f1.saida.charybdis': DA_CENA('momento.f1.saida.charybdis', 0.69),
   'fim.sobrevoo.charybdis': DA_CENA('fim.sobrevoo.charybdis', 0.65),
-  'cut.pouso.descida.charybdis': DA_CENA('cut.pouso.descida.charybdis', 0.44),
-  'cut.pouso.toque.charybdis': DA_CENA('cut.pouso.toque.charybdis', 0.44),
-  'cut.decolagem.charybdis': DA_CENA('cut.decolagem.charybdis', 0.48),
-  'cut.leviata.queda': DA_CENA('cut.leviata.queda', 0.6),
+  'cut.pouso.descida.charybdis': DA_CENA('cut.pouso.descida.charybdis', 0.802),
+  'cut.pouso.toque.charybdis': DA_CENA('cut.pouso.toque.charybdis', 0.802),
+  'cut.decolagem.charybdis': DA_CENA('cut.decolagem.charybdis', 0.855),
+  'cut.leviata.queda': DA_CENA('cut.leviata.queda', 0.773),
 };
 
 /**
@@ -626,7 +627,7 @@ const DO_FINAL = (nome: string, volume: number): DefSom => ({ ...DA_CENA(nome, v
 const FUNDO_DO_FINAL = (nome: string, volume: number): DefSom => ({ ...FUNDO(nome, volume), arquivo: `final/${nome}` });
 const FOLHA_10_FINAL: Record<string, DefSom> = {
   // 20/11, him: *"decente, um pouco alto, mas nada de mais"*: −1.4 dB
-  'fim.impacto': DO_FINAL('fim.impacto', 0.85),
+  'fim.impacto': DO_FINAL('fim.impacto', 1),
   'amb.fim.ferida': FUNDO_DO_FINAL('amb.fim.ferida', 0.27),
   'amb.fim.queda': FUNDO_DO_FINAL('amb.fim.queda', 0.26),
   // the surface, his "A e C": the colony burning from the impact, then the dawn's wind as the lava cools (the result
@@ -996,7 +997,69 @@ const FOLHA_21_MUNDO: Record<string, DefSom> = {
   'mundo.f4.aguaCorrente': S21('f4.aguaCorrente', 0.111),
 };
 
-export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_21_MUNDO, ...FOLHA_20_VOZES, ...FOLHA_19_PRESENCA, ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
+/**
+ * SHEET 22 — THE CUTSCENES' LIVING WORLD (03/12, at night; `regrasMundo.ts` `CENAS`, and the scripts of the four `Interlude` scenes): the places, the radios, what is seen and had no sound.
+ * Takes of his PixelLab account (`assets/raw/sons/cena/_lista.json`), put together by `scripts/_som/_montar-cena.py`; each cutscene brings its own.
+ */
+const S22 = (nome: string, volume: number, distancia?: Distancia): DefSom => ({ ...S21(nome, volume, distancia), arquivo: `cena/mundo.cut.${nome}`, variacao: { tom: 0.03, vol: 0.06 } });
+const AR22 = (nome: string, volume: number): DefSom => ({ ...AR21(nome, volume), arquivo: `cena/mundo.cut.${nome}` });
+const FOLHA_22_CENAS: Record<string, DefSom> = {
+  'mundo.cut.aAr': AR22('aAr', 0.521),
+  'mundo.cut.aSobe': S22('aSobe', 0.414),
+  'mundo.cut.aTorre1': S22('aTorre1', 0.099),
+  'mundo.cut.aTorre2': S22('aTorre2', 0.089),
+  'mundo.cut.aTrava': S22('aTrava', 0.337),
+  'mundo.cut.aOficina1': S22('aOficina1', 0.255),
+  'mundo.cut.aOficina2': S22('aOficina2', 0.264),
+  'mundo.cut.aOficina3': S22('aOficina3', 0.546),
+  'mundo.cut.aOficina4': S22('aOficina4', 0.311, 'medio'),
+  'mundo.cut.aSolda': S22('aSolda', 0.307),
+  'mundo.cut.aAnuncio': S22('aAnuncio', 0.212, 'medio'),
+  'mundo.cut.aPanico1': S22('aPanico1', 0.194),
+  'mundo.cut.aPanico2': S22('aPanico2', 0.165),
+  'mundo.cut.aRacha': S22('aRacha', 0.439),
+  'mundo.cut.aDescomp': S22('aDescomp', 0.333),
+  'mundo.cut.aDetritos': S22('aDetritos', 0.284),
+  'mundo.cut.dAr': AR22('dAr', 0.47),
+  'mundo.cut.dRadio1': S22('dRadio1', 0.184),
+  'mundo.cut.dRadio2': S22('dRadio2', 0.144),
+  'mundo.cut.dCabo1': S22('dCabo1', 0.264, 'medio'),
+  'mundo.cut.dCabo2': S22('dCabo2', 0.29, 'medio'),
+  'mundo.cut.dLuz': S22('dLuz', 0.687),
+  'mundo.cut.dGuindaste': S22('dGuindaste', 0.527, 'medio'),
+  'mundo.cut.dGerador': S22('dGerador', 0.228, 'medio'),
+  'mundo.cut.dManta': S22('dManta', 0.201),
+  'mundo.cut.dManta2': S22('dManta2', 0.277),
+  'mundo.cut.dSobrecarga': S22('dSobrecarga', 0.352),
+  'mundo.cut.dPanico': S22('dPanico', 0.191),
+  'mundo.cut.dRacha': S22('dRacha', 0.395),
+  'mundo.cut.lAr': AR22('lAr', 0.459),
+  'mundo.cut.lNave': S22('lNave', 0.352),
+  'mundo.cut.lRadio': S22('lRadio', 0.178),
+  'mundo.cut.lBoca1': S22('lBoca1', 0.133),
+  'mundo.cut.lBoca2': S22('lBoca2', 0.244),
+  'mundo.cut.lBoca3': S22('lBoca3', 0.173),
+  'mundo.cut.lCarcaca1': S22('lCarcaca1', 0.27, 'medio'),
+  'mundo.cut.lCarcaca2': S22('lCarcaca2', 0.664, 'medio'),
+  'mundo.cut.lFaisca1': S22('lFaisca1', 0.247),
+  'mundo.cut.lFaisca2': S22('lFaisca2', 0.163),
+  'mundo.cut.lParede': S22('lParede', 0.28),
+  'mundo.cut.lDor': S22('lDor', 0.481),
+  'mundo.cut.lFecha': S22('lFecha', 0.634),
+  'mundo.cut.lDesaba': S22('lDesaba', 0.429),
+  'mundo.cut.fUivo': S22('fUivo', 0.183),
+  'mundo.cut.fRestos': S22('fRestos', 0.205),
+  'mundo.cut.fCai': S22('fCai', 0.528),
+  'mundo.cut.fOnda': S22('fOnda', 0.395),
+  'mundo.cut.fDesmorona': S22('fDesmorona', 0.233, 'medio'),
+  'mundo.cut.fEstala': S22('fEstala', 0.181),
+  'mundo.cut.fRadio1': S22('fRadio1', 0.061),
+  'mundo.cut.fRadio2': S22('fRadio2', 0.064),
+  'mundo.cut.fSopro': S22('fSopro', 0.175),
+  'mundo.cut.fCostela': S22('fCostela', 0.2),
+};
+
+export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_21_MUNDO, ...FOLHA_22_CENAS, ...FOLHA_20_VOZES, ...FOLHA_19_PRESENCA, ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
 
 /** Every problem of a catalogue, as text (empty = valid). `existe` receives a path under `public/sfx/`. */
 export function validarCatalogo(sons: Record<string, DefSom>, existe: (caminho: string) => boolean, creditos: string): string[] {

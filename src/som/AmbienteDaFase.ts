@@ -4,6 +4,7 @@ import { GOLFINHOS } from '../f4/golfinhosFundo';
 import type { Parallax } from '../Parallax';
 import { SONS } from './catalogoSons';
 import { MundoVivo } from './MundoVivo';
+import { LUGARES_DA_FASE } from './regrasMundo';
 import { CHEFES_DA_FASE } from './regrasPresenca';
 import type { LugarVivo } from './regrasMundo';
 import { Som, type Laco } from './Som';
@@ -75,7 +76,7 @@ export class AmbienteDaFase {
     private noCasco: boolean,
     nave: NaveSom,
   ) {
-    this.mundo = new MundoVivo(fase, nave);
+    this.mundo = new MundoVivo(LUGARES_DA_FASE[fase] ?? [], nave);
     const daqui = new RegExp(`^(voz|presenca)[.](${(CHEFES_DA_FASE[fase] ?? []).join('|')})[.]`);
     Som.trazer(Object.keys(SONS).filter((n) => daqui.test(n)));
     parallax.aoEventoDoCenario = (tipo, x) => this.doCenario(tipo, x);

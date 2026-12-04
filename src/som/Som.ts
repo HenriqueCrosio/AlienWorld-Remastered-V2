@@ -756,6 +756,25 @@ export class Som {
     }
   }
 
+  /** Fetched into the browser's cache ahead of time (the next cutscene's, while the boss is fought): `trazer` then finds them at hand. */
+  static aquecer(nomes: readonly string[]): void {
+    const ext = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'm4a';
+    for (const n of nomes) if (SONS[n]?.sobDemanda && !Som.demanda.has(n)) void fetch(`sfx/${SONS[n].arquivo}.${ext}`, { priority: 'low' } as RequestInit).catch(() => undefined);
+  }
+
+  /** A beat of a cutscene's script: plays it now, or as soon as it arrives (up to `ms` late; another scene forgets it). */
+  static assimQue(nome: string, op: Parameters<typeof Som.tocar>[1] = {}, ms = 1200): void {
+    if (Som.tem(nome)) return void Som.tocar(nome, op);
+    const vez = Som.vez;
+    const ate = performance.now() + ms;
+    const t = setInterval(() => {
+      if (vez !== Som.vez || performance.now() > ate) return clearInterval(t);
+      if (!Som.tem(nome)) return;
+      clearInterval(t);
+      Som.tocar(nome, op);
+    }, 60);
+  }
+
   /** Is it here, ready to play? */
   static tem(nome: string): boolean {
     return !!Som.achar(nome);

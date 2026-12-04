@@ -5,6 +5,7 @@ import { ART_PECAS_F1, registrarPecasF1 } from '../f1/pecasF1';
 import { CONJUNTOS, IDLE_HAB } from '../entities/serpente/gestosHab';
 import { ARQUIVOS as ARQUIVOS_ENGUIA_BOOT } from '../entities/serpente/enguia/arquivos';
 import { FOLHAS_EXPLOSAO } from '../systems/explosoes/folhasExplosao';
+import { CASCALHO_HANGAR, DESTROCOS_HANGAR } from '../systems/destrocosHangar';
 import { carregamentoAcabou, carregou, tirarCarregamento } from '../carregamento';
 import { SONS } from '../som/catalogoSons';
 import { Som, chaveSom } from '../som/Som';
@@ -1395,23 +1396,6 @@ const ART: Record<string, string> = {
   carcaca2: 'sprites/carcaca-2.png',
   carcaca3: 'sprites/carcaca-3.png',
 
-  // ⚠️ OS DESTROÇOS BIOMECÂNICOS que muram a saída (cutscene 3, 2ª volta). Eles substituem
-  // `asteroid`/`asteroid2`/`asteroid3` com `setTint(0x39415c)` — três pedras genéricas de 24px
-  // esticadas 2,5× e pintadas de azul. Na descrição do Henrique: restos de fuselagem com traços
-  // biomecânicos, ossos envoltos de tecnologia e carne, que é o padrão que a arte do jogo já tem.
-  //
-  // ⚠️ O TAMANHO E A COR ESTÃO ASSADOS NOS ARQUIVOS (scripts/_cut3/_instalar-destrocos.mjs): a
-  // cena desenha em escala 1 e sem tint nenhum.
-  //
-  // ⚠️ E A CHAVE É `entulho`, NÃO `destroco`. O jogo JÁ TEM `destroco`/`destroco2`/`destroco3`
-  // (linha ~498): o casco rasgado à deriva que as Fases 2 e 3 cospem como perigo
-  // (`DebrisSystem.HAZARDS`). Usar aquele nome aqui sobrescreveu a arte deles em disco antes de o
-  // typecheck acusar a chave duplicada. Nome de asset novo se confere ANTES de escrever no disco.
-  entulho1: 'sprites/entulho-1.png',
-  entulho2: 'sprites/entulho-2.png',
-  entulho3: 'sprites/entulho-3.png',
-  entulho4: 'sprites/entulho-4.png',
-
   // ⚠️ A GARGANTA — a criatura que substituiu o portão (2ª volta da Fatia 6, 2026-09-04).
   //
   // O portão foi reprovado no teste jogado por DUAS coisas somadas: sem MOLDURA (colado sobre
@@ -1485,6 +1469,9 @@ export class BootScene extends Phaser.Scene {
       this.load.spritesheet(f.chave, f.arq, { frameWidth: f.cel, frameHeight: f.cel });
       this.load.spritesheet(f.luz, f.arqLuz, { frameWidth: f.cel, frameHeight: f.cel });
     }
+    // THE HANGAR THAT COMES DOWN in cutscene 3: pieces of his own painting, broken (`scripts/_cut3/_assar-destrocos.py`)
+    for (const d of Object.values(DESTROCOS_HANGAR)) this.load.spritesheet(d.chave, d.arq, { frameWidth: d.w, frameHeight: d.h });
+    this.load.spritesheet(CASCALHO_HANGAR.chave, CASCALHO_HANGAR.arq, { frameWidth: CASCALHO_HANGAR.cel, frameHeight: CASCALHO_HANGAR.cel });
 
     // AS HABILIDADES DA SERPENTE (02/11 — `scripts/_serpente/_hab-instalar.mjs`): uma folha de quadros de 256² (8
     // colunas) por conjunto, e as veias, a sombra e as máscaras de luz dele; as máscaras de luz dos idles no tamanho do

@@ -14,6 +14,7 @@ import { PERFIS } from '../systems/atmosfera/perfis';
 import { Music } from '../systems/Music';
 import { tocarFundo } from '../som/AmbienteDaFase';
 import { lugarDaCena } from '../som/acustica';
+import { CenaViva } from '../som/MundoVivo';
 import { Som, type Laco } from '../som/Som';
 import { daNaveNaCena, naveDoSom, somDaNave, type NaveSom } from '../som/somDaNave';
 import { SHIPS, DEFAULT_SHIP, ROSTER_DOCA, naveEscolhida, visualDaNave } from '../ships';
@@ -101,6 +102,8 @@ export class Interlude2Scene extends Phaser.Scene {
   private naveId: string = DEFAULT_SHIP;
   /** THE SOUND (block SOUND, sheet 7): the ship's own engine while it flies in (it stops on the pad) */
   private somMotor: Laco | null = null;
+  /** 03/12: the place around, alive on its own — above all while the player chooses (`regrasMundo.ts` `CENAS`) */
+  private viva: CenaViva | null = null;
   /** which of the three ships is flying (the landing, the departure are its own) */
   private get naveSom(): NaveSom {
     return naveDoSom(this.naveId, naveEscolhida(this.registry).modelo);
@@ -565,6 +568,7 @@ export class Interlude2Scene extends Phaser.Scene {
     const dt = delta / 1000;
     this.t += dt;
     this.atm.update(dt);
+    this.viva?.quadro(dt);
 
     this.starfield.update(dt);
     // Devagar: a nave está em aproximação, não em fuga. (Só roda de fato sem a pintura — é o
@@ -646,6 +650,10 @@ export class Interlude2Scene extends Phaser.Scene {
     this.placar();
     // THE SOUND (block SOUND, sheet 7): the ship's own engine while it flies in; the autopilot
     this.somMotor = Som.laco(somDaNave(this.naveSom, 'motor'), 0.8);
+    // 03/12 — a dock with someone still in it: the docking computer, the old miner who answers; the cables holding the rocks; and the living ship breathing on the slab while the player decides
+    this.viva = new CenaViva('Interlude2', this.naveSom);
+    this.time.delayedCall(800, () => !this.done && Som.assimQue('mundo.cut.dRadio2'));
+    this.time.delayedCall(3500, () => !this.done && Som.assimQue('mundo.cut.dRadio1'));
 
     this.time.delayedCall(2300, () => {
       if (this.done) return;
@@ -704,7 +712,7 @@ export class Interlude2Scene extends Phaser.Scene {
     if (this.done) return;
 
     this.aviso('DOCA KEPLER-9 · MINERAÇÃO', COLORS.hot);
-    Som.tocar(daNaveNaCena('cut.pouso.descida', this.naveSom));
+    Som.tocar(daNaveNaCena('cut.pouso.descida', this.naveSom), { x: this.ship.x, xFim: 150 });
 
     // O alvo é o MEIO DA PISTA, calculado da arte — não um número escolhido a olho.
     const alvoX =
@@ -722,7 +730,9 @@ export class Interlude2Scene extends Phaser.Scene {
       onComplete: () => {
         this.fx.hit(this.ship.x, this.ship.y + 6);
         this.cameras.main.shake(140, 0.004);
-        Som.tocar(daNaveNaCena('cut.pouso.toque', this.naveSom));
+        Som.tocar(daNaveNaCena('cut.pouso.toque', this.naveSom), { x: this.ship.x });
+        this.time.delayedCall(480, () => !this.done && Som.tocar('mundo.cut.aTrava', { x: this.ship.x, forca: 0.85 }));
+        this.viva?.vai(this.naveDaVaga ? 'cut.doca' : 'cut.doca.vazia');
         this.somMotor?.parar(500);
         this.somMotor = null;
         this.escolha();
@@ -818,7 +828,10 @@ export class Interlude2Scene extends Phaser.Scene {
     // jogador decolaria pilotando a nave alienígena com uma cópia dela ainda pousada atrás. É o
     // mesmo tipo de mentira que a animação já causou uma vez aqui (a nave escolhida não era a que
     // decolava, ver `trocarNave`) — só que em cenário.
+    this.viva?.vai('cut.doca.voo');
     if (id === Interlude2Scene.NAVE_DA_VAGA && this.naveDaVaga) {
+      // (she wakes: the first thing she says is to whoever took her)
+      Som.tocar('mundo.cut.dManta2', { x: this.naveDaVaga.x });
       this.naveDaVaga.destroy();
       this.naveDaVaga = null;
     }
@@ -847,6 +860,13 @@ export class Interlude2Scene extends Phaser.Scene {
     // sequência ficaram bons") — the A with the chain that starts breaking it (0.9 s), the B with the cables snapping
     // and the dock giving way (2.3 s). They overlap: the scene ends at 4.4 s, and nothing crosses a scene change.
     Som.tocar('cut.doca.alarme');
+    // (03/12) the power goes first, the miners on the radio, and the slab tears off the rock under the chain
+    this.viva?.calar(900);
+    const em = (ms: number, n: string, op = {}): void => void this.time.delayedCall(ms, () => !this.done && Som.tocar(`mundo.cut.${n}`, op));
+    em(60, 'dSobrecarga');
+    em(350, 'dPanico');
+    em(1000, 'dRacha');
+    em(1700, 'aDetritos');
     this.time.delayedCall(900, () => !this.done && Som.tocar('cut.doca.afunda'));
     this.time.delayedCall(2300, () => {
       if (this.done) return;
@@ -856,7 +876,7 @@ export class Interlude2Scene extends Phaser.Scene {
 
     this.time.delayedCall(600, () => {
       if (this.done) return;
-      Som.tocar(daNaveNaCena('cut.decolagem', this.naveSom));
+      Som.tocar(daNaveNaCena('cut.decolagem', this.naveSom), { x: this.ship.x, xFim: GAME_WIDTH });
 
       // A nave sai para a DIREITA e para CIMA: é para lá que a Fase 3 corre.
       this.tweens.add({ targets: this.ship, x: GAME_WIDTH + 40, duration: 1700, ease: 'Sine.easeIn' });

@@ -15,7 +15,14 @@ import type { NaveSom } from './somDaNave.ts';
  * Never a wall: one thing starts at a time (`RITMO.folga`), nothing starts under a big blast or over what a boss says, and the whole breathes — a
  * slow tide brings it closer together and farther apart (Murch: what is always dense wears out like what is always loud).
  */
-export type LugarVivo = 'f1.fora' | 'f1.caverna' | 'f2' | 'f3.nebulosa' | 'f3.casco' | 'f4.interior' | 'f4.agua';
+export type LugarDaFase = 'f1.fora' | 'f1.caverna' | 'f2' | 'f3.nebulosa' | 'f3.casco' | 'f4.interior' | 'f4.agua';
+/**
+ * THE CUTSCENES (03/12, at night — him: *"vamos focar nas cutscenes, para que elas reflitam essa melhoria que implementamos"*). Each has the place on the way in (`.voo`: the air, and what the
+ * script says) and the place WHILE THE PLAYER CHOOSES: there the script stops and the place goes on by itself for as long as they take. Measured before: a rumble at −31 LUFS, alone.
+ * No music here (his rule of 20/11: *"É a pausa que o jogador precisa entre as fases"*): the place and the things are all there is.
+ */
+export type LugarDaCena = 'cut.aurora.voo' | 'cut.aurora' | 'cut.doca.voo' | 'cut.doca' | 'cut.doca.vazia' | 'cut.leviata.voo' | 'cut.leviata';
+export type LugarVivo = LugarDaFase | LugarDaCena;
 
 export interface Gesto {
   nome: string;
@@ -57,7 +64,34 @@ const c = (nome: string, deriva: number, cada: readonly [number, number], nivel 
 /** (him, 03/12: *"rádios com bastante interferência, frases irreconheciveis e picadas"*) */
 const NEBULA_RADIO: readonly Cena[] = [[g('f3.nebRad1', { lado: 0 })], [g('f3.nebRad5', { lado: 0 })], [g('f3.nebRad3', { lado: 0 })], [g('f3.nebRad2', { lado: 0 }), g('f3.nebDescarga2', { em: 4.2, lado: 1, forca: 0.7 })], [g('f3.nebRad4', { lado: 0 })]];
 
+const NADA = { longe: [], perto: [], esperaLonge: [99, 99], esperaPerto: [99, 99] } as const;
+/** the Aurora's deck at work around the ship that landed: it is hers they are arming */
+const CONVES: readonly Cena[] = [[g('cut.aOficina1', { x: 226 })], [g('cut.aOficina2', { x: 196 })], [g('cut.aSolda', { x: 120 })], [g('cut.aOficina3', { x: 212 })]];
+const DOCA: Omit<Mundo, 'extra'> = {
+  camadas: [c('cut.dAr', 3, [5, 10])],
+  // (the cables hold the rocks on the right; the tower and the rock are on the left)
+  longe: [[g('cut.dCabo1', { x: 300 })], [g('cut.dGerador', { x: 50 })], [g('cut.dCabo2', { x: 320 }), g('cut.dCabo1', { em: 2.6, x: 270, forca: 0.7 })], [g('cut.dGuindaste', { x: 130 })]],
+  perto: [[g('cut.dLuz', { x: 64 })], [g('cut.dLuz', { x: 205, forca: 0.8 })]],
+  esperaLonge: [5, 9], esperaPerto: [9, 15], ritmo: { folga: 1.4, vazio: 6 },
+};
+
 export const MUNDOS: Record<LugarVivo, Mundo> = {
+  'cut.aurora.voo': { ...NADA, camadas: [c('cut.aAr', 2.5, [5, 10], 0.55)] },
+  'cut.aurora': {
+    camadas: [c('cut.aAr', 3, [5, 10])],
+    longe: [[g('cut.aOficina4', { x: 70 })], [g('cut.aAnuncio', { x: 110 })]],
+    perto: CONVES, esperaLonge: [8, 13], esperaPerto: [3.5, 6.5], ritmo: { folga: 1.2, vazio: 5 },
+  },
+  'cut.doca.voo': { ...NADA, camadas: [c('cut.dAr', 3, [5, 10], 0.7)] },
+  // the living ship left on the dock is what this cutscene is about: she breathes while the player decides
+  'cut.doca': { ...DOCA, extra: [{ chave: 'manta', cenas: [[g('cut.dManta', { x: 190 })], [g('cut.dManta', { x: 190, forca: 0.8 })]], espera: [7, 11], primeira: 1.6 }] },
+  'cut.doca.vazia': DOCA,
+  'cut.leviata.voo': { ...NADA, camadas: [c('cut.lAr', 3, [4, 9], 0.75)] },
+  'cut.leviata': {
+    camadas: [c('cut.lAr', 3.5, [4, 9])],
+    longe: [[g('cut.lCarcaca1', { x: 50 })], [g('cut.lParede', { lado: 1, passa: true })], [g('cut.lCarcaca2', { x: 140 })], [g('cut.lParede', { lado: -1, passa: true, forca: 0.8 })]],
+    perto: [], esperaLonge: [4.5, 8], esperaPerto: [99, 99], ritmo: { folga: 1.4, vazio: 6 },
+  },
   // a colony falling: people still in it
   'f1.fora': {
     camadas: [c('f1.ar', 3.5, [5, 11]), c('f1.grave', 4, [8, 15])],
@@ -342,7 +376,7 @@ export class RelogioDoMundo {
       this.danoFoi = this.t;
     }
     if (!q.chefe && this.t - Math.max(this.ultimo, this.entrou) > (m?.ritmo?.vazio ?? RITMO.vazio)) {
-      const quem = m ? (['perto', 'longe', 'nave'] as const) : (['nave'] as const);
+      const quem = (['perto', 'longe', 'nave'] as const).filter((k) => k === 'nave' || !!m?.[k].length);
       const k = quem.reduce((a, b) => (this.em[b] < this.em[a] ? b : a));
       this.em[k] = Math.min(this.em[k], this.t);
     }
@@ -375,7 +409,7 @@ export class RelogioDoMundo {
       this.em.longe = this.t + Math.max(...c.map((x) => x.em ?? 0)) + this.longo(m.esperaLonge, false);
       comecou();
     }
-    if (m && this.t >= this.em.perto && livre()) {
+    if (m?.perto.length && this.t >= this.em.perto && livre()) {
       this.cena(m.perto[this.sorteia(`perto:${q.lugar}`, m.perto.length)]);
       this.em.perto = this.t + this.longo(m.esperaPerto, q.chefe);
       comecou();
@@ -424,4 +458,19 @@ export function sonsDoMundo(lugares: readonly LugarVivo[], nave: NaveSom): strin
   }
   return [...s];
 }
+/** A cutscene: its places, and the sounds its own script plays (`Som.tocar` in the scene): all brought as it opens. */
+const K = (...n: string[]): string[] => n.map((x) => `${M}cut.${x}`);
+export const CENAS: Record<'Interlude' | 'Interlude2' | 'Interlude3' | 'Interlude4', { lugares: readonly LugarDaCena[]; roteiro: readonly string[] }> = {
+  Interlude: { lugares: ['cut.aurora.voo', 'cut.aurora'], roteiro: K('aTorre1', 'aTorre2', 'aSobe', 'aTrava', 'aPanico1', 'aPanico2', 'aRacha', 'aDescomp', 'aDetritos') },
+  Interlude2: { lugares: ['cut.doca.voo', 'cut.doca'], roteiro: K('dRadio1', 'dRadio2', 'aTrava', 'dManta2', 'dPanico', 'dSobrecarga', 'dRacha', 'aDetritos') },
+  Interlude3: { lugares: ['cut.leviata.voo', 'cut.leviata'], roteiro: K('lNave', 'lRadio', 'lBoca1', 'lBoca2', 'lBoca3', 'lFaisca1', 'lFaisca2', 'lDor', 'lFecha', 'lDesaba') },
+  Interlude4: { lugares: [], roteiro: K('fUivo', 'fRestos', 'fCai', 'fOnda', 'fDesmorona', 'fEstala', 'fCostela', 'fRadio1', 'fRadio2', 'fSopro') },
+};
+/** everything a cutscene brings, for this ship */
+export function sonsDaCena(cena: keyof typeof CENAS, nave: NaveSom): string[] {
+  const k = CENAS[cena];
+  return [...new Set([...(k.lugares.length ? sonsDoMundo(k.lugares, nave) : []), ...k.roteiro])];
+}
+/** the cutscene that follows each stage (its files are fetched while the stage's boss is fought) */
+export const CENA_DEPOIS: Record<number, keyof typeof CENAS> = { 1: 'Interlude', 2: 'Interlude2', 3: 'Interlude3', 4: 'Interlude4' };
 export const LUGARES_DA_FASE: Record<number, readonly LugarVivo[]> = { 1: ['f1.fora', 'f1.caverna'], 2: ['f2'], 3: ['f3.nebulosa', 'f3.casco'], 4: ['f4.interior', 'f4.agua'] };

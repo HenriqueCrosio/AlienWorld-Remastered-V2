@@ -15,6 +15,7 @@ import { GAME_WIDTH } from '../config';
 import { lugarDaCena } from '../som/acustica';
 import { Som, type Laco } from '../som/Som';
 import { tocarFundo } from '../som/AmbienteDaFase';
+import { sonsDaCena } from '../som/regrasMundo';
 import { Music } from '../systems/Music';
 import { daNaveNaCena, naveDoSom, somDaNave, type NaveSom } from '../som/somDaNave';
 
@@ -199,6 +200,21 @@ export class Interlude4Scene extends Phaser.Scene {
       this.fundo?.parar(ms);
       this.fundo = tocarFundo(nome, ms);
     };
+    // 03/12 — WHAT IS SEEN AND HAD NO SOUND (his track stays in front: everything here goes round it): the beast's long moan from the wound and the pieces of it drifting by; the fall
+    // growing; the blast's wave over the valley; the ruins settling, the first voices on the radio after the war; its last breath
+    Som.trazer(sonsDaCena('Interlude4', 'xaelo'));
+    const viu = (ms: number, n: string, op: Parameters<typeof Som.tocar>[1] = {}): void => em(ms, () => Som.assimQue(`mundo.cut.${n}`, op));
+    viu(T.FERIDA + 700, 'fUivo');
+    viu(T.FERIDA + 3400, 'fRestos');
+    viu(T.QUEDA + 150, 'fCai', { some: { em: (IMPACTO_MS - 900) / 1000, ms: 900 } });
+    viu(T.QUEDA + IMPACTO_MS + 900, 'fOnda');
+    viu(T.SOBREVOO + 900, 'fDesmorona', { x: 56 });
+    viu(T.SOBREVOO + 6300, 'fEstala', { x: 250 });
+    // (03/12, him: *"mais baixos, e falhos, mas ir dissipando antes da cena fechar"*: they fall apart by themselves, and the last one is over a second before the picture goes)
+    viu(T.SOBREVOO + 6800, 'fRadio1');
+    viu(T.SOBREVOO + 10600, 'fCostela', { x: 180 });
+    viu(T.APAGA + 300, 'fSopro');
+    viu(T.APAGA, 'fRadio2');
     Som.lugar('interior', 0);
     fundo('amb.f4.interior', 300);
     em(T.RASGO, () => Som.tocar('fim.rasgo'));

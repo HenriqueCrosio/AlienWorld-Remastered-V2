@@ -1,6 +1,6 @@
 import { Som, type Laco } from './Som';
 import type { NaveSom } from './somDaNave';
-import { LUGARES_DA_FASE, MUNDOS, NAVE, RITMO, RelogioDoMundo, deriva, sonsDoMundo, type CamadaViva, type LugarVivo } from './regrasMundo';
+import { CENAS, MUNDOS, NAVE, RITMO, RelogioDoMundo, deriva, sonsDaCena, sonsDoMundo, type CamadaViva, type LugarDaCena, type LugarVivo } from './regrasMundo';
 
 /**
  * PLAYS THE LIVING WORLD (03/12, `regrasMundo.ts`): the layers of the place wandering on their own clocks, the ship alive around the pilot, and what
@@ -14,8 +14,9 @@ export class MundoVivo {
   private fator = 1;
   private golpeEm: number | null = null;
 
-  constructor(fase: number, private readonly nave: NaveSom) {
-    Som.trazer(sonsDoMundo(LUGARES_DA_FASE[fase] ?? [], nave));
+  /** `sobe`: what happens in the place climbs over the guns and the track (`LUGAR`); a cutscene is composed: there it stays where it was put */
+  constructor(lugares: readonly LugarVivo[], private readonly nave: NaveSom, private readonly sobe = true) {
+    Som.trazer(sonsDoMundo(lugares, nave));
   }
 
   /** The place holds its breath around a boss (× on its layers). */
@@ -27,7 +28,7 @@ export class MundoVivo {
 
   quadro(dt: number, q: { lugar: LugarVivo | null; chefe: boolean; avariada: boolean; golpeEm: number }): void {
     this.t += dt;
-    Som.seguirLugar(dt);
+    if (this.sobe) Som.seguirLugar(dt);
     const quer = q.lugar ? MUNDOS[q.lugar].camadas : [];
     for (const [nome, c] of this.camadas) {
       if (quer.some((x) => x.nome === nome)) continue;
@@ -63,5 +64,36 @@ export class MundoVivo {
     this.camadas.clear();
     this.daNave?.parar(ms);
     this.daNave = null;
+  }
+}
+
+/**
+ * A CUTSCENE'S WORLD (03/12, `CENAS`): the place on the way in, the place while the player chooses, and silence for what the script is about to do. The scene says where it is (`vai`),
+ * calls `quadro` every frame, and `calar` when the place dies.
+ */
+export class CenaViva {
+  private readonly mundo: MundoVivo;
+  private lugar: LugarDaCena | null;
+  /** the ship limps in the Leviathan */
+  avariada = false;
+
+  constructor(cena: keyof typeof CENAS, nave: NaveSom) {
+    this.mundo = new MundoVivo(CENAS[cena].lugares, nave, false);
+    this.lugar = CENAS[cena].lugares[0] ?? null;
+    Som.trazer(sonsDaCena(cena, nave));
+  }
+
+  vai(lugar: LugarDaCena): void {
+    this.lugar = lugar;
+  }
+
+  quadro(dt: number): void {
+    if (this.lugar) this.mundo.quadro(dt, { lugar: this.lugar, chefe: false, avariada: this.avariada, golpeEm: 0 });
+  }
+
+  /** The place is going: its layers leave and nothing new happens in it. */
+  calar(ms: number): void {
+    this.lugar = null;
+    this.mundo.calar(ms);
   }
 }
