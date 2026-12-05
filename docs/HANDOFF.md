@@ -26,9 +26,11 @@ sprite que se desfaz nos próprios pixels).
 > ⏭️ **A PRÓXIMA SESSÃO: O PLAYTEST HUMANO DE TODAS AS FASES** (linha 4 da tabela; a ordem dele de 27/11: *o commit do
 > rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy*; a calibragem foi
 > absorvida em 01/12): ele joga a campanha de verdade, do menu, sem atalho; registrar o que ele disser, letra por letra,
-> antes de propor. **O playtest nunca foi definido além do nome: a sessão começa perguntando a ele, uma de cada vez,
-> quem joga, o que registrar, o formato e o que vale ajustar** (o START `plans/2026-12-05-playtest-START.md`, que tem
-> também o estado, o que não se reabre, o método da etapa 5 e as ferramentas). Depois: **o placar** (🔒 a URL do
+> antes de propor. **05/12, definido com ele** (as respostas no START `plans/2026-12-05-playtest-START.md`): só ele, na
+> 5173, as palavras dele e os números; nada se ajusta durante; no fim, a leitura dos dados para achar o que está MUITO
+> fora. **Jogar em `localhost:5173/?registro`** — tudo vai para `folhas/<data>/playtest/`; ler com
+> `node scripts/_playtest/ler.mjs <pasta>` (spec `specs/2026-12-05-playtest-registro-design.md`). ⏳ A decidir: os
+> checkpoints (ele: *"precisamos decidir sobre possiveis checkpoints"*). Depois: **o placar** (🔒 a URL do
 > Supabase e a chave pública são dele) → **o deploy** (o destino em aberto; o fps numa GPU fraca antes; o crédito da
 > NASA na página).
 > ✅ **05/12, ele fechou o que sobrava da etapa 5:** o hitstop de 150 ms na morte do chefão fica (*"Deixe como está"*); os
