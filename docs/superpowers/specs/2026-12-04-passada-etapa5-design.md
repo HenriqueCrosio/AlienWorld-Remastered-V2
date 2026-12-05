@@ -2,7 +2,7 @@
 
 As palavras dele, letra por letra: `plans/2026-12-04-etapa5-passada-START.md`; o desenho das rotas: `folhas/2026-12-04/passada/desenho-dele-rotas.png`.
 
-**Estado (05/12): NO PROJETO, sem as naves (§10), esperando ele jogar para commitar.** O Guardião → Besta (*"Perfeito"*), o aro (*"Ficou bom"*), a Enguia, o ímã e os enxames rápidos APROVADOS; o volume (§9) esperando o veredito. Folha:
+**Estado (05/12): NO PROJETO, sem as naves (§10), com a 4ª rodada (§11); commitada e empurrada (`7ffcceae`, `856e7f1e`, `830ec73f`).** O Guardião → Besta (*"Perfeito"*), o aro (*"Ficou bom"*), a Enguia, o ímã e os enxames rápidos APROVADOS; o volume (§9) esperando o veredito. Folha:
 `folhas/2026-12-04/passada/index.html`. Testes: `test-passada.mjs` e `test-passada-jogo.mjs`. (O `plans/2026-12-04-passada.patch` é de antes, com as naves: só registro.)
 
 ## 1. A Serpente → a Enguia (`serpente/cenaFusao.ts`)
@@ -84,7 +84,7 @@ estava na 5173: não estava. Eu tinha prendido os itens aprovados atrás das nav
 - **Consequência do §9 na trilha:** o fim do chefão abaixa a trilha ~1 dB por ~3 s (era −4): ele desceu 5,9 dB e a trilha só abre espaço para o que passa de −15 dBFS. As medidas do §9 já foram feitas com a trilha. Se o fim ficar fraco
   contra a música, o remédio é devolver o espaço na trilha (`abreEspaco`), não subir a explosão.
 
-## 11. A 4ª rodada (05/12, jogando a 5173 com tudo aplicado) — APROVADA e NO PROJETO (05/12), sem commit
+## 11. A 4ª rodada (05/12, jogando a 5173 com tudo aplicado) — APROVADA, NO PROJETO, commitada e empurrada (05/12)
 
 Ele: *"Faça esses ajustes, os sons melhoraram"* (o volume do §9 passou). Folha `folhas/2026-12-05/passada-r4/index.html` (antes e agora, com som). Filmagem: `scripts/_transicao/_filmar-roteiro.mjs`.
 
