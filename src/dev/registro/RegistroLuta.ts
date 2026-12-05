@@ -110,6 +110,21 @@ export class RegistroLuta implements GanchoRegistro {
     this.atual.golpes.push(g);
   }
 
+  /** The fight began (the boss out of its entrance). */
+  get comecouLuta(): boolean {
+    return this.comecou;
+  }
+
+  /** The fight is over (the boss died or left the scene). */
+  get terminouLuta(): boolean {
+    return this.terminou;
+  }
+
+  /** The boss's attack now, or null out of the fight (05/12, the playtest's blow line). */
+  ataqueAgora(): string | null {
+    return this.atual && !this.terminou ? this.ataque() : null;
+  }
+
   /** Every frame (the scene's postupdate). */
   quadro = (): void => {
     const sc = this.sc;
