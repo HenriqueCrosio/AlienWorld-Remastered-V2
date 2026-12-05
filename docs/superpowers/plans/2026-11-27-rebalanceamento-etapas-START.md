@@ -1,10 +1,13 @@
 # START — O REBALANCEAMENTO, A ORDEM NOVA (27/11)
 
-> A frase de arranque: **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 30/11
+> **05/12 — O REBALANCEAMENTO FECHOU** (a etapa 5, a passada geral dele, aprovada, commitada e empurrada: `7ffcceae`).
+> Este START fica como registro; a próxima sessão começa pelo 🧭 do `docs/HANDOFF.md`.
+>
+> A frase de arranque de 30/11 (registro): **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 30/11
 > o rumo do chefão fechou: o caminho A, a aranha na arena do golfinho e os consertos da passada de 30/11 foram aprovados
 > jogando, commitados e empurrados. Agora seguimos a etapa 4: o que ficou da passada de 29/11 e os números das cartas."**
 >
-> **A PRÓXIMA SESSÃO COMEÇA AQUI (fim de 30/11): a etapa 4 — o que ficou da passada de 29/11** (§ "A PASSADA DE 29/11 —
+> **A SESSÃO DE 01/12 COMEÇOU AQUI (fim de 30/11): a etapa 4 — o que ficou da passada de 29/11** (§ "A PASSADA DE 29/11 —
 > TUDO JUNTO": a letra B virou o caminho A; **A** o draft na campanha — as 9 mesas, a mesa que lê a mão, ☆☆☆ → ♦, a
 > rerrolagem com estrelas e o preço dela; **C** a bomba; **D** a lista de 28/11; **E** o ♦). Perguntar se ele já sentiu
 > essas coisas nas partidas de 30/11 (ele jogou a F3 inteira) ou se quer uma passada pela campanha sem atalho. Ouvir letra
@@ -34,11 +37,13 @@ raiz; o jogo: `docs/GDD.md`), as specs, os STARTs, as memórias, e o código de 
 | 1 | **As cartas:** a raridade, mudar ou tirar | ✅ 27/11, testado e commitado (§1) |
 | 2 | **As hitboxes:** a da NAVE primeiro (*"às vezes relam e não tomam dano, ou não relam e tomam dano"*), depois inimigos, destroços, peças das fases | ✅ 27/11, **aprovado jogando** (*"Ficou bom assim"*) e commitado — a colisão pelo DESENHO fora das lutas, 2 px de perdão; os chefões como estão, menos a Torre (plano `plans/2026-11-27-hitbox-pelo-desenho.md`) |
 | 3 | **Popular as fases:** mais inimigos e mais vida para os inimigos comuns | ✅ 28/11 — o ENXAME de drones em nuvem, aprovado jogando; a escada de vida; commitado e empurrado (§3) |
-| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | 🔶 28/11 o CATÁLOGO ENXUTO feito (24 → 20); 29/11 ele pulou a passada (*"depois eu verifico tudo junto"*) e decidiu o DRAFT: a mesa que lê a mão (×3 na continuação), as 9 mesas (+ o meio da F3 e da F4), a rerrolagem paga com ESTRELAS (o estoque; o 1-UP não muda; ☆☆☆ → ♦ na HUD, ★ N só na mesa) — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`; ✅ **IMPLEMENTADO 29/11** (§ "O DRAFT"), commitado 29/11; ⏭️ **A AGORA: as letras A, C, D, E da passada de 29/11** (a B virou o caminho A); depois os números (§4), os efeitos contra o chefão (21/11) e a folha do ♦ |
+| 4 | **O draft e os números das cartas:** mesas por fase, a rerrolagem, a quantidade; o número do Drone, do Elétrico, o peso das cadeias | ✅ **FECHOU 01/12**, aprovada jogando, `67002a5b`. Registro: 28/11 o CATÁLOGO ENXUTO feito (24 → 20); 29/11 ele pulou a passada (*"depois eu verifico tudo junto"*) e decidiu o DRAFT: a mesa que lê a mão (×3 na continuação), as 9 mesas (+ o meio da F3 e da F4), a rerrolagem paga com ESTRELAS (o estoque; o 1-UP não muda; ☆☆☆ → ♦ na HUD, ★ N só na mesa) — spec `specs/2026-11-29-draft-mesas-rerrolagem-design.md`; ✅ **IMPLEMENTADO 29/11** (§ "O DRAFT"), commitado 29/11; 01/12 as letras C, D, E, os números, o Explosivo no chefão, o coração, a moldura de evolução e as fases populadas |
 | 4b | **O rumo do chefão** (decisão dele, 28/11): o teto de dano por segundo, cada ato acontece, a vida com a mão real | ✅ **FECHOU 30/11** — 29/11 o TETO; 30/11 o CAMINHO A (a trava da cabeça que cai na Serpente, a enguia com o 1º ciclo inteiro e barra própria, a vida pela mão REAL: Serpente 700/400/100 + enguia 400, Guardião 1.000, Besta 240; Torre e Capitânia ficam), a vida dos elites, a ARANHA na arena do golfinho e o Incendiário no gás ×2; a passada de 30/11 aprovada jogando (A a F); **commitado e empurrado** (`5ee7d0e4`) |
-| 5 | **A passada geral dele pelas fases** (a vida dos chefões só se precisar) | ⬜ |
+| 5 | **A passada geral dele pelas fases** (a vida dos chefões só se precisar) | ✅ **FECHOU 05/12** — quatro rodadas (04–05/12), aprovadas jogando, commitadas e empurradas (`7ffcceae`); START `plans/2026-12-04-etapa5-passada-START.md`, spec `specs/2026-12-04-passada-etapa5-design.md`. A vida dos chefões: *"Está resolvido"* (as decisões de 01/12); o hitstop e os véus pretos ficam como estão |
 
 Depois: o commit do rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy.
+**05/12: o rebalanceamento fechou.** ⏭️ O commit do rebalanceamento (cada etapa já está commitada; o `feat/cartas-preview`
+está 330 commits à frente do `main` — perguntar a ele o que falta); a calibragem foi absorvida em 01/12; depois o playtest.
 A hitbox antes de popular as fases foi recomendação minha (com mais inimigos e a colisão errada, não se sabe se a fase
 está difícil pelos inimigos ou pela caixa); ele respondeu "ok" à lista.
 

@@ -1,8 +1,9 @@
 # CONTEXTO — o rebalanceamento (leia ANTES de propor qualquer coisa)
 
 > Criado em 27/11 a pedido dele, depois de uma sessão em que propus coisas sem ler o histórico: *"Esse projeto tem meses,
-> não horas"*; *"Não suponha nada, não invente nada, não seja meu puxa saco. Seja analítico"*. A porta de entrada da
-> próxima sessão é o START `superpowers/plans/2026-11-27-rebalanceamento-etapas-START.md`; este arquivo é o mapa.
+> não horas"*; *"Não suponha nada, não invente nada, não seja meu puxa saco. Seja analítico"*. O START das etapas é
+> `superpowers/plans/2026-11-27-rebalanceamento-etapas-START.md`; este arquivo é o mapa. **05/12: o rebalanceamento
+> FECHOU (etapas 0–5)**; a próxima sessão começa pelo 🧭 do `HANDOFF.md`.
 
 ## 1. As leis de trabalho (a lição de 27/11)
 
@@ -67,7 +68,6 @@
    ✅ **01/12 — APROVADO JOGANDO** (*"Ficou perfeito.... testei e as novas levas de drones ficaram boas, a luta com
    guardiao + besta ficou boa"*): a moldura de evolução, as fases populadas, o Guardião e a Besta. A etapa 4 FECHOU —
    commitada e empurrada: `67002a5b` (código) + `21db1c53` (docs).
-   ⏭️ A etapa 5: a passada geral dele pelas fases.
 4b. ✅ **O rumo do chefão — FECHOU 30/11** (decisão dele, 28/11; ✅ o TETO implementado e commitado em 29/11 — spec
    `specs/2026-11-29-teto-de-dano-e-bomba-design.md`: janela de 3 s, ×2·×3·×4·×5, a bomba A′, a espoleta de proximidade, a
    de pânico fora): o TETO DE DANO POR SEGUNDO em cada chefão (o de Enter the Gungeon), cada
@@ -88,9 +88,17 @@
    pendência de 10/11): o relógio não passa de 71,5 enquanto ela vive, a barra curta do golfinho, a mesa sempre sai; o
    tranco do Tiro Pesado fica e ela volta ao posto; depois do salto volta ao posto; vida 50 → 70; `?fase=aranha&mao=real`.
    A lição dele: minichefe que segura MESA não foge (a lula não segura; o golfinho sim).
-5. **A passada geral dele pelas fases** (a vida dos chefões só se precisar: a enguia dura ~33 s, o alvo da spec era 60–80).
-   Entram nela as duas sobras da calibragem visual (a etapa 2 do roadmap, absorvida em 01/12, decisão dele): o hitstop
-   de 150 ms na morte do chefão e os véus pretos da F3/F4 com névoa e grão.
+5. ✅ **A passada geral dele pelas fases — FECHOU 05/12** (START `plans/2026-12-04-etapa5-passada-START.md`, spec
+   `specs/2026-12-04-passada-etapa5-design.md`): quatro rodadas, aprovadas jogando, commitadas e empurradas
+   (`7ffcceae`). As trocas de chefão mascaradas (a fumaça, o apagão), as bordas (o tiro que para nelas, o ímã com o
+   coice), os enxames rápidos, o volume, e a 4ª rodada (a subida da F1 travada, o laser que cruza a crista, o termômetro
+   lento, as orbes atraídas, o último suspiro, a seta no buraco). As naves alienígenas saíram. O que sobrava, ele em
+   05/12: o hitstop de 150 ms e os véus pretos ficam como estão; a vida dos chefões *"Está resolvido"* (as decisões de
+   01/12 sobre a medida do robô, item 4).
+
+**O REBALANCEAMENTO FECHOU (05/12).** Depois, na ordem dele: o commit do rebalanceamento (o `feat/cartas-preview` está
+330 commits à frente do `main` — perguntar a ele o que falta) → o playtest de todas as fases → o placar → o deploy (a
+calibragem visual foi absorvida em 01/12).
 
 ## 2½. As mesas da campanha (o código de 30/11; cada mesa = 3 cartas, escolhe 1)
 
