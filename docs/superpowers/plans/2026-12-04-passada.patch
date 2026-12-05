@@ -1,0 +1,2499 @@
+diff -ruN a/src/data/numerosRasante.ts b/src/data/numerosRasante.ts
+--- a/src/data/numerosRasante.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/data/numerosRasante.ts	2026-12-04 21:44:38.117514100 +0000
+@@ -0,0 +1,56 @@
++/**
++ * THE ALIEN SHIPS OF THE PASS (04/12, stage 5). His drawing: `folhas/2026-12-04/passada/desenho-dele-rotas.png`; his words, round by round: `plans/2026-12-04-etapa5-passada-START.md`. ONE ship per stage (3rd round: *"Vamos facilitar,
++ * enxugar melhor"*), and it does two things: it DIVES firing, and it is SEEN going away. Distances in game px, times in s.
++ */
++export const RASANTE = {
++  /** the red mark at the top edge, where it is about to come in; the howl is already growing behind the head (`som`) */
++  avisoS: 0.8,
++  /** px/s along the line */
++  vel: { 1: 180, 2: 200, 3: 210 } as Record<number, number>,
++  /**
++   * THE LINE (2nd round, him: *"pensei em algo / / / em diagonal para baixo, mantendo a trajetória e não alternando para tentar pegar o jogador"*): straight, all parallel, from over the top edge to under the bottom one.
++   * `graus` below the horizon = the angle the art was drawn at: it is never turned.
++   */
++  graus: 45,
++  /** where the first of the wave crosses the top edge (x), and how far the next ones are from it, to the right */
++  entra: [206, 262] as readonly [number, number], passo: 66,
++  hp: { 1: 3, 2: 5, 3: 6 } as Record<number, number>,
++  corpo: { w: 26, h: 18 },
++} as const;
++
++/**
++ * THE LASERS (3rd round, him: *"Os tiros quero que tenham um padrão diferente. menos 'bolinha' e mais tiro a laser"*): long bolts, straight, aimed ONCE at where the ship is, fired once per dive. Each stage's ship fires its own way:
++ *   F1  two guns that converge on the ship, twice (to teach: it is slow and it says where it goes)
++ *   F2  one line of four, one behind the other, from the nose
++ *   F3  three long needles opening from the sting
++ * `y` = the height it fires at; `frente` = never with the ship closer than this in x (nothing is fired at its back). Energy: the player's shot does not pop it.
++ */
++export interface Laser { salvas: number; entreS: number; leque: readonly number[]; vel: number; comp: number; grossura: number; cores: readonly [string, string, string, string] }
++export const LASER: Record<1 | 2 | 3, Laser> = {
++  1: { salvas: 2, entreS: 0.24, leque: [0], vel: 232, comp: 17, grossura: 2.1, cores: ['#fff4ff', '#f08cff', '#a03ce0', '#3a1466'] },
++  2: { salvas: 4, entreS: 0.085, leque: [0], vel: 280, comp: 14, grossura: 1.7, cores: ['#fff6d8', '#ffb040', '#ff5a20', '#6a1a10'] },
++  3: { salvas: 1, entreS: 0, leque: [-0.17, 0, 0.17], vel: 256, comp: 25, grossura: 1.5, cores: ['#ffe8e0', '#ff7a68', '#e02438', '#500a24'] },
++};
++export const TIRO_RASANTE = { y: [46, 70] as readonly [number, number], frente: 56 } as const;
++
++/**
++ * THE ONES THAT GO (2nd round: *"aqui somente visual, naves que passam por trás da câmera e vão para longe"*; 3rd: *"quero que elas passem mais para cima, perto da borda de cima, para não atrapalhar muito [...] apenas visuais e som. Como se
++ * caças tivessem cruzado a tela"*): seen from BEHIND, over the camera, in by the top edge and away to a point of the sky. Every place on the way is on the line to that point, at the distance its size says. They hit nothing and
++ * nothing hits them.
++ */
++export const PARTINTE = {
++  /** s between the sound, that comes from behind the head, and the picture at the edge (the file passes the head at 1.0: `PASSA.vai` of `scripts/_som/_voo-nave.py`) */
++  somAntesS: 0.86,
++  vaiS: 3,
++  px: [122, 72, 42, 25, 13, 7] as readonly number[],
++  quando: [0, 0.17, 0.34, 0.56, 0.8, 1] as readonly number[],
++  /** the point of the sky they go to (x from the side they came by, y) */
++  fuga: { x: [128, 206] as readonly [number, number], y: [40, 52] as readonly [number, number] },
++  /** where it is at its largest, from that point: to its side, and over the top edge; it levels off as it goes (`desce` = how soon): under the HUD's band it is big enough to be seen, and never lower than the sky */
++  entra: { x: [128, 186] as readonly [number, number], y: -92 }, desce: 2.1,
++  /** the members of a flight: to the side and behind (px at full size; they close in with the distance), and how much later (s) */
++  ala: [[0, 0, 0], [-92, -8, 0.16], [88, -14, 0.27], [-168, -20, 0.42]] as readonly (readonly [number, number, number])[],
++} as const;
++
++/** THE FAST PACKS (him: *"alguns enxames novos que entrarem nas fases (2 a 4) podem ter velocidades mais rápidas na direção do jogador"*; 3rd round: *"Eu gostei da adição dos drones mais rápidos"*): an arrowhead thrown at where the ship is. */
++export const INVESTIDA = { vel: 178, passoX: 20, passoY: 13, tint: 0xffb4a0, avisoS: 0.55, subidaMax: 0.36 } as const;
+diff -ruN a/src/entities/BossNucleo.ts b/src/entities/BossNucleo.ts
+--- a/src/entities/BossNucleo.ts	2026-12-04 21:44:37.678192000 +0000
++++ b/src/entities/BossNucleo.ts	2026-12-04 21:44:38.009789600 +0000
+@@ -4,10 +4,12 @@
+ import type { EnemySystem } from '../systems/EnemySystem';
+ import type { Fx } from '../systems/Fx';
+ import type { TerrainSystem } from '../systems/TerrainSystem';
++import { CENA_BESTA, CenaBesta } from './cenaBesta';
+ import { Predador } from './Predador';
+ import { SerraGuardiao } from './SerraGuardiao';
+ import { afundarNaLava } from './fimDoPredador';
+ import { explosaoSangrenta, sangueNaTela } from './sangue';
++import { Music } from '../systems/Music';
+ import { Som } from '../som/Som';
+ import type { VozDoChefe } from '../som/regrasPresenca';
+ import { CamadaCabos } from './guardiao/camadaCabos';
+@@ -87,6 +89,8 @@
+   private estouro: Phaser.GameObjects.Sprite | null = null;
+   /** A arma trava desde a vida do guardião zerar — antes de o predador existir. */
+   private travaTroca = false;
++  /** 04/12: the power fails with the burst, the emergency lights turn, the Beast is a shape in the dark (`cenaBesta.ts`) */
++  private cenaBesta: CenaBesta | null = null;
+   private dead = false;
+   private entering = true;
+   private degrauDito = 0;
+@@ -652,6 +656,13 @@
+     // ANTES de qualquer saída antecipada: os glóbulos no ar continuam sendo glóbulos depois que o
+     // guardião morre (a salva sobrevive à troca por ~2s), e um rastro que corta no meio se denuncia.
+     this.rastroGlobulos(dt);
++    if (this.cenaBesta) {
++      this.cenaBesta.update(dt, { x: target.x, y: target.y });
++      if (this.cenaBesta.acabou) {
++        this.cenaBesta.destroy();
++        this.cenaBesta = null;
++      }
++    }
+     // os cabos seguem o corpo SEMPRE (na entrada, na troca, arrebentados na morte)
+     this.cabos.atualizar(dt, this.sprite);
+     // a lava no ar segue caindo depois da morte, como os glóbulos
+@@ -1175,9 +1186,12 @@
+       explosaoSangrenta(this.scene, this.core.x, this.core.y);
+       sangueNaTela(this.scene);
+       this.scene.tweens.add({ targets: this.sprite, alpha: 0, duration: BossNucleo.TROCA_MS - BossNucleo.MORTE_MS });
++      this.cenaBesta = new CenaBesta(this.scene, this.core.x, this.core.y);
++      Music.escuro(Predador.ESCURO_TRILHA, 260);
+     });
+ 
+-    this.scene.time.delayedCall(BossNucleo.TROCA_MS, () => {
++    // (the Beast comes into being in the dark, behind the smoke: `CENA_BESTA.nasce` after the burst)
++    this.scene.time.delayedCall(BossNucleo.MORTE_MS + CENA_BESTA.nasce, () => {
+       if (this.dead) return;
+       this.forma = 'predador';
+       // ⚠️ A FUMAÇA do fim do estouro ainda está no ar e caía como uma MANCHA PRETA sobre a barriga dele recém-
+@@ -1187,6 +1201,13 @@
+       this.sprite.setPosition(BossNucleo.G_STATION_X, BossNucleo.G_BASE_Y);
+       this.body.reset(BossNucleo.G_STATION_X, BossNucleo.G_BASE_Y);
+       this.predador = new Predador(this.scene, this.enemies, this.fx, this.sprite, this.core, () => this.atualizarBarra());
++      // black against the red until it lands on its place; then the lights come back ON it
++      this.predador.silhueta(true);
++      this.predador.aoPousar = () => {
++        this.cenaBesta?.acende();
++        this.predador?.silhueta(false);
++        Music.escuro(null, 500);
++      };
+       this.travaTroca = false;
+       this.trocando = false;
+     });
+@@ -1444,6 +1465,8 @@
+   }
+ 
+   destroy(): void {
++    this.cenaBesta?.destroy();
++    this.cenaBesta = null;
+     this.serra?.destroy();
+     this.cabos.destroy();
+     this.serpentes.destroy();
+diff -ruN a/src/entities/BossSerpente.ts b/src/entities/BossSerpente.ts
+--- a/src/entities/BossSerpente.ts	2026-12-04 21:44:37.691835600 +0000
++++ b/src/entities/BossSerpente.ts	2026-12-04 21:44:38.009789600 +0000
+@@ -15,6 +15,7 @@
+ import { aditivoPuro } from './serpente/aditivo';
+ import { EnguiaEmJogo } from './serpente/enguia/emJogo';
+ import { VidaEnguia } from './serpente/enguia/vida';
++import { CENA_FUSAO, CenaFusao, QUEDA_S, quedaEm } from './serpente/cenaFusao';
+ import { CONJUNTOS, IDLE_HAB } from './serpente/gestosHab';
+ import type { CorpoSerpente, Habilidade } from './serpente/habilidade';
+ import { Luzes } from './serpente/luzes';
+@@ -166,8 +167,14 @@
+   /** O CASCO VIVO da arena (nasce quando o mundo para). */
+   private casco: CascoVivo | null = null;
+   /** A cena da fusão: o passo e o relógio. */
+-  private fusaoPasso: 'afundando' | 'silencio' | 'luzes' | 'implosao' | 'surgindo' | null = null;
++  private fusaoPasso: 'agonia' | 'afundando' | 'silencio' | 'luzes' | 'implosao' | 'surgindo' | null = null;
+   private fusaoT = 0;
++  /** her death in the breach, and what comes out of it (04/12): the smoke, the gases, the ash (`serpente/cenaFusao.ts`) */
++  private cenaFusao: CenaFusao | null = null;
++  private quedaT = 0;
++  private quedaY0 = 0;
++  private batidas = 0;
++  private fusaoX = 0;
+   private fusaoObjs: Phaser.GameObjects.GameObject[] = [];
+   /**
+    * A ENGUIA COLOSSAL (08/11, a S2 — spec `2026-11-03-serpente-grande-enguia-design.md`): a fase 4 da luta, no lugar da
+@@ -550,6 +557,15 @@
+     if (this.rescaldo && !this.rescaldo.restos) this.rescaldo = null;
+     if (this.emEnguia) this.sincronizarEnguia();
+     else this.sincronizarCabeca();
++    if (this.cenaFusao) {
++      const e = this.enguia?.estado;
++      if (this.emEnguia && e && e.trecho !== 'fusao' && e.cabeca.y < 216) this.cenaFusao.atravessa(e.cabeca.x, e.cabeca.y);
++      this.cenaFusao.update(dt);
++      if (this.emEnguia && this.cenaFusao.acabou) {
++        this.cenaFusao.destroy();
++        this.cenaFusao = null;
++      }
++    }
+     this.casco?.update(dt);
+     // a camada: o que elas soltam, sobre o corpo dela ou sob a nave
+     this.camada.inicio();
+@@ -1383,19 +1399,18 @@
+     this.imune = 99;
+     this.colapso = true;
+     this.abortarHab();
+-    // the heads sinking, before the silence (block SOUND, sheet 5b)
+-    Som.tocar('serpente.fusao.afunda', { x: this.romboX() });
+     this.tiros.limpar();
+     this.sprite.clearTint();
+     for (const obj of [...this.enemies.enemyBullets.getChildren()]) {
+       const b = obj as Phaser.Physics.Arcade.Sprite;
+       if (b.active) this.enemies.release(b);
+     }
++    // the chain on the head that fell, by what she is made of (04/12: it was ten loose white squares each time)
+     const morta = this.posCabeca();
+     for (let i = 0; i < 5; i++) {
+-      this.scene.time.delayedCall(i * 110, () => {
++      this.scene.time.delayedCall(i * 130, () => {
+         if (!this.sprite.active || this.dead) return;
+-        this.muzzleFx.explode(10, morta.x + Phaser.Math.Between(-26, 26), morta.y + Phaser.Math.Between(-26, 26));
++        this.fx.explode(morta.x + Phaser.Math.Between(-24, 24), morta.y + Phaser.Math.Between(-20, 26), i % 2 ? 1.25 : 2, 36.3, 'biomec');
+         this.scene.cameras.main.shake(70, 0.004);
+       });
+     }
+@@ -1403,35 +1418,92 @@
+       this.casco.ponta = null;
+       this.casco.lombada = null;
+     }
+-    this.fusaoPasso = 'afundando';
++    // 04/12: SHE DIES WHERE SHE IS before she goes down (`cenaFusao.ts`)
++    this.cenaFusao?.destroy();
++    this.cenaFusao = new CenaFusao(this.scene, this.romboX(), LUTA.crista, BossSerpente.CORES_CABECAS);
++    this.fusaoPasso = 'agonia';
++    this.fusaoT = CENA_FUSAO.agonia;
++    this.quedaT = 0;
++    this.batidas = 0;
++    this.fusaoX = this.sprite.x;
+     this.definirCorpo('nada');
+     this.tocarIdle();
++    this.sprite.anims.timeScale = 0.45;
++    Som.tocar('serpente.morre.agonia', { x: this.fusaoX });
++    Som.tocar('serpente.morre.gases', { x: this.fusaoX, some: { em: CENA_FUSAO.agonia + QUEDA_S + CENA_FUSAO.silencio + CENA_FUSAO.suga, ms: 220 } });
++  }
++
++  /** the gas and the ash leaving her: the head that fell and the two stumps, `porS` puffs a second */
++  private feridaSoma = 0;
++  private feridas(dt: number, porS: number): void {
++    this.feridaSoma += porS * dt;
++    const e = this.fase.escala, w = [this.posCabeca(), ...this.fase.cotos.map((c) => ({ x: this.sprite.x + c.x * e, y: this.sprite.y + c.y * e }))];
++    while (this.feridaSoma >= 1) {
++      this.feridaSoma--;
++      const i = Math.floor(Math.random() * w.length), p = w[i];
++      if (p.y < LUTA.crista + 40) this.cenaFusao?.ferida(p.x + Phaser.Math.Between(-12, 12), p.y + Phaser.Math.Between(-14, 14), i);
++    }
+   }
+ 
+   private colapsar(dt: number): void {
+     const F = BossSerpente.FUSAO;
+     this.fusaoT -= dt;
+     switch (this.fusaoPasso) {
++      case 'agonia': {
++        const c = this.cenaFusao!;
++        this.sprite.x = this.fusaoX + (Math.floor(this.t * 34) % 2 ? 1 : -1);
++        this.feridas(dt, 16);
++        c.vazao(16);
++        if (this.fusaoT <= 0) {
++          this.sprite.x = this.fusaoX;
++          this.quedaY0 = this.sprite.y;
++          this.fusaoPasso = 'afundando';
++        }
++        break;
++      }
+       case 'afundando': {
+-        this.body.setVelocity(0, F.afunda);
+-        const fundo = escondidaRombo(this.forma);
+-        if (this.sprite.y >= fundo) {
++        // IN THREE LURCHES, caught by the rim at each one: never the slide it was
++        const c = this.cenaFusao!, fundo = escondidaRombo(this.forma);
++        this.quedaT += dt;
++        const q = quedaEm(this.quedaT);
++        this.sprite.y = this.quedaY0 + (fundo - this.quedaY0) * q.k;
++        this.sprite.x = this.fusaoX + (q.batidas % 2 ? 1 : 0);
++        this.feridas(dt, 26);
++        c.vazao(26 + 14 * q.batidas);
++        if (q.batidas > this.batidas) {
++          this.batidas = q.batidas;
++          c.batida(this.batidas);
++          Som.tocar(this.batidas === 2 ? 'serpente.morre.tranco2' : 'serpente.morre.tranco1', { x: this.fusaoX, forca: this.batidas === 3 ? 0.7 : 1 });
++          this.scene.cameras.main.shake(this.batidas === 2 ? 240 : 170, this.batidas === 2 ? 0.011 : 0.008);
++          for (let i = 0; i < 12; i++) this.poeiraFx.emitParticleAt(this.fusaoX + Phaser.Math.Between(-70, 70), LUTA.crista - Phaser.Math.Between(0, 8));
++          if (this.casco) for (const p of this.casco.cascalhoDoRasgo({ cx: this.fusaoX, meia: LUTA.rombo.meio, fundo: 18, abre: null, cura: null }, 26)) { this.cascalhoFx.setParticleTint(p.cor); this.cascalhoFx.emitParticleAt(p.x, p.y); }
++          for (const lado of [-1, 1]) this.fx.hit(this.fusaoX + lado * Phaser.Math.Between(44, 62), LUTA.crista + Phaser.Math.Between(2, 14));
++        }
++        if (q.k >= 1) {
+           this.sprite.y = fundo;
+-          this.body.setVelocity(0, 0);
++          this.sprite.x = this.fusaoX;
++          this.sprite.anims.timeScale = 1;
+           this.sprite.setVisible(false);
+           this.fusaoPasso = 'silencio';
+-          this.fusaoT = F.silencio;
++          this.fusaoT = CENA_FUSAO.silencio;
++          c.vazao(34);
++          Som.tocar('serpente.morre.silencio', { x: this.fusaoX, some: { em: CENA_FUSAO.silencio + CENA_FUSAO.suga, ms: 200 } });
+         }
+         break;
+       }
+       case 'silencio':
++        // the smoke stands over the hole; three faint lights breathe in it
++        this.cenaFusao?.luzes(0, 0.38);
+         // (a enguia: o silêncio espera o worker ter a arte pronta — ele começou no início da luta)
+         if (this.fusaoT <= 0 && (!this.enguia || this.enguia.pronta || this.enguia.erro)) this.acenderLuzes();
+         break;
+       case 'luzes':
+         // a enguia: o estalo da implosão do pixelfx (1,02 s no relógio dela) é a detonação
+         if (this.enguia?.ativa) {
+-          if (this.enguia.t >= 1.02) this.detonar();
++          const te = this.enguia.t, c = this.cenaFusao;
++          c?.luzes(Math.min(1, te / CENA_FUSAO.luzes), 0.5 + 0.7 * Math.min(1, te / CENA_FUSAO.luzes));
++          if (te >= CENA_FUSAO.suga && this.fusaoT > -90) { this.fusaoT = -99; c?.suga(true); Som.tocar('serpente.morre.suga', { x: this.romboX() }); }
++          if (te >= 1.02) this.detonar();
+           break;
+         }
+         if (this.fusaoT <= 0) {
+@@ -1479,7 +1551,8 @@
+     const nucleo = comEnguia ? null : this.scene.add.image(cx, cy, 'fusaoNucleo').setDepth(34).setScale(0).setAlpha(0).setName('nucleoDaFusao');
+     if (nucleo) this.fusaoObjs.push(nucleo);
+     if (nucleo && this.mascaraLabio) nucleo.setMask(this.mascaraLabio);
+-    origens.forEach((o, i) => {
++    // (with the eel the lights live INSIDE the smoke, `CenaFusao.luzes`: they were three loose squares)
++    if (!comEnguia) origens.forEach((o, i) => {
+       const fio = this.scene.add
+         .image(o.x, o.y, 'spark')
+         .setTint(BossSerpente.CORES_CABECAS[i])
+@@ -1526,8 +1599,10 @@
+       }
+     }
+     for (let i = 0; i < 18; i++) this.poeiraFx.emitParticleAt(cx + Phaser.Math.Between(-70, 70), LUTA.crista - Phaser.Math.Between(0, 8));
+-    this.fx.choque(cx, LUTA.crista, 2.2);
+-    this.scene.cameras.main.shake(360, 0.014);
++    this.cenaFusao?.irrompe();
++    if (!this.enguia?.ativa) this.fx.choque(cx, LUTA.crista, 2.2);
++    this.scene.cameras.main.shake(this.enguia?.ativa ? 620 : 360, this.enguia?.ativa ? 0.019 : 0.014);
++    if (this.enguia?.ativa) Som.tocar('enguia.irrompe', { x: cx });
+     // BRANCO, não rosa — rosa é dano, branco é nascimento
+     claraoDe(this.scene).sinal(cx, LUTA.crista, 0xffffff, CLARAO.sinal.raioChefe);
+     if (this.enguia?.ativa) {
+@@ -1602,6 +1677,8 @@
+     this.luzes.destroy();
+     this.enguia?.destroy();
+     this.enguia = null;
++    this.cenaFusao?.destroy();
++    this.cenaFusao = null;
+   }
+ }
+ 
+diff -ruN a/src/entities/Predador.ts b/src/entities/Predador.ts
+--- a/src/entities/Predador.ts	2026-12-04 21:44:37.691835600 +0000
++++ b/src/entities/Predador.ts	2026-12-04 21:44:38.009789600 +0000
+@@ -442,6 +442,16 @@
+     }
+   }
+   private naveDepth = 0;
++  /** 04/12: called once, when she lands on her place after surging */
++  aoPousar: (() => void) | null = null;
++  private emSilhueta = false;
++  /** a black shape (the emergency lights behind her), without her own light; `false` = herself again */
++  silhueta(on: boolean): void {
++    this.emSilhueta = on;
++    if (on) this.sprite.setTintFill(0x040206);
++    else this.sprite.clearTint();
++    this.luz.setVisible(!on);
++  }
+ 
+   constructor(
+     private readonly scene: Phaser.Scene,
+@@ -778,6 +788,8 @@
+             pousou = true;
+             Som.tocar('predador.pouso', { x: this.sprite.x });
+             this.scene.cameras.main.shake(160, 0.008);
++            this.aoPousar?.();
++            this.aoPousar = null;
+           }
+           if (v > 0 && !impulsionou) {
+             impulsionou = true;
+@@ -2601,6 +2613,7 @@
+     this.luz.setAlpha(alpha);
+     this.luz.setTint(this.corDoCore());
+     this.luz.setScale((this.estado === 'aviso' ? 1.6 : this.breu ? 1.1 : 0.9) + 0.35 * this.pulso);
++    if (this.emSilhueta) this.luz.setVisible(false);
+   }
+ 
+   private entrarNoBreu(): void {
+diff -ruN a/src/entities/cenaBesta.ts b/src/entities/cenaBesta.ts
+--- a/src/entities/cenaBesta.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/entities/cenaBesta.ts	2026-12-04 21:44:37.976334200 +0000
+@@ -0,0 +1,75 @@
++/**
++ * THE GUARDIAN BURSTS AND THE LIGHTS GO OUT (04/12, stage 5; him: *"esse momento precisa ser preenchido com efeitos que mascarem essa transição que está, fazendo com que o jogador tenha a surpresa da revelação da besta
++ * [...] as luzes se apagam e luzes no teto vermelhas [...] ficam rodando, depois acendem quando a besta já estiver na posição"*). The Beast used to appear 0.5 s after the burst, fully lit, where the shell had been. From the
++ * burst (t = 0):
++ *   0.1   the power fails, in three flickers; the shell's smoke fills that side of the arena
++ *   0.9   dark. Two eyes open in it, look, and close
++ *   1.3   the beacons drop out of the ceiling and start to turn: the beam goes over the smoke and there is nothing there
++ *   2.2   the Beast is there: black against the red. It roars, it leaps — seen only when a beam is behind it
++ *   ~4.1  it lands on its place, and the lights come back ON it
++ */
++import type Phaser from 'phaser';
++import { GAME_WIDTH } from '../config';
++import { LuzDeEmergencia } from '../fx/luzEmergencia';
++import { NevoaPixel } from '../fx/nevoaPixel';
++import { Som, type Laco } from '../som/Som';
++
++export const CENA_BESTA = { nasce: 2200, olhos: 0.75, giroflex: 1.3 } as const;
++const TONS = [[12, 5, 8], [24, 11, 14], [42, 21, 23], [66, 37, 34], [94, 60, 50]] as const;
++const R = (a: number, b: number): number => a + Math.random() * (b - a);
++/** the power failing and coming back: [at (s), darkness] */
++const CAI: readonly [number, number][] = [[0.1, 0.75], [0.17, 0.2], [0.26, 0.9], [0.33, 0.35], [0.46, 1]];
++const VOLTA: readonly [number, number][] = [[0, 0.25], [0.07, 0.9], [0.15, 0.1], [0.24, 0.65], [0.3, 0.05], [0.42, 0.3], [0.5, 0]];
++const naEscada = (e: readonly [number, number][], t: number, antes: number): number => { let v = antes; for (const [q, k] of e) if (t >= q) v = k; return v; };
++
++export class CenaBesta {
++  readonly luz: LuzDeEmergencia;
++  private readonly nevoa: NevoaPixel;
++  private t = 0;
++  private voltou: number | null = null;
++  private giro: Laco | null = null;
++  private soou = { olhos: false, giroflex: false };
++
++  constructor(scene: Phaser.Scene, private readonly x: number, private readonly y: number) {
++    this.luz = new LuzDeEmergencia(scene, [64, 192, 320], 35, 96.5);
++    this.nevoa = new NevoaPixel(scene, { x0: 118, y0: 24, w: GAME_WIDTH - 118, h: 170 }, 53.5, TONS);
++    // (air and heat in here: the smoke goes up and hangs under the ceiling)
++    for (let i = 0; i < 130; i++) { const a = R(0, Math.PI * 2), v = R(20, 190); this.nevoa.solta(x + R(-44, 44), y + R(-36, 40), { vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.75 - R(4, 26), r0: R(8, 13), r1: R(20, 34), vida: R(1.3, 3.1), dens: R(0.5, 0.85), arrasto: R(1.8, 3) }); }
++    for (let i = 0; i < 90; i++) { const a = R(0, Math.PI * 2), v = R(40, 230); this.nevoa.cisco(x + R(-30, 30), y + R(-30, 30), Math.cos(a) * v, Math.sin(a) * v - 20, R(0.7, 2.6), i % 3 ? [92, 60, 50] : [255, 150, 70], i % 5 ? 1 : 2, 1.6); }
++    this.nevoa.luzes.push({ x, y, raio: 110, cor: [255, 120, 50], forca: 1.3 });
++    Som.tocar('besta.troca.apaga', { x: GAME_WIDTH / 2 });
++  }
++
++  /** the Beast is on its place: the lights come back */
++  acende(): void {
++    if (this.voltou !== null) return;
++    this.voltou = this.t;
++    Som.tocar('besta.troca.acende', { x: GAME_WIDTH / 2 });
++    this.giro?.parar(500); this.giro = null;
++    this.nevoa.dissipa(1.1);
++  }
++  get escuro(): boolean { return this.voltou === null; }
++  get acabou(): boolean { return this.voltou !== null && this.t - this.voltou > 2.2 && this.nevoa.vazia; }
++
++  update(dt: number, nave: { x: number; y: number }): void {
++    this.t += dt;
++    const L = this.luz, t = this.t;
++    L.nave = nave;
++    for (const l of this.nevoa.luzes) l.forca *= Math.exp(-2.6 * dt);
++    if (this.voltou === null) {
++      L.escuro = naEscada(CAI, t, 0);
++      const u = t - CENA_BESTA.olhos;
++      // two eyes in the dark, where the shell was: they open, blink, look at the ship, and shut
++      if (u > 0 && u < 1.15) { if (!this.soou.olhos) { this.soou.olhos = true; Som.tocar('besta.troca.osso', { x: this.x }); } const abre = u < 0.12 ? u / 0.12 : u > 0.46 && u < 0.56 ? 0 : u > 1.02 ? Math.max(0, 1 - (u - 1.02) / 0.1) : 1; L.olhos = { x: this.x - 14 - (u > 0.56 ? 3 : 0), y: this.y - 22, abre }; } else L.olhos = null;
++      if (t > CENA_BESTA.giroflex) {
++        if (!this.soou.giroflex) { this.soou.giroflex = true; Som.tocar('besta.troca.sirene', { x: GAME_WIDTH / 2 }); Som.tocar('besta.troca.passos', { x: this.x }); this.giro = Som.laco('besta.troca.giro'); }
++        const k = t - CENA_BESTA.giroflex; L.desce = Math.min(1, k / 0.22); L.forca = k < 0.2 ? 0 : k < 0.34 ? 0.5 : k < 0.42 ? 0.1 : Math.min(1, 0.4 + (k - 0.42) * 2);
++      }
++    } else {
++      const k = t - this.voltou; L.escuro = naEscada(VOLTA, k, 1); L.olhos = null; L.forca = Math.max(0, 1 - k / 0.9); L.desce = Math.max(0, Math.min(1, 1 - (k - 1.1) / 0.4));
++    }
++    this.nevoa.update(dt); L.update(dt);
++  }
++
++  destroy(): void { this.giro?.parar(150); this.giro = null; this.luz.destroy(); this.nevoa.destroy(); }
++}
+diff -ruN a/src/entities/rasante/Rasante.ts b/src/entities/rasante/Rasante.ts
+--- a/src/entities/rasante/Rasante.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/entities/rasante/Rasante.ts	2026-12-04 21:44:38.044493500 +0000
+@@ -0,0 +1,139 @@
++/**
++ * THE ALIEN SHIPS OF THE PASS (04/12, stage 5; his words and the numbers: `data/numerosRasante.ts`, the sums: `regras.ts`, what he chose: `scripts/_rasantes/escolha.json`). One ship per stage, and two things it does:
++ *   `rasante`    it howls from behind the head, a red mark blinks at the top edge, and it comes down in a STRAIGHT diagonal, parallel to the others of its wave ( / / / ): it opens (the claw, the blades), fires its lasers once
++ *                at where the ship is, and leaves by the bottom. Driven like the elites (`ComportamentoElite`), but it is not one: `miudo`
++ *   `Partintes`  only to be seen and heard: a flight over the camera, in by the top edge, away to a point of the sky
++ */
++import Phaser from 'phaser';
++import { LASER, PARTINTE as V, RASANTE as R, TIRO_RASANTE as T } from '../../data/numerosRasante';
++import { Som } from '../../som/Som';
++import type { ComportamentoElite, Sprite } from '../elites/tipos';
++import { NAVES, TAMANHOS, type Mergulho } from './folhas';
++import { ANGULOS, anguloDoLaser, desenhoDoLaser, entradaDoMembro, linha, naLinha, partida, quadroDoTamanho, salva, type Voo } from './regras';
++
++export type Pele = 'f1' | 'f2' | 'f3';
++export const peleDoRasante = (fase: number): Pele => (fase === 1 ? 'f1' : fase === 3 ? 'f3' : 'f2');
++const NUM: Record<Pele, 1 | 2 | 3> = { f1: 1, f2: 2, f3: 3 };
++const CHAMA: Record<Pele, number[]> = { f1: [0xffd8ff, 0xb86cff, 0x7a3cc8], f2: [0xffd070, 0xff8a30, 0xa83c18], f3: [0xff9a50, 0xff4a30, 0x8a1c24] };
++const BRUMA: Record<Pele, [number, number, number]> = { f1: [66, 82, 108], f2: [72, 80, 122], f3: [112, 92, 142] };
++/** the colour of a ship at a distance: 0 = in the haze of the stage, 1 = its own */
++function naBruma(pele: Pele, k: number): number { const h = BRUMA[pele], q = Math.max(0, Math.min(1, k)), c = h.map((v) => Math.round(v + (255 - v) * q)); return c[0] * 65536 + c[1] * 256 + c[2]; }
++
++/** THE LASER'S ART: one strip per stage, a drawing for each angle, made once (a piece this small is drawn in pixels: `desenhoDoLaser`) */
++function folhaDoLaser(scene: Phaser.Scene, pele: Pele): { chave: string; lado: number } {
++  const l = LASER[NUM[pele]], lado = Math.ceil(l.comp + 2 * l.grossura) + 2, chave = `rasante-laser-${pele}`;
++  if (!scene.textures.exists(chave)) {
++    const t = scene.textures.createCanvas(chave, lado * ANGULOS, lado) as Phaser.Textures.CanvasTexture;
++    for (let i = 0; i < ANGULOS; i++) { desenhoDoLaser(l, i, lado).forEach((v, p) => { if (v) { t.context.fillStyle = l.cores[v - 1]; t.context.fillRect(i * lado + (p % lado), Math.floor(p / lado), 1, 1); } }); t.add(i, 0, i * lado, 0, lado, lado); }
++    t.refresh();
++  }
++  return { chave, lado };
++}
++/** dresses a shot of the enemy's pool as a bolt: never turned (its drawing is), and not for the player's shot to pop */
++function vestirLaser(scene: Phaser.Scene, pele: Pele, ang: number): (b: Sprite) => void {
++  const { chave } = folhaDoLaser(scene, pele);
++  return (b) => { b.setTexture(chave, anguloDoLaser(ang)).setScale(1).setRotation(0).clearTint().setBlendMode(Phaser.BlendModes.NORMAL); (b.body as Phaser.Physics.Arcade.Body).setSize(6, 6, true); };
++}
++
++/** the exhaust: ONE emitter per scene */
++const emissores = new WeakMap<Phaser.Scene, Phaser.GameObjects.Particles.ParticleEmitter>();
++function fogo(scene: Phaser.Scene, x: number, y: number, pele: Pele): void {
++  let em = emissores.get(scene);
++  if (!em || !em.active) { em = scene.add.particles(0, 0, 'spark', { lifespan: { min: 130, max: 300 }, speed: { min: 2, max: 16 }, scale: { start: 1.15, end: 0.2 }, alpha: { start: 0.95, end: 0 }, blendMode: 'ADD', emitting: false }).setDepth(2.4); emissores.set(scene, em); }
++  em.setParticleTint(Phaser.Math.RND.pick(CHAMA[pele])); em.emitParticleAt(x + Phaser.Math.FloatBetween(-1, 1), y + Phaser.Math.FloatBetween(-1, 1), 1);
++}
++
++/** the mark at the top edge: two red chevrons pointing down the dive */
++function marca(scene: Phaser.Scene, x: number): Phaser.GameObjects.Image {
++  const k = 'rasanteMarca';
++  if (!scene.textures.exists(k)) {
++    // (a diagonal arrowhead, twice: it says which way it comes)
++    const D = ['.........#.', '........##.', '.......##..', '#.....##...', '#....##....', '#...##.....', '#..##......', '#.##.......', '###........', '########...'], t = scene.textures.createCanvas(k, 11, D.length) as Phaser.Textures.CanvasTexture;
++    D.forEach((l, y) => [...l].forEach((c, i) => { if (c === '#') { t.context.fillStyle = i + y > 9 && i > 3 ? '#b8281e' : '#ff5a3c'; t.context.fillRect(i, y, 1, 1); } })); t.refresh();
++  }
++  return scene.add.image(Math.round(x), 22, k).setDepth(90).setName('rasanteMarca');
++}
++
++interface Onda { t0: number; base: number; n: number }
++let onda: Onda | null = null;
++interface EstadoRasante { t: number; pele: Pele; nave: Mergulho; linha: { x0: number; y0: number; L: number }; d: number; fase: 'aviso' | 'voo'; marca: Phaser.GameObjects.Image | null; i: number; yTiro: number; rajada: { falta: number; t: number; x: number; y: number } | null; atirou: boolean; fogoT: number; vel: number }
++/** the frame at which it is fully open: it fires there, and holds it while it fires */
++const abertoEm = (n: Mergulho): number => Math.ceil(n.quadros / 2);
++
++export const RASANTE_COMPORTAMENTO: ComportamentoElite = {
++  iniciar(e, ctx) {
++    const agora = ctx.scene.time.now / 1000, pele = peleDoRasante(ctx.fase);
++    if (!onda || agora - onda.t0 > 2.2 || agora < onda.t0) onda = { t0: agora, base: Phaser.Math.Between(R.entra[0], R.entra[1]), n: 0 };
++    const i = onda.n++, nave = NAVES[pele].desce, x = entradaDoMembro(onda.base, i), l = linha(x), hp = R.hp[ctx.fase] ?? 5;
++    e.anims.stop(); e.setTexture(`rasante-desce-${pele}`, 0).setFlipX(false).setScale(1).setTint(0xffffff).setVisible(false).setDepth(2.5);
++    const b = e.body as Phaser.Physics.Arcade.Body; b.setSize(R.corpo.w, R.corpo.h, true); b.enable = false; b.setVelocity(0, 0);
++    e.setData({ tint: 0xffffff, material: pele === 'f3' ? 'biomec' : 'metal', hp, hpMax: hp });
++    e.setPosition(l.x0, l.y0);
++    const s: EstadoRasante = { t: 0, pele, nave, linha: l, d: 0, fase: 'aviso', marca: marca(ctx.scene, x), i, yTiro: Phaser.Math.Between(T.y[0], T.y[1]), rajada: null, atirou: false, fogoT: 0, vel: R.vel[ctx.fase] ?? 200 };
++    e.setData('elite', s); e.once('destroy', () => s.marca?.destroy());
++    // it is heard before it is seen: from over and behind the head, past the ship, gone down to the left (the place is in the file: `scripts/_som/_voo-nave.py`)
++    Som.tocar(`mundo.rasante.desce${NUM[pele]}${i % 2 ? 'b' : 'a'}`, { forca: [1, 0.6, 0.45][Math.min(i, 2)] });
++  },
++  atualizar(e, dt, ctx) {
++    const s = e.getData('elite') as EstadoRasante; s.t += dt;
++    const b = e.body as Phaser.Physics.Arcade.Body; b.setVelocity(0, 0);
++    if (s.fase === 'aviso') {
++      s.marca?.setVisible(Math.floor(s.t * 11) % 2 === 0);
++      if (s.t < R.avisoS) return;
++      s.marca?.destroy(); s.marca = null; s.fase = 'voo'; e.setVisible(true); b.enable = true;
++    }
++    s.d += s.vel * dt;
++    const p = naLinha(s.linha, s.d), m = s.nave, L = LASER[NUM[s.pele]];
++    e.setPosition(p.x, p.y);
++    const q = quadroDoMergulho(s, p.y); if (Number(e.frame.name) !== q) e.setFrame(q, false, false);
++    s.fogoT -= dt; while (s.fogoT <= 0) { s.fogoT += 0.022; fogo(ctx.scene, p.x + m.motor[0], p.y + m.motor[1], s.pele); }
++    if (!s.atirou && p.y >= s.yTiro) { s.atirou = true; if (p.x - ctx.alvo.x >= T.frente) s.rajada = { falta: L.salvas, t: 0, x: ctx.alvo.x, y: ctx.alvo.y }; }
++    const r = s.rajada;
++    if (r) {
++      r.t -= dt;
++      while (r.falta > 0 && r.t <= 0) {
++        r.t += L.entreS; r.falta--;
++        const canos = m.canos.map(([x, y]) => ({ x: p.x + x, y: p.y + y }));
++        for (const t of salva(L, canos, r)) ctx.tiros.disparar(t.x, t.y, t.ang, L.vel, vestirLaser(ctx.scene, s.pele, t.ang));
++        for (const c of canos) ctx.tiros.clarao(c.x, c.y, 2);
++        Som.tocar(`rasante.laser${NUM[s.pele]}`, { x: p.x, forca: s.i ? 0.7 : 1 });
++        if (L.entreS === 0) break;
++      }
++      if (r.falta <= 0) s.rajada = null;
++    }
++    if (s.d >= s.linha.L || p.x < -40) e.destroy();
++  },
++  intocavel(e) { return (e.getData('elite') as EstadoRasante | undefined)?.fase === 'aviso'; },
++};
++/** F3: the wings beat the whole way. F1 and F2: closed, then it opens on the way to the height it fires at, and closes after the last shot */
++function quadroDoMergulho(s: EstadoRasante, y: number): number {
++  const n = s.nave; if (n.laco) return Math.floor((s.t + s.i * 0.13) * n.fps) % n.quadros;
++  const A = abertoEm(n), vy = s.vel * Math.SQRT1_2;
++  if (!s.atirou) return Math.max(0, Math.min(A, A + Math.floor(((y - s.yTiro) / vy) * n.fps) + 1));
++  if (s.rajada) return A;
++  const f = (s as { fecha?: number }).fecha ??= s.t; return Math.min(n.quadros, A + Math.floor((s.t - f) * n.fps)) % n.quadros;
++}
++
++/** THE ONES THAT GO: a flight of `n` over the camera and away. Only images — no body, no shot, no score. */
++export class Partintes {
++  private readonly vivos: { img: Phaser.GameObjects.Image; t: number; voo: Voo; ala: number }[] = [];
++  private readonly scene: Phaser.Scene;
++  private readonly pele: Pele;
++  constructor(scene: Phaser.Scene, fase: number) { this.scene = scene; this.pele = peleDoRasante(fase); }
++  solta(n: number): void {
++    const lado = Math.random() < 0.5 ? 1 : -1, E = Phaser.Math.Between, fx = E(V.fuga.x[0], V.fuga.x[1]), voo: Voo = { lado, fx: lado > 0 ? fx : 384 - fx, fy: E(V.fuga.y[0], V.fuga.y[1]), dx: E(V.entra.x[0], V.entra.x[1]) };
++    for (let i = 0; i < n; i++) this.vivos.push({ img: this.scene.add.image(-200, -200, `rasante-vai-${this.pele}`, TAMANHOS.length - 1).setName('partinte').setVisible(false), t: 0, voo, ala: i });
++    // from behind the head, over it, and gone ahead, on the side it flies by
++    Som.tocar(`mundo.rasante.vai${NUM[this.pele]}${lado > 0 ? 'd' : 'e'}`, { forca: n > 2 ? 1 : n > 1 ? 0.9 : 0.78 });
++  }
++  update(dt: number): void {
++    const m = NAVES[this.pele].vai;
++    for (let i = this.vivos.length - 1; i >= 0; i--) {
++      const v = this.vivos[i]; v.t += dt; const p = partida(v.t, v.voo, v.ala);
++      if (p.fim) { v.img.destroy(); this.vivos.splice(i, 1); continue; }
++      const q = Math.floor((v.t + v.ala * 0.31) * m.fps) % m.quadros;
++      v.img.setPosition(Math.round(p.x), Math.round(p.y)).setFrame(q * TAMANHOS.length + quadroDoTamanho(p.px), false, false).setTint(naBruma(this.pele, (p.px - 8) / 46)).setVisible(p.k > 0).setDepth(p.px > 60 ? 62 : -0.6);
++    }
++  }
++  get quantas(): number { return this.vivos.length; }
++}
+diff -ruN a/src/entities/rasante/folhas.ts b/src/entities/rasante/folhas.ts
+--- a/src/entities/rasante/folhas.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/entities/rasante/folhas.ts	2026-12-04 21:44:38.025759500 +0000
+@@ -0,0 +1,19 @@
++// GENERATED by scripts/_rasantes/_assar-jogo.py from scripts/_rasantes/escolha.json (what he chose) — do not edit by hand. The alien ships (04/12). `TAMANHOS`: the longer side, in px, of each column of the ones that go.
++export const TAMANHOS = [7, 8, 10, 12, 14, 16, 19, 23, 27, 32, 38, 44, 53, 62, 74, 87, 103, 122] as const;
++export interface Mergulho { nome: string; w: number; h: number; quadros: number; fps: number; laco: boolean; canos: readonly (readonly [number, number])[]; motor: readonly [number, number] }
++export interface Partida { nome: string; w: number; h: number; quadros: number; fps: number }
++export const PASTA_RASANTES = '../arte-proposta/rasantes/';
++export const NAVES: Record<'f1' | 'f2' | 'f3', { desce: Mergulho; vai: Partida }> = {
++  f1: {
++    desce: { nome: 'f1a-mergulho-2-1', w: 46, h: 35, quadros: 8, fps: 13, laco: false, canos: [[-21, 3], [6, 16]], motor: [18, -15] },
++    vai: { nome: 'f1a-costas-1-1', w: 130, h: 58, quadros: 8, fps: 10 },
++  },
++  f2: {
++    desce: { nome: 'f2c-mergulho-1-3', w: 42, h: 40, quadros: 8, fps: 14, laco: false, canos: [[-20, 19]], motor: [13, -10] },
++    vai: { nome: 'f2x-foge-2-0', w: 127, h: 53, quadros: 8, fps: 10 },
++  },
++  f3: {
++    desce: { nome: 'f3a-mergulho-1-3', w: 45, h: 42, quadros: 9, fps: 20, laco: true, canos: [[-17, 18]], motor: [17, -11] },
++    vai: { nome: 'f3a-costas-2-1', w: 123, h: 82, quadros: 6, fps: 13 },
++  },
++};
+diff -ruN a/src/entities/rasante/regras.ts b/src/entities/rasante/regras.ts
+--- a/src/entities/rasante/regras.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/entities/rasante/regras.ts	2026-12-04 21:44:38.053854900 +0000
+@@ -0,0 +1,50 @@
++/**
++ * THE ALIEN SHIPS' SUMS (04/12), without Phaser: `scripts/test-passada.mjs` runs them in Node.
++ */
++import { INVESTIDA, PARTINTE, RASANTE, type Laser } from '../../data/numerosRasante.ts';
++import { TAMANHOS } from './folhas.ts';
++
++const RAD = (RASANTE.graus * Math.PI) / 180;
++export const RUMO = { x: -Math.cos(RAD), y: Math.sin(RAD) } as const;
++const TOPO = 14, FORA = 32;
++/** the line of member `i`: it crosses the line under the HUD at `x`, and starts `FORA` px above the screen */
++export function linha(x: number): { x0: number; y0: number; L: number } { const y0 = -FORA, d = (TOPO - y0) / RUMO.y; return { x0: x - RUMO.x * d, y0, L: (216 + FORA - y0) / RUMO.y }; }
++export const naLinha = (l: { x0: number; y0: number }, d: number): { x: number; y: number } => ({ x: l.x0 + RUMO.x * d, y: l.y0 + RUMO.y * d });
++export const entradaDoMembro = (base: number, i: number): number => base + i * RASANTE.passo;
++
++/** THE BOLTS of one volley: from each gun, toward the target (two guns converge on it), opened by the fan; each is born with its tail at the gun */
++export function salva(l: Laser, canos: readonly { x: number; y: number }[], alvo: { x: number; y: number }): { x: number; y: number; ang: number }[] {
++  return canos.flatMap((c) => l.leque.map((d) => { const ang = Math.atan2(alvo.y - c.y, alvo.x - c.x) + d; return { x: c.x + (Math.cos(ang) * l.comp) / 2, y: c.y + (Math.sin(ang) * l.comp) / 2, ang }; }));
++}
++/** A bolt is DRAWN at each angle (turned by the engine, its pixels break): how many angles, and which one is nearest */
++export const ANGULOS = 48;
++export const anguloDoLaser = (a: number): number => ((Math.round((a / (2 * Math.PI)) * ANGULOS) % ANGULOS) + ANGULOS) % ANGULOS;
++/**
++ * Its pixels, in a square of `lado`: 0 = nothing, 1…4 = the tones from the core out. A capsule whose tail thins: the head burns white, the tail is only the colour.
++ */
++export function desenhoDoLaser(l: Laser, i: number, lado: number): Uint8Array {
++  const a = (i / ANGULOS) * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), m = l.comp / 2 - l.grossura, o = new Uint8Array(lado * lado);
++  for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
++    const X = x + 0.5 - lado / 2, Y = y + 0.5 - lado / 2, u = X * c + Y * s, v = Math.abs(-X * s + Y * c), k = Math.max(0, Math.min(1, (u + m) / (2 * m))), r = l.grossura * (0.42 + 0.58 * Math.min(1, k * 1.9)), d = Math.hypot(Math.max(0, Math.abs(u) - m), v) / r;
++    o[y * lado + x] = d > 1.42 ? 0 : d > 1 ? (k > 0.3 ? 4 : 0) : d > 0.62 ? 3 : k > 0.42 && d < 0.4 ? 1 : 2;
++  }
++  return o;
++}
++
++/** the column whose size is nearest to `px` */
++export function quadroDoTamanho(px: number): number { let m = 0; for (let i = 1; i < TAMANHOS.length; i++) if (Math.abs(TAMANHOS[i] - px) < Math.abs(TAMANHOS[m] - px)) m = i; return m; }
++/** its size at `u` (0…1 of the way); in the logarithm: what leaves at a steady pace shrinks by the same FACTOR each instant */
++export function tamanhoEm(u: number): number { const Q = PARTINTE.quando, P = PARTINTE.px; let j = 0; while (j < Q.length - 2 && u > Q[j + 1]) j++; return P[j] * (P[j + 1] / P[j]) ** Math.max(0, Math.min(1, (u - Q[j]) / (Q[j + 1] - Q[j]))); }
++
++export interface Voo { fx: number; fy: number; dx: number; lado: 1 | -1 }
++/** the one that goes, at `t` s after its sound: `lado` −1 = it comes by the left; `ala` = its place in the flight */
++export function partida(t: number, v: Voo, ala: number): { x: number; y: number; px: number; k: number; fim: boolean } {
++  const [ax, ay, at] = PARTINTE.ala[ala % PARTINTE.ala.length], u = (t - PARTINTE.somAntesS - at) / PARTINTE.vaiS, px = tamanhoEm(Math.max(0, Math.min(1, u))), z = (px - PARTINTE.px[PARTINTE.px.length - 1] * 0.6) / PARTINTE.px[0];
++  return { x: v.fx + v.lado * (v.dx + ax) * z, y: v.fy + PARTINTE.entra.y * Math.max(0, z) ** PARTINTE.desce + ay * z, px, k: Math.max(0, u), fim: u >= 1 };
++}
++
++/** THE ARROWHEAD of a fast pack: where each drone is born, all with the same velocity (toward the ship, never steeper than `subidaMax`) */
++export function pontaDeLanca(n: number, nave: { x: number; y: number }, y0: number, xNasce = 400): { x: number; y: number; vx: number; vy: number }[] {
++  const dx = nave.x - xNasce, incl = Math.max(-INVESTIDA.subidaMax, Math.min(INVESTIDA.subidaMax, (nave.y - y0) / Math.abs(dx))), m = Math.hypot(1, incl), vx = -INVESTIDA.vel / m, vy = (INVESTIDA.vel * incl) / m;
++  return Array.from({ length: n }, (_, i) => { const k = Math.ceil(i / 2), lado = i % 2 ? -1 : 1; return { x: xNasce + k * INVESTIDA.passoX, y: y0 + lado * k * INVESTIDA.passoY - incl * k * INVESTIDA.passoX, vx, vy }; });
++}
+diff -ruN a/src/entities/serpente/cenaFusao.ts b/src/entities/serpente/cenaFusao.ts
+--- a/src/entities/serpente/cenaFusao.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/entities/serpente/cenaFusao.ts	2026-12-04 21:44:37.976334200 +0000
+@@ -0,0 +1,116 @@
++/**
++ * THE SERPENT DIES AND SOMETHING ELSE COMES OUT (04/12, stage 5; him: *"Quando a serpente morre, ela simplesmente desce, quero preencher essa transição com mais efeitos de resíduo, fumaça, gases, assim fica uma transição
++ * mais bem trabalhada. Até a chegada da enguia, que vai sair do buraco através desses efeitos novos, dando aquele susto"*). It was a slide of 0.9 s, an empty hole for a second, and the eel rising in plain sight. Now:
++ *   agonia    she dies where she is: the body shakes, her wounds and the breach vent gas in the colour of each head, ash comes off her
++ *   queda     she drops in THREE LURCHES, catching on the breach's rim at each one (dust, rubble, a burst of smoke); the smoke thickens until it hides the hole
++ *   silencio  only the smoke, slow, over something that moves; the three lights, faint, inside it
++ *   luzes     they converge; then the breach SUCKS the smoke in, and for an instant there is nothing
++ *   irrompe   the blast throws it all back out, and she comes through it
++ * The smoke is `NevoaPixel`, in two layers (behind her and over her). In the vacuum nothing rises by itself: the gas is blown out of the breach, slows down, swells and breaks up.
++ */
++import Phaser from 'phaser';
++import { NevoaPixel, type LuzDaNevoa } from '../../fx/nevoaPixel';
++
++type RGB = [number, number, number];
++const TONS: RGB[] = [[7, 7, 11], [15, 15, 21], [26, 25, 33], [41, 39, 48], [62, 58, 67]];
++const AREA = { x0: 136, y0: 18, w: 248, h: 198 };
++export const CENA_FUSAO = { agonia: 0.55, silencio: 1.0, luzes: 0.8, suga: 0.5 } as const;
++/** the lurches: how long each drop lasts, how much of the way it covers, how long she hangs after it */
++const TRANCOS = [{ cai: 0.3, parte: 0.22, para: 0.26 }, { cai: 0.34, parte: 0.33, para: 0.2 }, { cai: 0.44, parte: 0.45, para: 0 }] as const;
++export const QUEDA_S = TRANCOS.reduce((a, t) => a + t.cai + t.para, 0);
++
++/** where she is in the fall at `t` s: the part of the way done (0…1), and how many lurches have already caught */
++export function quedaEm(t: number): { k: number; batidas: number } {
++  let k = 0, b = 0;
++  for (const q of TRANCOS) {
++    if (t < q.cai) return { k: k + q.parte * (t / q.cai) ** 2, batidas: b };
++    k += q.parte; b++; t -= q.cai;
++    if (t < q.para) return { k: k - 0.012 * Math.sin(Math.PI * Math.min(1, t / 0.12)), batidas: b }; // (she bounces a hair where she caught)
++    t -= q.para;
++  }
++  return { k: 1, batidas: b };
++}
++
++const R = (a: number, b: number): number => a + Math.random() * (b - a);
++
++export class CenaFusao {
++  private readonly frente: NevoaPixel;
++  private readonly tras: NevoaPixel;
++  private readonly cx: number;
++  private readonly crista: number;
++  private readonly cores: readonly RGB[];
++  private taxa = 0;
++  private soma = 0;
++  private clarao: LuzDaNevoa | null = null;
++  private readonly luz3: LuzDaNevoa[];
++  private t = 0;
++  /** s of smoke still pouring out of the mouth after the burst */
++  private banco = 0;
++
++  constructor(scene: Phaser.Scene, cx: number, crista: number, coresHex: readonly number[]) {
++    this.cx = cx; this.crista = crista;
++    this.tras = new NevoaPixel(scene, AREA, 0.92, TONS);
++    this.frente = new NevoaPixel(scene, AREA, 36.6, TONS);
++    this.cores = coresHex.map((c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255] as RGB);
++    this.luz3 = this.cores.map((cor, i) => ({ x: cx + (i - 1) * 46, y: crista + 12 + (i === 1 ? 14 : 0), raio: 34, cor: [cor[0] * 0.55, cor[1] * 0.55, cor[2] * 0.55] as RGB, forca: 0 }));
++    for (const n of [this.tras, this.frente]) n.luzes.push(...this.luz3);
++  }
++
++  /** gas and ash out of her, from a wound at (x, y); `i` = whose colour */
++  ferida(x: number, y: number, i: number): void {
++    const a = R(-Math.PI * 0.95, -Math.PI * 0.05), v = R(40, 95);
++    for (let k = 0; k < 2; k++) this.frente.solta(x + R(-4, 4), y + R(-4, 4), { vx: Math.cos(a) * v * R(0.6, 1.1), vy: Math.sin(a) * v * R(0.6, 1.1), r0: R(3, 5), r1: R(11, 17), vida: R(1.2, 2.1), dens: R(0.5, 0.75), arrasto: 2.1 });
++    const c = this.cores[i % this.cores.length];
++    for (let k = 0; k < 2; k++) { const b = a + R(-0.7, 0.7), w = R(20, 90); this.frente.cisco(x + R(-5, 5), y + R(-5, 5), Math.cos(b) * w, Math.sin(b) * w, R(0.8, 2.2), k ? [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8] : [78, 74, 84], Math.random() < 0.25 ? 2 : 1); }
++    const l = this.luz3[i % 3]; l.forca = Math.max(l.forca, 0.7);
++  }
++
++  /** she caught on the rim: the blow throws a bank of smoke out of the breach */
++  batida(n: number): void {
++    const q = 16 + n * 12;
++    for (let i = 0; i < q; i++) { const lado = i % 2 ? 1 : -1, perto = R(0, 1); (i % 3 ? this.frente : this.tras).solta(this.cx + lado * R(8, 62), this.crista + R(0, 26), { vx: lado * R(10, 60) * (1 - perto * 0.5), vy: -R(30, 105), r0: R(6, 10), r1: R(16, 25), vida: R(1.8, 3.2), dens: R(0.55, 0.85), arrasto: 1.9 }); }
++    for (let i = 0; i < 14; i++) { const a = R(-Math.PI, 0), w = R(40, 150); this.frente.cisco(this.cx + R(-60, 60), this.crista + R(-2, 8), Math.cos(a) * w, Math.sin(a) * w, R(0.6, 1.6), i % 3 ? [84, 80, 90] : [224, 150, 78], i % 4 ? 1 : 2); }
++  }
++
++  /** how much gas the breach blows (puffs per second) */
++  vazao(porSegundo: number): void { this.taxa = porSegundo; }
++  /** the three lights: 0…1 how far they are on the way to the centre, and how bright */
++  luzes(k: number, forca: number): void {
++    this.luz3.forEach((l, i) => { const e = k * k * (3 - 2 * k); l.x = this.cx + (i - 1) * 46 * (1 - e); l.y = this.crista + 12 + (i === 1 ? 14 : 0) * (1 - e) + 8 * e; l.raio = 34 + 16 * e; l.forca = forca * (0.8 + 0.35 * Math.sin(this.t * (7 + i * 1.7) + i * 2)); });
++  }
++  /** the breach pulls everything in */
++  suga(liga: boolean): void { const s = liga ? { x: this.cx, y: this.crista + 24, forca: 900 } : null; this.frente.suga = s; this.tras.suga = s; if (liga) this.taxa = 0; }
++
++  /** THE BURST: everything comes back out, with fire under it */
++  irrompe(): void {
++    this.suga(false); this.taxa = 0; for (const l of this.luz3) l.forca = 0;
++    for (const n of [this.tras, this.frente]) { n.dissipa(0.25); }
++    for (let i = 0; i < 150; i++) {
++      const a = -Math.PI / 2 + R(-1, 1) * R(0.5, 1.75), v = R(70, 380) * (1 - 0.35 * Math.abs(a + Math.PI / 2) / 1.75);
++      (i % 2 ? this.frente : this.tras).solta(this.cx + R(-46, 46), this.crista + R(2, 30), { vx: Math.cos(a) * v, vy: Math.sin(a) * v, r0: R(5, 11), r1: R(18, 32), vida: R(0.7, 2.0), dens: R(0.5, 0.9), arrasto: R(2.4, 3.6) });
++    }
++    // and a bank that stays at the mouth and keeps coming: she comes THROUGH it (her head shows ~0.6 s after the burst, at her own pace)
++    for (let i = 0; i < 54; i++) this.frente.solta(this.cx + R(-62, 62), this.crista + R(2, 62), { vx: R(-22, 22), vy: -R(6, 44), r0: R(9, 13), r1: R(18, 27), vida: R(1.0, 2.1), dens: R(0.7, 1), arrasto: 1.4 });
++    this.banco = 0.9;
++    for (let i = 0; i < 110; i++) { const a = R(-Math.PI * 1.05, Math.PI * 0.05), w = R(60, 330), q = Math.random(); this.frente.cisco(this.cx + R(-50, 50), this.crista + R(-4, 20), Math.cos(a) * w, Math.sin(a) * w, R(0.5, 2.1), q < 0.4 ? [255, 190, 96] : q < 0.6 ? [232, 110, 52] : [70, 70, 82], q > 0.8 ? 2 : 1, 1.5); }
++    this.clarao = { x: this.cx, y: this.crista - 4, raio: 150, cor: [255, 176, 104], forca: 1.7 };
++    for (const n of [this.tras, this.frente]) n.luzes.push(this.clarao);
++  }
++  /** she is crossing it: the smoke over her opens */
++  atravessa(x: number, y: number): void { this.frente.empurra(x, y, 34, 24); }
++
++  update(dt: number): void {
++    this.t += dt; this.soma += this.taxa * dt;
++    if (this.banco > 0) { this.banco -= dt; if (Math.random() < dt * 42) this.frente.solta(this.cx + R(-58, 58), this.crista + R(14, 60), { vx: R(-18, 18), vy: -R(24, 70), r0: R(8, 12), r1: R(17, 25), vida: R(0.9, 1.7), dens: R(0.6, 0.9), arrasto: 1.4 }); }
++    while (this.soma >= 1) {
++      this.soma--; const frente = Math.random() < 0.62, x = this.cx + R(-1, 1) * R(20, 64);
++      const baixo = Math.random() < 0.4;
++      (frente ? this.frente : this.tras).solta(x, this.crista + (baixo ? R(30, 64) : R(4, 40)), { vx: (x - this.cx) * R(0.1, 0.5), vy: baixo ? -R(2, 20) : -R(22, 74), r0: R(7, 11), r1: R(18, 27), vida: R(2.2, 3.8), dens: R(0.5, 0.8), arrasto: 1.15 });
++    }
++    if (this.clarao) { this.clarao.forca *= Math.exp(-4.2 * dt); if (this.clarao.forca < 0.03) { for (const n of [this.tras, this.frente]) n.luzes.splice(n.luzes.indexOf(this.clarao), 1); this.clarao = null; } }
++    else for (const l of this.luz3) l.forca *= Math.exp(-3 * dt);
++    this.tras.update(dt); this.frente.update(dt);
++  }
++  get acabou(): boolean { return this.taxa === 0 && this.banco <= 0 && this.frente.vazia && this.tras.vazia; }
++  destroy(): void { this.frente.destroy(); this.tras.destroy(); }
++}
+diff -ruN a/src/entities/serpente/enguia/desenho.ts b/src/entities/serpente/enguia/desenho.ts
+--- a/src/entities/serpente/enguia/desenho.ts	2026-12-04 21:44:37.732937000 +0000
++++ b/src/entities/serpente/enguia/desenho.ts	2026-12-04 21:44:37.991567800 +0000
+@@ -326,6 +326,21 @@
+   // (the mock's disc, pixel by pixel through `put`; Task 9: the target draws it span by span — the same pixels, the same
+   // blend, in the same order)
+   const disco = (cx: number, cy: number, r: number, c: RGB, a = 1): void => alvo.disco(cx, cy, r, c[0], c[1], c[2], a);
++  // THE SMOKE COMES APART (04/12, him, on her scrape at the breach's left side: *"fica um aro transparente no final das faíscas, fumaça"*). It was a disc that only faded: at the end the sparks were gone and the discs'
++  // faint edges were left, rings over the dark of space. Past 0.35 of its life it is eaten by clumps of 2 px, from the rim in, at an alpha that stays visible — it ends in shreds, never in a rim. (The oracle keeps the
++  // mock's disc: the md5 of its frames is the mock's.)
++  const fumaca = (p: Particula): void => {
++    const k = p.idade / p.vida, r = p.tam * (1 + k), c = p.cor as RGB, come = Math.max(0, (k - 0.35) / 0.65), a = (p.a ?? 1) * (1 - 0.62 * k), sem = Math.floor(p.vida * 977 + p.tam * 331), r2 = r * r, ox = Math.round(p.x), oy = Math.round(p.y);
++    if (come <= 0) return disco(p.x, p.y, r, c, (p.a ?? 1) * (1 - 0.62 * k));
++    for (let y = Math.max(0, Math.floor(p.y - r)); y <= Math.min(D.H - 1, p.y + r); y++)
++      for (let x = Math.max(0, Math.floor(p.x - r)); x <= Math.min(D.W - 1, p.x + r); x++) {
++        const d2 = (x + 0.5 - p.x) ** 2 + (y + 0.5 - p.y) ** 2;
++        if (d2 > r2) continue;
++        const u = (x - ox + 64) >> 1, v = (y - oy + 64) >> 1, n = 0.55 * hash(u >> 1, v >> 1, sem) + 0.45 * hash(u, v, sem + 9);
++        if (n * (1 - 0.45 * (d2 / r2)) < come * 0.98) continue;
++        put(x, y, c, a);
++      }
++  };
+   const t = s.t, P = s.pose;
+ 
+   // ── 0 · what is in the den (the head too, when its neck is in the hole), her eye's glow down in the hole before she
+@@ -562,7 +577,8 @@
+       const r = p.tam * (1 + (p.idade / p.vida) * 3);
+       const n = Math.max(24, Math.round(r * 6));
+       for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2; put(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r, p.cor as RGB, a); }
+-    } else if (p.tam > 1) disco(p.x, p.y, p.tam * (p.cresce ? 1 + p.idade / p.vida : 1), p.cor as RGB, a);
++    } else if (p.cresce && p.tam > 1 && !s.cascoProprio) fumaca(p);
++    else if (p.tam > 1) disco(p.x, p.y, p.tam * (p.cresce ? 1 + p.idade / p.vida : 1), p.cor as RGB, a);
+     else put(p.x, p.y, p.cor as RGB, a);
+   }
+ 
+diff -ruN a/src/entities/serpente/enguia/luta.ts b/src/entities/serpente/enguia/luta.ts
+--- a/src/entities/serpente/enguia/luta.ts	2026-12-04 21:44:37.755310000 +0000
++++ b/src/entities/serpente/enguia/luta.ts	2026-12-04 21:44:37.991567800 +0000
+@@ -99,7 +99,7 @@
+     this.rnd = LCG(sem.rnd);
+     this.sorte = LCG(sem.sorte);
+     // (the posts' coil: the rings she has, less the tail bites asked and still waiting to land)
+-    this.R = new RoteiroVivo(this.N, med, { aneisNoPosto: () => this.nAneis - this.N.mordida.aneis * this.pedidos.length });
++    this.R = new RoteiroVivo(this.N, med, { aneisNoPosto: () => this.nAneis - this.N.mordida.aneis * this.pedidos.length, espera: this.maquete ? undefined : 1.06 });
+     this.R.chegada();
+     this.respiros = new Respiros(this.R, this.N, med);
+     this.pfx = { mod: Efeitos, camada: new Efeitos.Camada(this.N.tela.W, this.N.tela.H), vivos: [], estouro: null, fusao: null };
+diff -ruN a/src/entities/serpente/enguia/roteiro.ts b/src/entities/serpente/enguia/roteiro.ts
+--- a/src/entities/serpente/enguia/roteiro.ts	2026-12-04 21:44:37.746028900 +0000
++++ b/src/entities/serpente/enguia/roteiro.ts	2026-12-04 21:44:37.991567800 +0000
+@@ -93,6 +93,11 @@
+ export interface OpcoesVivo {
+   /** the rings the post's coil is sized for, when the post of cycle `c` is built */
+   aneisNoPosto: (ciclo: number) => number;
++  /**
++   * 04/12: how long she waits hidden before the arc (the mock: 1.6). ⚠️ ONLY the wait: her way out is the ORIGINAL one, path and speed (a first version leapt and stopped to roar; him: *"quero exatamente o movimento e
++   * comportamento da enguia do vídeo original [...] que ela saia do mesmo jeito do vídeo original através dos novos efeitos e siga normalmente"*). Shorter, so that the burst's smoke is still at the mouth when she crosses it.
++   */
++  espera?: number;
+ }
+ 
+ interface OpcMove {
+@@ -179,7 +184,7 @@
+   chegada(): void {
+     const i0 = this.trechos.length, N = this.N, V = N.vel;
+     this.caminho.junta([[300, 300]]); // the prologue: the whole body hidden in the den (no time passes)
+-    this.pausa('fusao', 'chegada', 1.6, { hab: 'fusao' });
++    this.pausa('fusao', 'chegada', this.opc.espera ?? 1.6, { hab: 'fusao' });
+     this.move('arco', 'chegada', [[300, 150], [288, 72], [252, 38], [196, 26], [158, 30]], V.chegada, { onda: true, emerge: true });
+     this.move('arco-curva', 'chegada', [[126, 44], [102, 66], [88, 96], [82, 128]], 100, { vIni: V.chegada });
+     this.move('arco-desce', 'chegada', [[86, 168], [96, 214], [108, 262]], V.chegada, { vIni: 100 });
+diff -ruN a/src/flight/repulsao.ts b/src/flight/repulsao.ts
+--- a/src/flight/repulsao.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/flight/repulsao.ts	2026-12-04 21:44:38.111226800 +0000
+@@ -0,0 +1,43 @@
++/**
++ * THE EDGES PUSH BACK (04/12, stage 5; him: *"Quero que exista uma força que repulsa a nave para dentro da arena, como se fossem dois ímãs de mesma carga se repelindo. A nave não vai ser repelida de forma extrema, mas terá
++ * uma leve força que joga ela de novo para longe da borda (borda de cima e de baixo). Para as bordas laterais [...] não precisa"*). Two magnets: nothing beyond `alcance`, then growing with the square of how close the
++ * ship is. It is a drift added to the ship's flight, never a wall. What is up and down there is the edge of the place: the screen's, or the F4's walls where there are walls.
++ *
++ * AND THE KICK (2nd round, him: *"se o jogador fica tentando subir ela fica com aspecto de freezada na borda de cima. Quero algo que, se o jogador forçar muito, jogue ele para baixo levemente"*): pressed against the field, it
++ * gives a little and then throws the ship back in — and again, if the player insists. The ship is never still there.
++ * Pure: `scripts/test-passada.mjs` runs it in Node.
++ */
++export const REPULSAO = {
++  /** px from the edge (of the ship's hull) where it starts */
++  alcance: 30,
++  /** px/s against the very edge. The ship flies at 110: holding the key it would stop ~6 px short of it */
++  forca: 165,
++  /** the line under the HUD: above it the ship hides behind the score */
++  topo: 14,
++  /** how long the key is forced against the field (closer than `perto` px) before the kick */
++  aperta: 0.26, perto: 13,
++  /** the kick: px/s at its first instant, and how fast it dies (1/s): about 20 px, the key still held */
++  coice: 320, morre: 5.2,
++} as const;
++export interface Ima { alcance: number; forca: number; coice: number }
++
++/** px/s, positive = down. `topo` / `base`: how far the hull is from the edge above and from the one below */
++export function repele(topo: number, base: number, R: { alcance: number; forca: number } = REPULSAO): number {
++  const f = (d: number): number => { const u = 1 - Math.max(0, d) / R.alcance; return u <= 0 ? 0 : R.forca * u * u; };
++  return f(topo) - f(base);
++}
++
++/** the field with its memory: how long it has been forced, and the kick still running */
++export class CampoDaBorda {
++  private carga = 0;
++  private chute = 0;
++  /** px/s now. `quer`: −1 the player holds up, 1 down, 0 neither */
++  passo(dt: number, topo: number, base: number, quer: number, R: Ima = REPULSAO): number {
++    const emCima = topo < base, d = emCima ? topo : base, forca = quer !== 0 && (quer < 0) === emCima && d < REPULSAO.perto;
++    this.carga = forca && Math.abs(this.chute) < 30 ? this.carga + dt : Math.max(0, this.carga - 2 * dt);
++    if (this.carga >= REPULSAO.aperta) { this.carga = 0; this.chute = emCima ? R.coice : -R.coice; }
++    this.chute *= Math.exp(-REPULSAO.morre * dt); if (Math.abs(this.chute) < 4) this.chute = 0;
++    return repele(topo, base, R) + this.chute;
++  }
++  get coiceando(): boolean { return Math.abs(this.chute) > 30; }
++}
+diff -ruN a/src/fx/luzEmergencia.ts b/src/fx/luzEmergencia.ts
+--- a/src/fx/luzEmergencia.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/fx/luzEmergencia.ts	2026-12-04 21:44:37.903654500 +0000
+@@ -0,0 +1,93 @@
++/**
++ * THE POWER FAILS, THE EMERGENCY LIGHTS TURN (04/12, stage 5; him, on the Guardian becoming the Beast: *"Quando o guardião explode, as luzes se apagam e luzes no teto vermelhas de aviso/emergência ficam rodando,
++ * depois acendem quando a besta já estiver na posição"*). One canvas MULTIPLIED over the scene at the native resolution: in the dark only what a beam falls on exists, and it exists in RED, as real red light does — nothing
++ * is painted over. A second one, added, is the beam in the dusty air and the lamps. The beam of a beacon seen from the side goes out to one side, crosses the wall behind, comes back over the viewer (the lamp flares).
++ * The lamps drop out of the ceiling when they are needed and go back.
++ */
++import Phaser from 'phaser';
++import { GAME_HEIGHT as H, GAME_WIDTH as W } from '../config';
++
++const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
++const PASSO = 1 / 30, NIVEIS = 7;
++const AMB: readonly [number, number, number] = [0.035, 0.03, 0.05];
++const VERMELHO: readonly [number, number, number] = [1.5, 0.2, 0.15];
++export interface OlhosNoEscuro { x: number; y: number; abre: number; larg?: number }
++
++export class LuzDeEmergencia {
++  /** 0 = lit as always, 1 = the power is out */
++  escuro = 0;
++  /** how much the beacons shine (0…1), and how far out of the ceiling they are (0…1) */
++  forca = 0;
++  desce = 0;
++  /** what still shines by itself in the dark */
++  nave: { x: number; y: number } | null = null;
++  olhos: OlhosNoEscuro | null = null;
++  /** rad/s */
++  giro = 2.7;
++  private readonly mul: Phaser.Textures.CanvasTexture;
++  private readonly som: Phaser.Textures.CanvasTexture;
++  private readonly iMul: Phaser.GameObjects.Image;
++  private readonly iSom: Phaser.GameObjects.Image;
++  private readonly pM = new ImageData(W, H);
++  private readonly pS = new ImageData(W, H);
++  private readonly ang: Uint8Array[] = [];
++  private readonly cai: Float32Array[] = [];
++  private t = 0;
++  private relogio = PASSO;
++  private readonly cena: Phaser.Scene;
++  private readonly xs: readonly number[];
++  private readonly teto: number;
++  private static n = 0;
++
++  constructor(cena: Phaser.Scene, xs: readonly number[], teto: number, depth: number) {
++    this.cena = cena; this.xs = xs; this.teto = teto;
++    const k = LuzDeEmergencia.n++;
++    this.mul = cena.textures.createCanvas(`emergencia-mul-${k}`, W, H) as Phaser.Textures.CanvasTexture;
++    this.som = cena.textures.createCanvas(`emergencia-som-${k}`, W, H) as Phaser.Textures.CanvasTexture;
++    this.iMul = cena.add.image(0, 0, this.mul.key).setOrigin(0, 0).setScrollFactor(0).setDepth(depth).setBlendMode(Phaser.BlendModes.MULTIPLY).setVisible(false).setName('apagao');
++    this.iSom = cena.add.image(0, 0, this.som.key).setOrigin(0, 0).setScrollFactor(0).setDepth(depth + 0.1).setBlendMode(Phaser.BlendModes.ADD).setVisible(false).setName('giroflex');
++    // the angle (0 = straight down, ±127 = to the sides) and the fall of the light, once per lamp
++    for (const x0 of xs) {
++      const a = new Uint8Array(W * H), c = new Float32Array(W * H), y0 = teto + 5;
++      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const dx = x + 0.5 - x0, dy = y + 0.5 - y0, d = Math.hypot(dx, dy); a[y * W + x] = Math.max(0, Math.min(255, Math.round(128 + (Math.atan2(dx, dy) / Math.PI) * 127))); c[y * W + x] = dy < -2 ? 0 : 1 / (1 + (d / 120) ** 2); }
++      this.ang.push(a); this.cai.push(c);
++    }
++  }
++
++  update(dt: number): void {
++    this.t += dt; this.relogio += dt;
++    const liga = this.escuro > 0.004 || this.forca > 0.004 || this.desce > 0.004;
++    this.iMul.setVisible(liga); this.iSom.setVisible(liga);
++    if (!liga || this.relogio < PASSO) return;
++    this.relogio = 0; this.desenha();
++  }
++
++  private desenha(): void {
++    const M = this.pM.data, S = this.pS.data, e = this.escuro, n = this.xs.length, lut: Float32Array[] = [], brilho: number[] = [], lado: number[] = [];
++    for (let k = 0; k < n; k++) {
++      const fi = this.t * this.giro + (k * Math.PI * 2) / n, s = Math.sin(fi), c = Math.cos(fi), centro = 128 + s * 62, larg = 13 + 9 * Math.abs(c), f = this.forca * (c > 0 ? 0.62 + 0.38 * (1 - c) : 0.8 + 0.2 * -c);
++      const L = new Float32Array(256); for (let i = 0; i < 256; i++) { const u = (i - centro) / larg; L[i] = f * Math.exp(-u * u) * 1.5; }
++      lut.push(L); brilho.push(this.forca * Math.max(0, c) ** 3); lado.push(s);
++    }
++    const nv = this.nave;
++    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
++      let l = 0; for (let k = 0; k < n; k++) l += lut[k][this.ang[k][i]] * this.cai[k][i];
++      const b = BAYER[((y & 3) << 2) | (x & 3)], q = Math.min(1.25, Math.floor(l * NIVEIS + b) / NIVEIS), j = i * 4; let r = AMB[0] + VERMELHO[0] * q, g = AMB[1] + VERMELHO[1] * q, a = AMB[2] + VERMELHO[2] * q;
++      if (nv) { const z = 1 - Math.hypot(x - nv.x, y - nv.y) / 34; if (z > 0) { const h = Math.floor(z * z * 6 + b) / 6; r += 0.62 * h; g += 0.74 * h; a += 0.95 * h; } }
++      M[j] = 255 * Math.min(1, 1 + (r - 1) * e); M[j + 1] = 255 * Math.min(1, 1 + (g - 1) * e); M[j + 2] = 255 * Math.min(1, 1 + (a - 1) * e); M[j + 3] = 255;
++      const ar = y > this.teto ? Math.floor(Math.min(1, l) * 5 + b) / 5 : 0; S[j] = 58 * ar; S[j + 1] = 7 * ar; S[j + 2] = 6 * ar; S[j + 3] = ar > 0 ? 255 : 0;
++    }
++    // the lamps: a cage that comes down, the glass that flares when the beam crosses the viewer
++    const y0 = Math.round(this.teto - 7 + 8 * this.desce), poe = (D: Uint8ClampedArray, x: number, y: number, r: number, g: number, b: number): void => { if (x < 0 || y < this.teto - 1 || x >= W || y >= H) return; const j = (y * W + x) * 4; D[j] = r; D[j + 1] = g; D[j + 2] = b; D[j + 3] = 255; };
++    if (this.desce > 0.02) this.xs.forEach((x0, k) => {
++      const v = brilho[k], s = lado[k];
++      for (let y = 0; y < 6; y++) for (let x = -5; x <= 5; x++) { const vidro = y >= 2 && Math.abs(x) <= 3 && y <= 5, topo = y < 2; if (!vidro && !topo && !(Math.abs(x) === 4 && y < 5)) continue; const z = vidro ? Math.max(v, this.forca * Math.max(0.18, 1 - Math.abs(x - s * 3) * 0.45)) : 0; poe(M, x0 + x, y0 + y, 255, 255, 255); poe(S, x0 + x, y0 + y, vidro ? 70 + 185 * z : 16, vidro ? 8 + 170 * Math.max(0, z - 0.45) : 15, vidro ? 8 + 120 * Math.max(0, z - 0.55) : 20); }
++      if (v > 0.05) for (let r = 4; r <= 15; r++) { const f = v * (1 - r / 16); for (const [dx, dy] of [[r, 0], [-r, 0], [0, r * 0.7]]) poe(S, Math.round(x0 + dx), Math.round(y0 + 3 + dy), 230 * f, 60 * f, 46 * f); }
++    });
++    const o = this.olhos;
++    if (o && o.abre > 0.02) for (const s of [-1, 1]) for (let x = 0; x < 4; x++) { const alt = Math.round(2 * o.abre); for (let y = 0; y < alt; y++) { const X = Math.round(o.x + s * (o.larg ?? 7) + (s > 0 ? x : -x)), Y = Math.round(o.y - x * 0.5 + y); poe(S, X, Y, 255, 150 - 24 * x, 40); } }
++    this.mul.context.putImageData(this.pM, 0, 0); this.mul.refresh(); this.som.context.putImageData(this.pS, 0, 0); this.som.refresh();
++  }
++
++  destroy(): void { for (const [i, t] of [[this.iMul, this.mul], [this.iSom, this.som]] as const) { const k = t.key; i.destroy(); if (this.cena.textures?.exists(k)) this.cena.textures.remove(k); } }
++}
+diff -ruN a/src/fx/nevoaPixel.ts b/src/fx/nevoaPixel.ts
+--- a/src/fx/nevoaPixel.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/fx/nevoaPixel.ts	2026-12-04 21:44:37.878318800 +0000
+@@ -0,0 +1,137 @@
++/**
++ * SMOKE IN PIXELS (04/12, stage 5; him, on the serpent's death: *"quero preencher essa transição com mais efeitos de resíduo, fumaça, gases [...] dando aquele susto quando a enguia colossal sair do buraco"*, and the same
++ * for the Guardian and the Beast). Discs that fade leave rings (his *"aro transparente"*), and particles tinted by the engine read as stickers. Here the puffs are only DENSITY, summed at the native resolution 30 times a
++ * second; what is drawn is the density itself, in the few tones of its place: a thick body with its own relief, lit by the lights put inside it, whose edges break in dither — never a transparent rim.
++ * The gas follows the place's physics by what the caller gives it: thrown, slowed by `arrasto`, swelling, breaking up. `suga` pulls everything to a point; `empurra` opens the way to something that crosses it.
++ */
++import Phaser from 'phaser';
++
++type RGB = readonly [number, number, number];
++export interface LuzDaNevoa { x: number; y: number; raio: number; cor: RGB; forca: number }
++interface Tufo { x: number; y: number; vx: number; vy: number; r0: number; r1: number; idade: number; vida: number; dens: number; arrasto: number }
++interface Cisco { x: number; y: number; vx: number; vy: number; idade: number; vida: number; cor: RGB; tam: number; arrasto: number }
++export interface OpcTufo { vx?: number; vy?: number; r0?: number; r1?: number; vida?: number; dens?: number; arrasto?: number }
++
++const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
++const PASSO = 1 / 30;
++/** a tile of smooth noise (two octaves), 128 × 128, 0…1 — one for every smoke */
++let ladrilho: Float32Array | null = null;
++function ruido(): Float32Array {
++  if (ladrilho) return ladrilho;
++  const N = 128, t = new Float32Array(N * N), h = (a: number, b: number, s: number): number => { const v = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
++  for (const [cel, peso, s] of [[16, 0.62, 1], [8, 0.38, 2]] as const) {
++    const m = N / cel;
++    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
++      const i = Math.floor(x / cel), j = Math.floor(y / cel), u0 = (x % cel) / cel, v0 = (y % cel) / cel, u = u0 * u0 * (3 - 2 * u0), v = v0 * v0 * (3 - 2 * v0), a = h(i, j, s), b = h((i + 1) % m, j, s), c = h(i, (j + 1) % m, s), d = h((i + 1) % m, (j + 1) % m, s);
++      t[y * N + x] += peso * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v);
++    }
++  }
++  return (ladrilho = t);
++}
++
++export class NevoaPixel {
++  readonly luzes: LuzDaNevoa[] = [];
++  /** everything is pulled here (px/s²), until it is set to null again */
++  suga: { x: number; y: number; forca: number } | null = null;
++  private readonly tufos: Tufo[] = [];
++  private readonly ciscos: Cisco[] = [];
++  private readonly tex: Phaser.Textures.CanvasTexture;
++  private readonly img: Phaser.GameObjects.Image;
++  private readonly pix: ImageData;
++  private readonly u32: Uint32Array;
++  private readonly dens: Float32Array;
++  private relogio = 0;
++  private t = 0;
++  private suja = false;
++  private static n = 0;
++  private readonly cena: Phaser.Scene;
++  private readonly area: { x0: number; y0: number; w: number; h: number };
++  private readonly tons: readonly RGB[];
++
++  /** `tons`: from the deepest to the brightest (5 or so) */
++  constructor(cena: Phaser.Scene, area: { x0: number; y0: number; w: number; h: number }, depth: number, tons: readonly RGB[]) {
++    this.cena = cena; this.area = area; this.tons = tons;
++    const chave = `nevoa-pixel-${NevoaPixel.n++}`;
++    this.tex = cena.textures.createCanvas(chave, area.w, area.h) as Phaser.Textures.CanvasTexture;
++    this.img = cena.add.image(area.x0, area.y0, chave).setOrigin(0, 0).setDepth(depth).setName('nevoaPixel');
++    this.pix = new ImageData(area.w, area.h);
++    this.u32 = new Uint32Array(this.pix.data.buffer);
++    this.dens = new Float32Array(area.w * area.h);
++  }
++
++  solta(x: number, y: number, o: OpcTufo = {}): void {
++    if (this.tufos.length > 420) this.tufos.shift();
++    const r0 = o.r0 ?? 7;
++    this.tufos.push({ x, y, vx: o.vx ?? 0, vy: o.vy ?? 0, r0, r1: o.r1 ?? r0 * 2, idade: 0, vida: o.vida ?? 2, dens: o.dens ?? 0.6, arrasto: o.arrasto ?? 1.6 });
++  }
++  /** a speck of what burned: ash, an ember, a chip of the body */
++  cisco(x: number, y: number, vx: number, vy: number, vida: number, cor: RGB, tam = 1, arrasto = 0.9): void {
++    if (this.ciscos.length > 260) this.ciscos.shift();
++    this.ciscos.push({ x, y, vx, vy, idade: 0, vida, cor, tam, arrasto });
++  }
++  /** something crosses it: what is within `r` is thrown away from (x, y) */
++  empurra(x: number, y: number, r: number, vel: number): void {
++    for (const p of this.tufos) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1; if (d < r) { const k = (1 - d / r) * vel; p.vx += (dx / d) * k; p.vy += (dy / d) * k; } }
++  }
++  /** what is there goes now, in `s` seconds */
++  dissipa(s: number): void { for (const p of this.tufos) if (p.vida - p.idade > s) { const k = p.idade / p.vida; p.vida = s / Math.max(0.05, 1 - k); p.idade = p.vida - s; } }
++  limpa(): void { this.tufos.length = this.ciscos.length = this.luzes.length = 0; this.suga = null; }
++  get vazia(): boolean { return this.tufos.length === 0 && this.ciscos.length === 0; }
++  get quantos(): number { return this.tufos.length; }
++  profundidade(d: number): void { this.img.setDepth(d); }
++
++  update(dt: number): void {
++    this.relogio += Math.min(dt, 0.1);
++    let andou = false;
++    while (this.relogio >= PASSO) { this.relogio -= PASSO; this.anda(PASSO); andou = true; }
++    if (andou) this.desenha();
++  }
++
++  private anda(dt: number): void {
++    this.t += dt;
++    const s = this.suga;
++    for (let i = this.tufos.length - 1; i >= 0; i--) {
++      const p = this.tufos[i]; p.idade += dt;
++      if (s) { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1; p.vx += (dx / d) * s.forca * dt; p.vy += (dy / d) * s.forca * dt; if (d < 9) p.idade += dt * 6; }
++      const a = Math.exp(-(s ? 0.6 : p.arrasto) * dt); p.vx *= a; p.vy *= a; p.x += p.vx * dt; p.y += p.vy * dt;
++      if (p.idade >= p.vida) this.tufos.splice(i, 1);
++    }
++    for (let i = this.ciscos.length - 1; i >= 0; i--) {
++      const p = this.ciscos[i]; p.idade += dt;
++      if (s) { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1; p.vx += (dx / d) * s.forca * 1.3 * dt; p.vy += (dy / d) * s.forca * 1.3 * dt; if (d < 8) p.idade = p.vida; }
++      const a = Math.exp(-p.arrasto * dt); p.vx *= a; p.vy *= a; p.x += p.vx * dt; p.y += p.vy * dt;
++      if (p.idade >= p.vida) this.ciscos.splice(i, 1);
++    }
++  }
++
++  private desenha(): void {
++    if (this.vazia && !this.suja) return;
++    const { x0, y0, w, h } = this.area, D = this.dens, U = this.u32, N = ruido(), T = this.tons, nT = T.length;
++    D.fill(0); U.fill(0);
++    let xa = w, xb = -1, ya = h, yb = -1;
++    for (const p of this.tufos) {
++      const k = p.idade / p.vida, r = p.r0 + (p.r1 - p.r0) * (1 - (1 - k) ** 2), fim = k < 0.3 ? 1 : 1 - (k - 0.3) / 0.7, d = p.dens * Math.min(1, k / 0.06 + 0.25) * fim * fim * (3 - 2 * fim), cx = p.x - x0, cy = p.y - y0, r2 = r * r, X0 = Math.max(0, Math.floor(cx - r)), X1 = Math.min(w - 1, Math.ceil(cx + r)), Y0 = Math.max(0, Math.floor(cy - r)), Y1 = Math.min(h - 1, Math.ceil(cy + r));
++      if (X0 > X1 || Y0 > Y1 || d <= 0) continue;
++      if (X0 < xa) xa = X0; if (X1 > xb) xb = X1; if (Y0 < ya) ya = Y0; if (Y1 > yb) yb = Y1;
++      for (let y = Y0; y <= Y1; y++) { const dy2 = (y + 0.5 - cy) ** 2; let i = y * w + X0; for (let x = X0; x <= X1; x++, i++) { const q = 1 - ((x + 0.5 - cx) ** 2 + dy2) / r2; if (q > 0) D[i] += d * q * q; } }
++    }
++    const a1 = Math.floor(this.t * 5), a2 = Math.floor(this.t * 8), L = this.luzes;
++    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
++      const i = y * w + x; if (D[i] < 0.2) continue;
++      const n = N[((y + a2) & 127) * 128 + ((x + a1) & 127)], m = N[((y * 2 - a1) & 127) * 128 + ((x * 2 + a2 + 40) & 127)], fino = Math.max(0, 1 - D[i] / 1.35), d = D[i] * (0.5 + 0.62 * n + 0.36 * m) * (1 - fino * 0.9 * (1 - Math.min(1, Math.max(0, (m * 0.65 + n * 0.35 - 0.36) * 3.2)))), b = BAYER[((y & 3) << 2) | (x & 3)];
++      if (d < 0.3 || (d < 0.38 && (d - 0.3) / 0.08 < b)) continue; // (what is thin breaks in CLUMPS, by the noise: spread dither over it was a grid of dots)
++      // its relief: the side that faces the light (up and to the left) is where it gets thinner that way
++      const k = y >= ya + 4 && x >= xa + 3 ? D[i - 4 * w - 3] : 0, v = 0.36 + 0.62 * Math.max(-0.4, Math.min(0.6, D[i] - k)) + (n - 0.5) * 0.7 - 0.06 * Math.min(2.5, d), q = Math.max(0, Math.min(nT - 1, Math.floor(v * nT + b - 0.5))), c = T[q];
++      let R = c[0], G = c[1], B = c[2];
++      for (const l of L) { const dx = x + x0 - l.x, dy = y + y0 - l.y, z = 1 - Math.sqrt(dx * dx + dy * dy) / l.raio; if (z <= 0) continue; const f = Math.floor(Math.min(1, z * z * l.forca * (0.65 + 0.7 * n)) * 5 + b) / 5; R += l.cor[0] * f; G += l.cor[1] * f; B += l.cor[2] * f; }
++      U[i] = (255 << 24) | (Math.min(255, B) << 16) | (Math.min(255, G) << 8) | Math.min(255, R);
++    }
++    for (const p of this.ciscos) {
++      const k = p.idade / p.vida, x = Math.round(p.x - x0), y = Math.round(p.y - y0); if (k > 0.75 && ((Math.floor(this.t * 30) + x) & 1)) continue;
++      for (let j = 0; j < p.tam; j++) for (let o = 0; o < p.tam; o++) { const X = x + o, Y = y + j; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const e = 1 - 0.55 * k; U[Y * w + X] = (255 << 24) | ((p.cor[2] * e) << 16) | ((p.cor[1] * e) << 8) | (p.cor[0] * e); }
++    }
++    this.tex.context.putImageData(this.pix, 0, 0); this.tex.refresh(); this.suja = !this.vazia;
++  }
++
++  destroy(): void { const k = this.tex.key; this.img.destroy(); if (this.cena.textures?.exists(k)) this.cena.textures.remove(k); }
++}
+diff -ruN a/src/sandbox/config.ts b/src/sandbox/config.ts
+--- a/src/sandbox/config.ts	2026-12-04 21:44:37.814287000 +0000
++++ b/src/sandbox/config.ts	2026-12-04 21:44:37.922276300 +0000
+@@ -1,94 +1,96 @@
+-import type { Nave, Niveis } from './arvore.ts';
+-import { ESCOLHAS, escolhaPorNome, nomeDaEscolha } from '../ships.ts';
+-
+-/**
+- * A MONTAGEM do sandbox (spec `2026-10-02-sandbox-dev-design.md`): o que a tela HTML monta e a `GameScene` joga.
+- * Fica salva no navegador — volta igual depois do ESC ou de recarregar a página.
+- */
+-
+-/** Os inimigos que o sandbox solta (o `EnemyKind` do jogo; a aranha é minichefe: 0 ou 1). */
+-export const INIMIGOS = ['drone', 'batedor', 'canhoneira', 'kamikaze', 'cargueiro', 'aguaViva', 'droneMineracao', 'sentinela', 'cacador', 'larva', 'tubo', 'mosca', 'aranha', 'sonda'] as const;
+-export type TipoInimigo = (typeof INIMIGOS)[number];
+-export const NOME_INIMIGO: Record<TipoInimigo, string> = {
+-  drone: 'drone',
+-  batedor: 'batedor',
+-  canhoneira: 'canhoneira',
+-  kamikaze: 'kamikaze',
+-  cargueiro: 'cargueiro',
+-  aguaViva: 'água-viva',
+-  droneMineracao: 'drone de mineração (elite)',
+-  sentinela: 'sentinela orbital (elite)',
+-  cacador: 'caçador de vácuo, a lula (elite)',
+-  larva: 'larva mecânica (elite)',
+-  tubo: 'tubo pulsante (elite, F4)',
+-  mosca: 'mosca da larva (F4)',
+-  aranha: 'aranha (minichefe)',
+-  sonda: 'sonda (F2 escura / F3 ferrugem)',
+-};
+-export const MAX_POR_ONDA: Record<TipoInimigo, number> = {
+-  drone: 20,
+-  batedor: 20,
+-  canhoneira: 20,
+-  kamikaze: 20,
+-  cargueiro: 20,
+-  aguaViva: 20,
+-  droneMineracao: 5,
+-  sentinela: 5,
+-  cacador: 5,
+-  larva: 5,
+-  tubo: 5,
+-  mosca: 20,
+-  aranha: 1,
+-  sonda: 12,
+-};
+-export interface ConfigSandbox {
+-  nave: Nave;
+-  /** A humana escolhida no hangar, pelo nome (`nomeDaEscolha` em `ships.ts`: "a-laranja", "jato-osso"…). A manta ignora. */
+-  humana: string;
+-  niveis: Niveis;
+-  livre: boolean;
+-  fase: 1 | 2 | 3 | 4;
+-  chefe: boolean;
+-  inimigos: Record<TipoInimigo, number>;
+-  /** Segundos entre ondas. */
+-  intervalo: number;
+-  repetir: boolean;
+-}
+-
+-export const PADRAO: ConfigSandbox = {
+-  nave: 'humana',
+-  humana: nomeDaEscolha(ESCOLHAS[0]),
+-  niveis: {},
+-  livre: false,
+-  fase: 2,
+-  chefe: false,
+-  inimigos: { drone: 6, batedor: 0, canhoneira: 2, kamikaze: 2, cargueiro: 0, aguaViva: 0, droneMineracao: 0, sentinela: 0, cacador: 0, larva: 0, tubo: 0, mosca: 0, aranha: 0, sonda: 0 },
+-  intervalo: 8,
+-  repetir: true,
+-};
+-
+-const CHAVE = 'alienworld.sandbox';
+-
+-export function carregar(): ConfigSandbox {
+-  try {
+-    const salvo = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Partial<ConfigSandbox> | null;
+-    if (!salvo) return structuredClone(PADRAO);
+-    // Só os tipos que ainda existem: a montagem salva pode trazer um inimigo que saiu do jogo (o elite do casco, 12/10).
+-    const inimigos = Object.fromEntries(INIMIGOS.map((t) => [t, salvo.inimigos?.[t] ?? PADRAO.inimigos[t]])) as Record<TipoInimigo, number>;
+-    // A montagem salva antes de 25/10 traz `tier` (saiu); a da tarde de 25/10, só a `pintura` da "a".
+-    const velha = salvo as Partial<ConfigSandbox> & { tier?: number; pintura?: string };
+-    const humana = escolhaPorNome(velha.humana) ? velha.humana! : velha.pintura === 'preta' ? 'a-preta' : PADRAO.humana;
+-    const { tier: _tier, pintura: _pintura, ...resto } = velha;
+-    return { ...structuredClone(PADRAO), ...resto, inimigos, humana };
+-  } catch {
+-    return structuredClone(PADRAO);
+-  }
+-}
+-
+-export function salvar(c: ConfigSandbox): void {
+-  try {
+-    localStorage.setItem(CHAVE, JSON.stringify(c));
+-  } catch {
+-    // Sem armazenamento (janela privada): a montagem só não sobrevive ao recarregar.
+-  }
+-}
++import type { Nave, Niveis } from './arvore.ts';
++import { ESCOLHAS, escolhaPorNome, nomeDaEscolha } from '../ships.ts';
++
++/**
++ * A MONTAGEM do sandbox (spec `2026-10-02-sandbox-dev-design.md`): o que a tela HTML monta e a `GameScene` joga.
++ * Fica salva no navegador — volta igual depois do ESC ou de recarregar a página.
++ */
++
++/** Os inimigos que o sandbox solta (o `EnemyKind` do jogo; a aranha é minichefe: 0 ou 1). */
++export const INIMIGOS = ['drone', 'batedor', 'canhoneira', 'kamikaze', 'cargueiro', 'aguaViva', 'droneMineracao', 'sentinela', 'cacador', 'larva', 'tubo', 'mosca', 'aranha', 'sonda', 'rasante'] as const;
++export type TipoInimigo = (typeof INIMIGOS)[number];
++export const NOME_INIMIGO: Record<TipoInimigo, string> = {
++  drone: 'drone',
++  batedor: 'batedor',
++  canhoneira: 'canhoneira',
++  kamikaze: 'kamikaze',
++  cargueiro: 'cargueiro',
++  aguaViva: 'água-viva',
++  droneMineracao: 'drone de mineração (elite)',
++  sentinela: 'sentinela orbital (elite)',
++  cacador: 'caçador de vácuo, a lula (elite)',
++  larva: 'larva mecânica (elite)',
++  tubo: 'tubo pulsante (elite, F4)',
++  mosca: 'mosca da larva (F4)',
++  aranha: 'aranha (minichefe)',
++  sonda: 'sonda (F2 escura / F3 ferrugem)',
++  rasante: 'rasante (desce atirando, F1 a F3)',
++};
++export const MAX_POR_ONDA: Record<TipoInimigo, number> = {
++  drone: 20,
++  batedor: 20,
++  canhoneira: 20,
++  kamikaze: 20,
++  cargueiro: 20,
++  aguaViva: 20,
++  droneMineracao: 5,
++  sentinela: 5,
++  cacador: 5,
++  larva: 5,
++  tubo: 5,
++  mosca: 20,
++  rasante: 3,
++  aranha: 1,
++  sonda: 12,
++};
++export interface ConfigSandbox {
++  nave: Nave;
++  /** A humana escolhida no hangar, pelo nome (`nomeDaEscolha` em `ships.ts`: "a-laranja", "jato-osso"…). A manta ignora. */
++  humana: string;
++  niveis: Niveis;
++  livre: boolean;
++  fase: 1 | 2 | 3 | 4;
++  chefe: boolean;
++  inimigos: Record<TipoInimigo, number>;
++  /** Segundos entre ondas. */
++  intervalo: number;
++  repetir: boolean;
++}
++
++export const PADRAO: ConfigSandbox = {
++  nave: 'humana',
++  humana: nomeDaEscolha(ESCOLHAS[0]),
++  niveis: {},
++  livre: false,
++  fase: 2,
++  chefe: false,
++  inimigos: { drone: 6, batedor: 0, canhoneira: 2, kamikaze: 2, cargueiro: 0, aguaViva: 0, droneMineracao: 0, sentinela: 0, cacador: 0, larva: 0, tubo: 0, mosca: 0, aranha: 0, sonda: 0, rasante: 0 },
++  intervalo: 8,
++  repetir: true,
++};
++
++const CHAVE = 'alienworld.sandbox';
++
++export function carregar(): ConfigSandbox {
++  try {
++    const salvo = JSON.parse(localStorage.getItem(CHAVE) ?? 'null') as Partial<ConfigSandbox> | null;
++    if (!salvo) return structuredClone(PADRAO);
++    // Só os tipos que ainda existem: a montagem salva pode trazer um inimigo que saiu do jogo (o elite do casco, 12/10).
++    const inimigos = Object.fromEntries(INIMIGOS.map((t) => [t, salvo.inimigos?.[t] ?? PADRAO.inimigos[t]])) as Record<TipoInimigo, number>;
++    // A montagem salva antes de 25/10 traz `tier` (saiu); a da tarde de 25/10, só a `pintura` da "a".
++    const velha = salvo as Partial<ConfigSandbox> & { tier?: number; pintura?: string };
++    const humana = escolhaPorNome(velha.humana) ? velha.humana! : velha.pintura === 'preta' ? 'a-preta' : PADRAO.humana;
++    const { tier: _tier, pintura: _pintura, ...resto } = velha;
++    return { ...structuredClone(PADRAO), ...resto, inimigos, humana };
++  } catch {
++    return structuredClone(PADRAO);
++  }
++}
++
++export function salvar(c: ConfigSandbox): void {
++  try {
++    localStorage.setItem(CHAVE, JSON.stringify(c));
++  } catch {
++    // Sem armazenamento (janela privada): a montagem só não sobrevive ao recarregar.
++  }
++}
+diff -ruN a/src/scenes/BootScene.ts b/src/scenes/BootScene.ts
+--- a/src/scenes/BootScene.ts	2026-12-04 21:44:37.613782200 +0000
++++ b/src/scenes/BootScene.ts	2026-12-04 21:44:37.934201500 +0000
+@@ -6,6 +6,7 @@
+ import { ARQUIVOS as ARQUIVOS_ENGUIA_BOOT } from '../entities/serpente/enguia/arquivos';
+ import { FOLHAS_EXPLOSAO } from '../systems/explosoes/folhasExplosao';
+ import { CASCALHO_HANGAR, DESTROCOS_HANGAR } from '../systems/destrocosHangar';
++import { NAVES, PASTA_RASANTES } from '../entities/rasante/folhas';
+ import { carregamentoAcabou, carregou, tirarCarregamento } from '../carregamento';
+ import { SONS } from '../som/catalogoSons';
+ import { Som, chaveSom } from '../som/Som';
+@@ -1469,6 +1470,8 @@
+       this.load.spritesheet(f.chave, f.arq, { frameWidth: f.cel, frameHeight: f.cel });
+       this.load.spritesheet(f.luz, f.arqLuz, { frameWidth: f.cel, frameHeight: f.cel });
+     }
++    // THE ALIEN SHIPS OF THE PASS (04/12): one per stage, moving — the dive as it was drawn, and the one that goes, seen from behind, in eighteen sizes (`scripts/_rasantes/_assar-jogo.py`)
++    for (const [f, n] of Object.entries(NAVES)) for (const v of ['desce', 'vai'] as const) this.load.spritesheet(`rasante-${v}-${f}`, `${PASTA_RASANTES}${v}-${f}.png`, { frameWidth: n[v].w, frameHeight: n[v].h });
+     // THE HANGAR THAT COMES DOWN in cutscene 3: pieces of his own painting, broken (`scripts/_cut3/_assar-destrocos.py`)
+     for (const d of Object.values(DESTROCOS_HANGAR)) this.load.spritesheet(d.chave, d.arq, { frameWidth: d.w, frameHeight: d.h });
+     this.load.spritesheet(CASCALHO_HANGAR.chave, CASCALHO_HANGAR.arq, { frameWidth: CASCALHO_HANGAR.cel, frameHeight: CASCALHO_HANGAR.cel });
+diff -ruN a/src/scenes/GameScene.ts b/src/scenes/GameScene.ts
+--- a/src/scenes/GameScene.ts	2026-12-04 21:44:37.613782200 +0000
++++ b/src/scenes/GameScene.ts	2026-12-04 21:44:37.934201500 +0000
+@@ -73,6 +73,11 @@
+ import { MORTE, ESTILOS_MORTE, estiloDaNave, type EstiloMorte } from '../systems/morte/numerosMorte';
+ import { Destrocos } from '../systems/morte/Destrocos';
+ import { ENGUIA } from '../f3/enguiaCilindro';
++import { contatoNaTela, foraDaTela } from '../systems/telaVisivel';
++import { CampoDaBorda, REPULSAO, type Ima } from '../flight/repulsao';
++import { Partintes } from '../entities/rasante/Rasante';
++import { INVESTIDA } from '../data/numerosRasante';
++import { pontaDeLanca } from '../entities/rasante/regras';
+ import { PresencaDoChefe } from '../som/PresencaDoChefe';
+ import { AmbienteDaFase } from '../som/AmbienteDaFase';
+ import { CENA_DEPOIS, MOTOR, motorTosse, motorVivo, sonsDaCena } from '../som/regrasMundo';
+@@ -430,6 +435,11 @@
+     this.barraAranha = null;
+     this.waves = [];
+     this.enxame = [];
++    // (04/12: the scene object is reused — what belongs to the run before must not stay)
++    this.partintes = null;
++    this.rapidos.clear();
++    this.rastroRapido = null;
++    this.ima = null;
+     this.propRate = 0;
+     this.propMix = [];
+     this.propTimer = 0;
+@@ -894,14 +904,14 @@
+       this.weapons.bullets,
+       this.terrain.props,
+       (b, p) => this.bulletHitProp(b as Phaser.Physics.Arcade.Sprite, p as Phaser.Physics.Arcade.Sprite),
+-      (_b, p) => TerrainSystem.solido(p as Phaser.GameObjects.GameObject),
++      (b, p) => TerrainSystem.solido(p as Phaser.GameObjects.GameObject) && this.seVe(b, p),
+     );
+     // (the 2nd callback: a bullet inside what the shots took off the piece flies on — see `pelaBrecha`)
+     this.physics.add.overlap(
+       this.weapons.bullets,
+       this.debris.hazards,
+       (b, h) => this.bulletHitHazard(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
+-      (b, h) => !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
++      (b, h) => this.seVe(b, h) && !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
+     );
+ 
+     // O CENÁRIO É COBERTURA. Tiro inimigo bate na rocha e morre — então o pico que te
+@@ -923,7 +933,7 @@
+       this.weapons.bullets,
+       this.enemies.enemies,
+       (b, e) => this.bulletHitEnemy(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
+-      (b, e) => !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
++      (b, e) => this.seVe(b, e) && !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
+     );
+     // THE SONDA's ORB IS DESTRUCTIBLE (spec 2026-11-20 §7): the player's shot pops it in a small red shockwave. Only the
+     // orbs marked `destrutivel` — every other enemy shot stays solid to the player's fire.
+@@ -1204,6 +1214,7 @@
+       // (the sounds go down with the track's tape, 0.6, not as far as the shots: lower than that the gun is only rumble)
+       Som.ritmoDaNave = 1 - (1 - ritmo) * GameScene.SOM_DO_RITMO;
+     }
++    this.repelir(dt, body, (input.down ? 1 : 0) - (input.up ? 1 : 0));
+     // PROTÓTIPO DAS CARTAS: a mesa do meio da fase, o casco, a queima e os propulsores.
+     this.cartas.tick(time, dt, this.elapsed, this.controller.id === 'free', body, input, fatorDeVelocidade(this.time.now, this.lentaAte));
+     this.pecas.tick(this.elapsed);
+@@ -1278,6 +1289,7 @@
+     // 25/11, THE THIRST (the Beast): the ring drinks the shots inside it, even those that touch no body
+     if (this.boss?.beber && !this.boss.isDead) this.beberTiros();
+ 
++    this.partintes?.update(dt);
+     this.spawnWaves(dt);
+     this.spawnProps(dt);
+     this.spawnCorredores(dt);
+@@ -1346,6 +1358,13 @@
+    * ENEMY SHOTS, each by its own drawing with its pose; what has no readable drawing falls back to the boxes (`tocaNave`).
+    * Same handlers as the Arcade overlaps (in `create`), which keep answering DURING A FIGHT (`emLuta`).
+    */
++  /** where the two touch there is at least a pixel on the screen (04/12 — `telaVisivel.ts`: the player only hits what is seen) */
++  private seVe(a: unknown, b: unknown): boolean {
++    const c = (o: unknown): Phaser.Physics.Arcade.Body | undefined => (o as { body?: Phaser.Physics.Arcade.Body }).body;
++    const x = c(a), y = c(b);
++    return !x || !y || contatoNaTela(x, y);
++  }
++
+   private colisoesPeloDesenho(): void {
+     if (this.emLuta()) return;
+     // the terrain (the table still sliding in from the wall does not hit — `TerrainSystem.solido`, as the overlap had)
+@@ -1614,10 +1633,34 @@
+     switch (e.type) {
+       case 'wave':
+         this.waves.push({ kind: e.kind, left: e.count, spacing: e.spacing, timer: 0, y: e.y });
++        // (the diver brings its own passage: the sky gives it its turn)
++        if (e.kind === 'rasante') this.ambiente.cedeOCeu();
+         break;
+       case 'enxame':
+         for (const n of nuvemDeDrones(e.count, e.dur, e.y0 ?? 22, e.y1 ?? 186)) this.enxame.push({ timer: n.dt, y: n.y });
+         break;
++      case 'partem':
++        (this.partintes ??= new Partintes(this, this.stage.id)).solta(e.count);
++        this.ambiente.cedeOCeu();
++        break;
++      case 'investida': {
++        // THE FAST PACK (04/12 — `numerosRasante.ts` INVESTIDA): the warning at the edge, then an arrowhead of drones thrown at where the ship is
++        const y0 = Phaser.Math.Clamp(this.ship.y + Phaser.Math.Between(-26, 26), e.y0 ?? 44, e.y1 ?? 172);
++        Som.tocar('inimigo.aviso', { x: GAME_WIDTH });
++        this.fx.hit(GAME_WIDTH - 4, y0);
++        this.time.delayedCall(INVESTIDA.avisoS * 1000, () => {
++          if (this.over) return;
++          for (const n of pontaDeLanca(e.count, { x: this.ship.x, y: this.ship.y }, y0, GAME_WIDTH + 16)) {
++            const d = this.enemies.spawn('drone', n.y, n.x);
++            d.setVelocity(n.vx, n.vy).setTint(INVESTIDA.tint);
++            d.setData({ tint: INVESTIDA.tint, rapido: true });
++            d.anims.timeScale = 2;
++            d.once('destroy', () => this.rapidos.delete(d));
++            this.rapidos.add(d);
++          }
++        });
++        break;
++      }
+       case 'terrain':
+         this.propRate = e.rate;
+         this.propMix = e.mix;
+@@ -1963,6 +2006,20 @@
+     });
+   }
+ 
++  /**
++   * THE EDGES PUSH BACK (04/12 — his words and the numbers: `flight/repulsao.ts`): free flight only (the flap has its gravity and its ground). Above, what counts is the line under the HUD; in the F4's arena, its walls.
++   * `?ima=forca,alcance,coice` in dev, to calibrate playing.
++   */
++  private ima: Ima | null = null;
++  private readonly campo = new CampoDaBorda();
++  private repelir(dt: number, body: Phaser.Physics.Arcade.Body, quer: number): void {
++    if (this.controller.id !== 'free' || this.over || this.subidaDesde >= 0) return;
++    if (!this.ima) { const q = import.meta.env.DEV ? (new URLSearchParams(location.search).get('ima')?.split(',').map(Number) ?? []) : []; const n = (i: number, d: number): number => (Number.isFinite(q[i]) ? q[i] : d); this.ima = { forca: n(0, REPULSAO.forca), alcance: n(1, REPULSAO.alcance), coice: n(2, REPULSAO.coice) }; }
++    const paredes = this.stage.parallax === 'interior' && !!this.boss;
++    const topo = paredes ? this.moldura.superficieTetoEm(this.ship.x) : REPULSAO.topo, base = paredes ? this.moldura.superficieChaoEm(this.ship.x) : GAME_HEIGHT;
++    this.ship.y += this.campo.passo(dt, body.top - topo, base - body.bottom, quer, this.ima) * dt;
++  }
++
+   private spawnWaves(dt: number): void {
+     for (const w of this.waves) {
+       w.timer -= dt;
+@@ -1981,7 +2038,20 @@
+       if (n.timer <= 0) this.enemies.spawn('drone', n.y);
+     }
+     this.enxame = this.enxame.filter((n) => n.timer > 0);
++
++    // the fast ones burn: that is how they are told from the common drone
++    this.rapidosT -= dt;
++    if (this.rapidosT <= 0 && this.rapidos.size) {
++      this.rapidosT = 0.03;
++      this.rastroRapido ??= this.add.particles(0, 0, 'spark', { lifespan: { min: 120, max: 260 }, speed: { min: 0, max: 10 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, tint: [0xffd080, 0xff7a3c, 0xc83c2a], blendMode: 'ADD', emitting: false }).setDepth(0.4);
++      for (const d of this.rapidos) if (d.active && d.x < GAME_WIDTH + 20) this.rastroRapido.emitParticleAt(d.x + 11, d.y + Phaser.Math.Between(-2, 2), 1);
++    }
+   }
++  /** the ones that pass from behind the camera and go far away (04/12): only to be seen */
++  private partintes: Partintes | null = null;
++  private readonly rapidos = new Set<Phaser.Physics.Arcade.Sprite>();
++  private rapidosT = 0;
++  private rastroRapido: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+ 
+   private spawnProps(dt: number): void {
+     if (this.propRate <= 0 || this.propMix.length === 0) return;
+@@ -3055,7 +3125,7 @@
+ 
+   /** O dano numa peça do cenário — do tiro e da bomba de queda (que desde 03/10 acerta as construções de solo). */
+   private ferirConstrucao(prop: Phaser.Physics.Arcade.Sprite, dano: number): void {
+-    if (!prop.active) return;
++    if (!prop.active || (prop.body && foraDaTela(prop.body as Phaser.Physics.Arcade.Body))) return;
+     // Rocha é indestrutível (hp = Infinity): o tiro ricocheteia, e é só isso.
+     const hp = (prop.getData('hp') as number) - dano;
+     if (!Number.isFinite(hp)) return;
+diff -ruN a/src/som/AmbienteDaFase.ts b/src/som/AmbienteDaFase.ts
+--- a/src/som/AmbienteDaFase.ts	2026-12-04 21:44:37.640051500 +0000
++++ b/src/som/AmbienteDaFase.ts	2026-12-04 21:44:37.942968500 +0000
+@@ -132,6 +132,11 @@
+     this.trocarFundo('amb.f3.casco', 1500);
+   }
+ 
++  /** SHIPS THE PLAYER SEES ARE PASSING (04/12 — `entities/rasante`): they take the turn of the next unseen one, so that the sky is not fuller than it was (him: *"para não ficar em excesso"*). */
++  cedeOCeu(): void {
++    this.mundo.cede('voos');
++  }
++
+   /** The Leviathan's tail, the moment of the F3. */
+   rabo(): void {
+     Som.tocar('fx.f3.rabo');
+diff -ruN a/src/som/MundoVivo.ts b/src/som/MundoVivo.ts
+--- a/src/som/MundoVivo.ts	2026-12-04 21:44:37.634455800 +0000
++++ b/src/som/MundoVivo.ts	2026-12-04 21:44:37.974776100 +0000
+@@ -26,6 +26,11 @@
+     for (const c of this.camadas.values()) c.ate = 0;
+   }
+ 
++  /** something seen took the turn of the next unseen one of `chave` (`RelogioDoMundo.cede`) */
++  cede(chave: string): void {
++    this.relogio.cede(chave);
++  }
++
+   quadro(dt: number, q: { lugar: LugarVivo | null; chefe: boolean; avariada: boolean; golpeEm: number }): void {
+     this.t += dt;
+     if (this.sobe) Som.seguirLugar(dt);
+diff -ruN a/src/som/Som.ts b/src/som/Som.ts
+--- a/src/som/Som.ts	2026-12-04 21:44:37.634455800 +0000
++++ b/src/som/Som.ts	2026-12-04 21:44:37.974776100 +0000
+@@ -1,7 +1,7 @@
+ import { AO_FUNDO, CHEFE_NO_VACUO, impulso, montarAcustica, type Acustica, type Lugar } from './acustica.ts';
+ import { FLUXOS, SONS, type DefSom } from './catalogoSons.ts';
+ import { CAUDA_DISTANCIA, meioDoLugar, perfilDaDistancia, type Meio } from './distancia.ts';
+-import { ABRE, BURACO, LASTRO, LUGAR, LIMITADOR, MAKEUP_DO_LIMITADOR, MAKEUP_DO_MESTRE, MESTRE, buracoDoAmbiente, energiaDepois, ganhoAberto, ganhoDaCamada, ganhoDoLastro, realceDoLugar, type Camada, type Grupo, type Volumes } from './mixagem.ts';
++import { ABRE, ARMAS, BURACO, LASTRO, LUGAR, LIMITADOR, MAKEUP_DO_LIMITADOR, MAKEUP_DO_MESTRE, MESTRE, buracoDoAmbiente, energiaDepois, ganhoAberto, ganhoDaCamada, ganhoDoLastro, mediaDasArmas, realceDoLugar, recuoDasArmas, type Camada, type Grupo, type Volumes } from './mixagem.ts';
+ import { abreEspaco } from './trilha.ts';
+ import { PESO, decidir, sortearVariacao, type VozAtiva } from './vozes.ts';
+ 
+@@ -48,6 +48,8 @@
+   fala: { nome: string | null; aberta: number };
+   /** how covered the place is (dBFS) and how much it was raised for it (dB) */
+   lugarVivo: { cobertura: number; realce: number };
++  /** the weapons' running mean (dBFS) and how much they receded for it (dB, `ARMAS`) */
++  armas: { media: number; recuo: number };
+   grupos: Record<Grupo, number>;
+   /** Every name that started playing since the page opened, in order (the tests read it). */
+   tocados: string[];
+@@ -89,6 +91,8 @@
+ const DO_LUGAR = /^(mundo[.]|fx[.]f[1-4][.])/;
+ /** … but not the guns on the horizon: thirty a minute, they are a texture at the level he approved, and raised they filled the F1 by themselves */
+ const TEXTURA = /^(fx[.]f1[.](artilharia|flak|explosao)|fx[.]f2[.](laser|martelo|metal)|mundo[.]f2[.]min)/;
++/** the gun, where it lands, and what the cards make of it: the weapons' own bus (`ARMAS`) */
++const ARMA = /^(nave[.]((xaelo|charybdis)[.](tiro|ricochete)|terminus[.](rotativa|chegada|ricochete)|drone)|acerto[.]|efeito[.]|explosao[.]carta$)/;
+ /** the blasts the small things of the world do not start under */
+ const GRANDE = /^(explosao\.(metalGrande|chefeFim|implosao|biomec)|bomba)/;
+ /** the track as a cover of the place, dBFS: it sits at −24, and counts for less — the place is raised over the gun, beside the track */
+@@ -184,12 +188,19 @@
+   /** what happens in the scenery, on its own: it rises with what covers it (`LUGAR`); and where that cover is listened to — the hits, her attacks */
+   private static lugarNo: GainNode | null = null;
+   private static tirosNo: GainNode | null = null;
++  /** the weapons (`ARMAS`): what they sound like before their own gain, and the running mean of it */
++  private static armasNo: GainNode | null = null;
++  private static armasEscuta: AnalyserNode | null = null;
++  private static armasMedia = 0;
++  private static armasRecuo = 0;
++  private static armasFalta = 0;
+   private static ouvidoNo: BiquadFilterNode | null = null;
+   private static cobertura: AnalyserNode | null = null;
+   private static coberturaDb = LUGAR.piso as number;
+   private static realce = 0;
+   private static lugarFalta = 0;
+   private static readonly amostras = new Float32Array(2048);
++  private static readonly armasAmostras = new Float32Array(4096);
+   /** what steps down while a boss speaks (`ABRE`): the action in two halves — her attacks, everything else —, the place, the engine, her bed */
+   private static grupos = {} as Record<Grupo, GainNode>;
+   private static acaoMudaNo: GainNode | null = null;
+@@ -292,6 +303,10 @@
+     Som.lugarNo.connect(Som.grupos.golpes);
+     Som.tirosNo = ctx.createGain();
+     Som.tirosNo.connect(Som.grupos.golpes);
++    Som.armasNo = ctx.createGain();
++    Som.armasNo.connect(Som.tirosNo);
++    Som.armasEscuta = ctx.createAnalyser();
++    Som.armasEscuta.fftSize = 4096;
+     Som.cobertura = ctx.createAnalyser();
+     Som.cobertura.fftSize = 2048;
+     // (what listens to them does it as the place lets them through: without the rumble under ~80 Hz, that the ear hardly counts as cover)
+@@ -481,7 +496,8 @@
+     // (a contained boss may go a little past 1: its `ganhoNoVacuo` gives back what the cut took — measured, peak < −1 dB)
+     const teto = chefeNoVacuo ? 1.5 : 1;
+     ganho.gain.value = Math.min(teto, base * ganhoExtra);
+-    ultimoNo.connect(def.camada !== 'acao' ? Som.barras[def.camada] : def.prioridade === 'chefe' ? Som.grupos.ataque : TEXTURA.test(nome) ? Som.grupos.golpes : DO_LUGAR.test(nome) ? Som.lugarNo! : Som.tirosNo!);
++    ultimoNo.connect(def.camada !== 'acao' ? Som.barras[def.camada] : def.prioridade === 'chefe' ? Som.grupos.ataque : TEXTURA.test(nome) ? Som.grupos.golpes : DO_LUGAR.test(nome) ? Som.lugarNo! : ARMA.test(nome) ? Som.armasNo! : Som.tirosNo!);
++    if (def.camada === 'acao' && def.prioridade !== 'chefe' && ARMA.test(nome)) ultimoNo.connect(Som.armasEscuta!);
+     if (chefeNoVacuo && Som.salaChefe) ultimoNo.connect(Som.salaChefe);
+     const voz: Voz = { id: Som.proxId++, nome, peso, inicio: agora, fim: laco ? Infinity : agora + buffer.duration / v.taxa, laco, fonte, ganho, ponte: !!def.ponte, tela: def.camada === 'interface' && !laco, base, teto, pan, largura, nivel, camada: def.camada, taxa: v.taxa, chefe: def.prioridade === 'chefe', abre: def.camada === 'voz' && !laco ? (def.abre ?? 1) : 0, dito: !laco && (def.camada === 'voz' || nome.startsWith('mundo.')) ? agora + ateDito(buffer) / v.taxa : 0 };
+     fonte.onended = () => {
+@@ -696,8 +712,25 @@
+     if (Som.ctx && Som.cedeNo) rumo(Som.cedeNo.gain, k, Som.ctx.currentTime, ms);
+   }
+ 
++  /** What is held recedes (`ARMAS`), every frame of a stage. */
++  private static seguirArmas(dt: number): void {
++    if (!Som.ctx || !Som.armasEscuta || !Som.armasNo) return;
++    Som.armasFalta -= dt;
++    if (Som.armasFalta > 0) return;
++    Som.armasFalta = ARMAS.cada;
++    Som.armasEscuta.getFloatTimeDomainData(Som.armasAmostras);
++    let e = 0;
++    for (const v of Som.armasAmostras) e += v * v;
++    Som.armasMedia = mediaDasArmas(Som.armasMedia, e / Som.armasAmostras.length, ARMAS.cada);
++    const r = recuoDasArmas(10 * Math.log10(Som.armasMedia + 1e-9));
++    if (Math.abs(r - Som.armasRecuo) < 0.15) return;
++    Som.armasRecuo = r;
++    rumo(Som.armasNo.gain, 10 ** (-r / 20), Som.ctx.currentTime, ARMAS.rampaMs);
++  }
++
+   /** The place follows what covers it (`LUGAR`), every frame of a stage: the guns and the attacks as they sound now, and the track. */
+   static seguirLugar(dt: number): void {
++    Som.seguirArmas(dt);
+     const ctx = Som.ctx;
+     if (!ctx || !Som.cobertura || !Som.lugarNo) return;
+     Som.lugarFalta -= dt;
+@@ -1035,6 +1068,9 @@
+     Som.vez++;
+     Som.demanda.clear();
+     Som.realce = 0;
++    Som.armasMedia = 0;
++    Som.armasRecuo = 0;
++    if (Som.armasNo && Som.ctx) rumo(Som.armasNo.gain, 1, Som.ctx.currentTime, 0);
+     Som.ritmoDaNave = 1;
+     Som.coberturaDb = LUGAR.piso;
+     if (Som.ctx && Som.lugarNo) rumo(Som.lugarNo.gain, 1, Som.ctx.currentTime, 0);
+@@ -1153,6 +1189,7 @@
+       carregados: [Object.keys(SONS).filter((n) => Som.cache?.get(chaveSom(n)) instanceof AudioBuffer).length, Object.values(SONS).filter((d) => !d.sobDemanda).length],
+       fala: { nome: Som.falando(), aberta: Som.falaAberta() },
+       lugarVivo: { cobertura: Som.coberturaDb, realce: Som.realce },
++      armas: { media: 10 * Math.log10(Som.armasMedia + 1e-9), recuo: Som.armasRecuo },
+       grupos: Object.fromEntries(GRUPOS.map((g) => [g, Som.grupos[g]?.gain.value ?? 1])) as Record<Grupo, number>,
+       tocados: [...Som.tocados],
+       lastro: { energia: Som.ctx ? energiaDepois(Som.energia, Som.ctx.currentTime - Som.energiaEm) : 0, tocando: !!Som.lastroLaco },
+diff -ruN a/src/som/catalogoSons.ts b/src/som/catalogoSons.ts
+--- a/src/som/catalogoSons.ts	2026-12-04 21:44:37.634455800 +0000
++++ b/src/som/catalogoSons.ts	2026-12-04 21:44:37.944472600 +0000
+@@ -70,9 +70,9 @@
+   'nave.xaelo.tiro': daNave('nave/nave.xaelo.tiro', 0.2, 4, 0.04, 0.1),
+   // (the engines: sheet 9, his choices 18/11 — the X-AELO's C, the TERMINUS's C, the Manta's D)
+   'nave.xaelo.motor': motor('motores/nave.xaelo.motor', 0.51),
+-  'nave.xaelo.atingida': daNave('nave/nave.xaelo.atingida', 0.8, 2),
+-  'nave.xaelo.vida': daNave('nave/nave.xaelo.vida', 0.75),
+-  'nave.xaelo.morte': daNave('nave/nave.xaelo.morte', 1),
++  'nave.xaelo.atingida': daNave('nave/nave.xaelo.atingida', 0.361, 2),
++  'nave.xaelo.vida': daNave('nave/nave.xaelo.vida', 0.422),
++  'nave.xaelo.morte': daNave('nave/nave.xaelo.morte', 0.457),
+   // THE TERMINUS SHOT IS A ROTARY GUN (16/11, his idea, sheet 7): the M2 while the trigger is held (spin-up, loop,
+   // spin-down — `WeaponSystem.somRotativo`), and on the RELEASE the A1 arrives (the A-10 buzz, the sound that travelled):
+   // the PEAK in the atmosphere, the burst through the hull in space. No `nave.terminus.tiro` any more.
+@@ -85,14 +85,14 @@
+   'nave.terminus.chegada.pico': daNave('terminus-rotativa/nave.terminus.chegada.pico', 0.45, 2, 0.03, 0.08),
+   'nave.terminus.chegada.casco': daNave('terminus-rotativa/nave.terminus.chegada.casco', 0.3, 2, 0.03, 0.08),
+   'nave.terminus.motor': motor('motores/nave.terminus.motor', 0.43),
+-  'nave.terminus.atingida': daNave('nave/nave.terminus.atingida', 0.8, 2),
+-  'nave.terminus.vida': daNave('nave/nave.terminus.vida', 0.75),
+-  'nave.terminus.morte': daNave('nave/nave.terminus.morte', 1),
++  'nave.terminus.atingida': daNave('nave/nave.terminus.atingida', 0.379, 2),
++  'nave.terminus.vida': daNave('nave/nave.terminus.vida', 0.417),
++  'nave.terminus.morte': daNave('nave/nave.terminus.morte', 0.569),
+   'nave.charybdis.tiro': daNave('nave/nave.charybdis.tiro', 0.22, 4, 0.04, 0.1),
+   'nave.charybdis.motor': motor('motores/nave.charybdis.motor', 0.29),
+-  'nave.charybdis.atingida': daNave('nave/nave.charybdis.atingida', 0.8, 2),
+-  'nave.charybdis.vida': daNave('nave/nave.charybdis.vida', 0.75),
+-  'nave.charybdis.morte': daNave('nave/nave.charybdis.morte', 1),
++  'nave.charybdis.atingida': daNave('nave/nave.charybdis.atingida', 0.405, 2),
++  'nave.charybdis.vida': daNave('nave/nave.charybdis.vida', 0.417),
++  'nave.charybdis.morte': daNave('nave/nave.charybdis.morte', 0.495),
+   'nave.missil.lancar': daNave('nave/nave.missil.lancar', 0.55, 3, 0.03, 0.08),
+   'nave.missil.travar': daNave('nave/nave.missil.travar', 0.4, 2),
+   'nave.drone.tiro': daNave('nave/nave.drone.tiro', 0.13, 3, 0.05, 0.1),
+@@ -105,10 +105,10 @@
+   'nave.flare.soltar': daNave('nave/nave.flare.soltar', 0.55, 2),
+   // the Aurora's last blast in cutscene 1 (16/11, him: *"continua bem estilo de atmosfera, quero um bum oco e abafado"*):
+   // the boss's end cut to its low body, hollowed, its open-air tail removed, a sub thump under it
+-  'momento.aurora.fim': { arquivo: 'momentos/momento.aurora.fim', camada: 'acao', volume: 1, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena' },
+-  'momento.f1.estrondo': { arquivo: 'nave/momento.f1.estrondo', camada: 'acao', volume: 0.9, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
++  'momento.aurora.fim': { arquivo: 'momentos/momento.aurora.fim', camada: 'acao', volume: 0.55, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena' },
++  'momento.f1.estrondo': { arquivo: 'nave/momento.f1.estrondo', camada: 'acao', volume: 0.542, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
+   // (18/11, him: the boom stays with the TERMINUS, *"acrescentar aquele flyby da falcon para quem escolhe a X-aelo"*)
+-  'momento.f1.estrondo.xaelo': { arquivo: 'cutscenes/fim.sobrevoo.xaelo', camada: 'acao', volume: 0.715, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
++  'momento.f1.estrondo.xaelo': { arquivo: 'cutscenes/fim.sobrevoo.xaelo', camada: 'acao', volume: 0.467, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
+ };
+ 
+ /** A one-shot of the world (explosions, effects, hits): `prioridade` says who may push it out under the voice cap. */
+@@ -122,15 +122,15 @@
+  * 2b) and enter when he chooses. The hits play on EVERY shot that lands: low, many voices, the widest variation.
+  */
+ const FOLHA_2_EXPLOSOES: Record<string, DefSom> = {
+-  'explosao.perigo': doMundo('explosoes/explosao.perigo', 0.75, 4, 'inimigo'),
+-  'explosao.metalGrande': doMundo('explosoes/explosao.metalGrande', 0.72, 3, 'inimigo', 0.04, 0.08),
+-  'explosao.chefeFim': doMundo('explosoes/explosao.chefeFim', 1, 1, 'chefe', 0, 0),
+-  'explosao.luz': doMundo('explosoes/explosao.luz', 0.6, 4, 'inimigo'),
+-  'explosao.biomec': doMundo('explosoes/explosao.biomec', 0.8, 5, 'inimigo', 0.04, 0.08),
++  'explosao.perigo': doMundo('explosoes/explosao.perigo', 0.61, 4, 'inimigo'),
++  'explosao.metalGrande': doMundo('explosoes/explosao.metalGrande', 0.528, 3, 'inimigo', 0.04, 0.08),
++  'explosao.chefeFim': doMundo('explosoes/explosao.chefeFim', 0.507, 1, 'chefe', 0, 0),
++  'explosao.luz': doMundo('explosoes/explosao.luz', 0.466, 4, 'inimigo'),
++  'explosao.biomec': doMundo('explosoes/explosao.biomec', 0.586, 5, 'inimigo', 0.04, 0.08),
+   'explosao.carne': doMundo('explosoes/explosao.carne', 0.65, 4, 'inimigo'),
+   'explosao.rocha': doMundo('explosoes/explosao.rocha', 0.75, 4, 'inimigo'),
+   'explosao.carta': doMundo('explosoes/explosao.carta', 0.6, 4, 'jogador', 0.05, 0.1),
+-  'explosao.implosao': doMundo('explosoes/explosao.implosao', 1, 1, 'cena', 0, 0),
++  'explosao.implosao': doMundo('explosoes/explosao.implosao', 0.631, 1, 'cena', 0, 0),
+   'efeito.incendiar': doMundo('explosoes/efeito.incendiar', 0.4, 3, 'jogador', 0.05, 0.1),
+   'efeito.combustao': doMundo('explosoes/efeito.combustao', 0.55, 3, 'jogador', 0.05, 0.1),
+   'efeito.sobrecarga': doMundo('explosoes/efeito.sobrecarga', 0.6, 2, 'jogador', 0.04, 0.08),
+@@ -192,7 +192,7 @@
+   'sensor.acordar': { ...doMundo('inimigos/sensor.acordar', 0.45, 2, 'inimigo', 0.03, 0.08), passaBaixa: 4500 },
+   'sensor.pavio': doMundo('inimigos/sensor.pavio', 0.45, 3, 'inimigo', 0.02, 0.05),
+   // under the ship's own "hit" (the rock colliding in the vacuum: only what comes through the hull)
+-  'perigo.impacto': doMundo('inimigos/perigo.impacto', 0.75, 1, 'jogador', 0.04, 0.08),
++  'perigo.impacto': doMundo('inimigos/perigo.impacto', 0.355, 1, 'jogador', 0.04, 0.08),
+   'porta.romper': doMundo('inimigos/porta.romper', 0.6, 1, 'cena', 0.03, 0.08),
+   'esfincter.gas': { arquivo: 'inimigos/esfincter.gas', camada: 'acao', volume: 0.6, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', laco: true },
+   'esfincter.acender': doMundo('inimigos/esfincter.acender', 0.85, 1, 'cena', 0, 0),
+@@ -334,9 +334,9 @@
+   'enguia.eco.leitura': S5B('enguia.eco.leitura', 0.45),
+   'enguia.eco.estouro': S5B('enguia.eco.estouro', 0.446, 3, 0.05, 0.1),
+   'enguia.anel': S5B('enguia.anel', 0.75, 2),
+-  'enguia.presa': S5B('enguia.presa', 0.8, 1, 0, 0),
++  'enguia.presa': S5B('enguia.presa', 0.553, 1, 0, 0),
+   'enguia.desfaz': S5B('enguia.desfaz', 0.75, 1, 0, 0, 5000),
+-  'enguia.afunda': S5B('enguia.afunda', 0.75, 1, 0, 0),
++  'enguia.afunda': S5B('enguia.afunda', 0.447, 1, 0, 0),
+ };
+ 
+ /**
+@@ -380,7 +380,7 @@
+   // início ficam mais fortes" — the heart (heard only in the dark) 0.27/0.35 → 0.6/0.75 (+7 dB)
+   'predador.pulso': S5C('predador.pulso', 0.6, 1, 0.02, 0.05),
+   'predador.pulso2': S5C('predador.pulso2', 0.75, 1, 0.02, 0.05),
+-  'predador.morte': S5C('predador.morte', 0.9, 1, 0, 0),
++  'predador.morte': S5C('predador.morte', 0.524, 1, 0, 0),
+   // ROUND 2 (17/11, him: *"F para o urro, e E e D em outros momentos. Podem até entrar antes mesmo do encontro, para
+   // mostrar que o jogador se aproxima de algo infernal"*): the F is his arrival; the E when he turns to phase 2, the D
+   // when he leaves the screen; and the same D and E FAR AWAY on the way to the core (`StageDirector`, the `urro` event:
+@@ -428,7 +428,7 @@
+   'estrela.pegar3': DA_TELA('estrela.pegar3', 0.7),
+   'estrela.completa': DA_TELA('estrela.completa', 0.55),
+   'vida.extra': DA_TELA('vida.extra', 0.55),
+-  'ui.navePerdida': DA_TELA('ui.navePerdida', 0.6),
++  'ui.navePerdida': DA_TELA('ui.navePerdida', 0.41),
+   'resultado.fase': DA_TELA('resultado.fase', 0.6),
+   'resultado.conta': { ...DA_TELA('resultado.conta', 0.35), laco: true },
+   'resultado.medalha': DA_TELA('resultado.medalha', 0.6),
+@@ -449,48 +449,48 @@
+ // (the volumes measured in their places, 17/11 — `_medir-chefes.mjs --cena`: the beats ~-10/-13 LUFS, the big moments
+ // -7/-9, the wound "almost nothing" ~-15, the ships' versions matched to each other)
+ const FOLHA_7_CUTSCENES: Record<string, DefSom> = {
+-  'momento.f1.saida.xaelo': DA_CENA('momento.f1.saida.xaelo', 0.738),
+-  'momento.f1.saida.terminus': DA_CENA('momento.f1.saida.terminus', 0.8),
++  'momento.f1.saida.xaelo': DA_CENA('momento.f1.saida.xaelo', 0.262),
++  'momento.f1.saida.terminus': DA_CENA('momento.f1.saida.terminus', 0.353),
+   'cut.piloto': DA_CENA('cut.piloto', 0.36),
+-  'cut.pouso.descida.xaelo': DA_CENA('cut.pouso.descida.xaelo', 0.705),
+-  'cut.pouso.descida.terminus': DA_CENA('cut.pouso.descida.terminus', 1),
+-  'cut.pouso.toque.xaelo': DA_CENA('cut.pouso.toque.xaelo', 0.894),
+-  'cut.pouso.toque.terminus': DA_CENA('cut.pouso.toque.terminus', 1),
+-  'cut.decolagem.xaelo': DA_CENA('cut.decolagem.xaelo', 1),
+-  'cut.decolagem.terminus': DA_CENA('cut.decolagem.terminus', 0.911),
+-  'cut.aurora.capitania': DA_CENA('cut.aurora.capitania', 0.49),
+-  'cut.doca.alarme': DA_CENA('cut.doca.alarme', 0.86),
+-  'cut.doca.cabos': DA_CENA('cut.doca.cabos', 1),
+-  'cut.doca.afunda': DA_CENA('cut.doca.afunda', 0.647),
+-  'cut.doca.afunda2': DA_CENA('cut.doca.afunda2', 0.592),
++  'cut.pouso.descida.xaelo': DA_CENA('cut.pouso.descida.xaelo', 0.226),
++  'cut.pouso.descida.terminus': DA_CENA('cut.pouso.descida.terminus', 0.32),
++  'cut.pouso.toque.xaelo': DA_CENA('cut.pouso.toque.xaelo', 0.317),
++  'cut.pouso.toque.terminus': DA_CENA('cut.pouso.toque.terminus', 0.335),
++  'cut.decolagem.xaelo': DA_CENA('cut.decolagem.xaelo', 0.412),
++  'cut.decolagem.terminus': DA_CENA('cut.decolagem.terminus', 0.35),
++  'cut.aurora.capitania': DA_CENA('cut.aurora.capitania', 0.251),
++  'cut.doca.alarme': DA_CENA('cut.doca.alarme', 0.451),
++  'cut.doca.cabos': DA_CENA('cut.doca.cabos', 0.653),
++  'cut.doca.afunda': DA_CENA('cut.doca.afunda', 0.448),
++  'cut.doca.afunda2': DA_CENA('cut.doca.afunda2', 0.382),
+   // 20/11, him: *"um som agudo altissimo [...] Um assovio alto, quero que corte isso ou abafe ele"*: the alarm carries a
+   // steady 3.8 kHz whistle (+27 dB over its spectrum, harmonics at 8 and 12 kHz); its own low-pass takes the whistle
+   // down ~15 dB and the body ~1 dB (measured on the file)
+   'cut.leviata.alerta': { ...DA_CENA('cut.leviata.alerta', 0.42), passaBaixa: 1800 },
+-  'cut.leviata.derrapagem': DA_CENA('cut.leviata.derrapagem', 0.933),
+-  'cut.leviata.colapso': DA_CENA('cut.leviata.colapso', 0.615),
+-  'cut.leviata.colapso2': DA_CENA('cut.leviata.colapso2', 0.692),
+-  'cut.leviata.engolida': DA_CENA('cut.leviata.engolida', 0.61),
++  'cut.leviata.derrapagem': DA_CENA('cut.leviata.derrapagem', 0.531),
++  'cut.leviata.colapso': DA_CENA('cut.leviata.colapso', 0.451),
++  'cut.leviata.colapso2': DA_CENA('cut.leviata.colapso2', 0.562),
++  'cut.leviata.engolida': DA_CENA('cut.leviata.engolida', 0.394),
+   'cut.leviata.selar': DA_CENA('cut.leviata.selar', 0.55, 3, 0.05, 0.1),
+   // 20/11, him: the first scene (the ship sucked out) *"muito altos, diminuir um pouco apenas, não muito"*: −1.7 dB
+-  'fim.rasgo': DA_CENA('fim.rasgo', 0.861),
+-  'fim.descompressao': DA_CENA('fim.descompressao', 0.87),
++  'fim.rasgo': DA_CENA('fim.rasgo', 0.519),
++  'fim.descompressao': DA_CENA('fim.descompressao', 0.518),
+   'fim.ferida': DA_CENA('fim.ferida', 0.235),
+   'fim.ferida2': DA_CENA('fim.ferida2', 0.264),
+-  'fim.queda': DA_CENA('fim.queda', 0.962),
+-  'fim.sobrevoo.xaelo': DA_CENA('fim.sobrevoo.xaelo', 0.7),
+-  'fim.sobrevoo.terminus': DA_CENA('fim.sobrevoo.terminus', 0.75),
++  'fim.queda': DA_CENA('fim.queda', 0.573),
++  'fim.sobrevoo.xaelo': DA_CENA('fim.sobrevoo.xaelo', 0.422),
++  'fim.sobrevoo.terminus': DA_CENA('fim.sobrevoo.terminus', 0.484),
+   'fim.apaga': DA_CENA('fim.apaga', 0.34),
+   'fim.apaga2': DA_CENA('fim.apaga2', 1),
+   // ROUND 2 (17/11): the MANTA's own (*"falta a Manta"*) — its way out of the F1 is kept for later (him: *"ela só
+   // aparece na doca da Fase 2. Mas deixe guardado"*: today it never plays) — and the fall redone (*"engine falhando"*)
+   // (measured, matched to the X-AELO's and the TERMINUS's)
+-  'momento.f1.saida.charybdis': DA_CENA('momento.f1.saida.charybdis', 0.69),
+-  'fim.sobrevoo.charybdis': DA_CENA('fim.sobrevoo.charybdis', 0.65),
+-  'cut.pouso.descida.charybdis': DA_CENA('cut.pouso.descida.charybdis', 0.802),
+-  'cut.pouso.toque.charybdis': DA_CENA('cut.pouso.toque.charybdis', 0.802),
+-  'cut.decolagem.charybdis': DA_CENA('cut.decolagem.charybdis', 0.855),
+-  'cut.leviata.queda': DA_CENA('cut.leviata.queda', 0.773),
++  'momento.f1.saida.charybdis': DA_CENA('momento.f1.saida.charybdis', 0.397),
++  'fim.sobrevoo.charybdis': DA_CENA('fim.sobrevoo.charybdis', 0.366),
++  'cut.pouso.descida.charybdis': DA_CENA('cut.pouso.descida.charybdis', 0.25),
++  'cut.pouso.toque.charybdis': DA_CENA('cut.pouso.toque.charybdis', 0.331),
++  'cut.decolagem.charybdis': DA_CENA('cut.decolagem.charybdis', 0.373),
++  'cut.leviata.queda': DA_CENA('cut.leviata.queda', 0.482),
+ };
+ 
+ /**
+@@ -627,7 +627,7 @@
+ const FUNDO_DO_FINAL = (nome: string, volume: number): DefSom => ({ ...FUNDO(nome, volume), arquivo: `final/${nome}` });
+ const FOLHA_10_FINAL: Record<string, DefSom> = {
+   // 20/11, him: *"decente, um pouco alto, mas nada de mais"*: −1.4 dB
+-  'fim.impacto': DO_FINAL('fim.impacto', 1),
++  'fim.impacto': DO_FINAL('fim.impacto', 0.596),
+   'amb.fim.ferida': FUNDO_DO_FINAL('amb.fim.ferida', 0.27),
+   'amb.fim.queda': FUNDO_DO_FINAL('amb.fim.queda', 0.26),
+   // the surface, his "A e C": the colony burning from the impact, then the dawn's wind as the lava cools (the result
+@@ -801,7 +801,7 @@
+   'voz.besta.chega': VOZ('besta.chega', 0.72),
+   'voz.besta.coracao': VOZ('besta.coracao', 0.72),
+   'voz.besta.fase2': VOZ('besta.fase2', 0.72),
+-  'voz.besta.morte': VOZ('besta.morte', 0.72),
++  'voz.besta.morte': VOZ('besta.morte', 0.546),
+   'voz.besta.olhos': VOZ('besta.olhos', 0.5, 0.6),
+   'voz.besta.provoca1': VOZ('besta.provoca1', 0.72),
+   'voz.besta.provoca2': VOZ('besta.provoca2', 0.72),
+@@ -809,7 +809,7 @@
+   'voz.besta.provoca4': VOZ('besta.provoca4', 0.72),
+   'voz.besta.provoca5': VOZ('besta.provoca5', 0.72),
+   'voz.besta.sede': VOZ('besta.sede', 0.72),
+-  'voz.enguia.morte': VOZ('enguia.morte', 0.72),
++  'voz.enguia.morte': VOZ('enguia.morte', 0.546),
+   'voz.enguia.rosnado1': VOZ('enguia.rosnado1', 0.62),
+   'voz.enguia.rosnado2': VOZ('enguia.rosnado2', 0.62),
+   'voz.enguia.rosnado3': VOZ('enguia.rosnado3', 0.62),
+@@ -840,7 +840,7 @@
+   'voz.torre.luta1': VOZ('torre.luta1', 0.62),
+   'voz.torre.luta2': VOZ('torre.luta2', 0.62),
+   'voz.torre.luta3': VOZ('torre.luta3', 0.62),
+-  'voz.torre.morte': VOZ('torre.morte', 0.72),
++  'voz.torre.morte': VOZ('torre.morte', 0.559),
+   'voz.torre.raiva': VOZ('torre.raiva', 0.72),
+ };
+ 
+@@ -1059,7 +1059,46 @@
+   'mundo.cut.fCostela': S22('fCostela', 0.2),
+ };
+ 
+-export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_21_MUNDO, ...FOLHA_22_CENAS, ...FOLHA_20_VOZES, ...FOLHA_19_PRESENCA, ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
++/**
++ * SHEET 23 — STAGE 5's PASS (04/12): the serpent dying into the eel (`serpente/cenaFusao.ts`), the blackout of the Guardian (`cenaBesta.ts`), the divers. Takes of his PixelLab account (`assets/raw/sons/passada`), put
++ * together by `scripts/_som/_montar-passada.py`.
++ */
++const S23 = (nome: string, volume: number, vozes = 1, tom = 0.02, vol = 0.05): DefSom => doChefe(`../sfx-proposta/passada/${nome}`, volume, vozes, tom, vol);
++const NAVE23 = (nome: string, volume: number): DefSom => ({ arquivo: `../sfx-proposta/passada/${nome}`, camada: 'acao', volume, vozes: 2, variacao: { tom: 0.03, vol: 0.06 }, prioridade: 'cena', sobDemanda: true });
++const LASER23 = (nome: string, volume: number): DefSom => doMundo(`../sfx-proposta/passada/${nome}`, volume, 4, 'inimigo', 0.04, 0.08);
++const FOLHA_23_PASSADA: Record<string, DefSom> = {
++  'serpente.morre.agonia': S23('serpente.morre.agonia', 0.358),
++  'serpente.morre.tranco1': S23('serpente.morre.tranco1', 0.600),
++  'serpente.morre.tranco2': S23('serpente.morre.tranco2', 0.638),
++  'serpente.morre.gases': S23('serpente.morre.gases', 0.291),
++  'serpente.morre.silencio': S23('serpente.morre.silencio', 0.395),
++  'serpente.morre.suga': S23('serpente.morre.suga', 0.614),
++  'enguia.irrompe': S23('enguia.irrompe', 0.675),
++  'besta.troca.apaga': S23('besta.troca.apaga', 0.607),
++  'besta.troca.sirene': S23('besta.troca.sirene', 0.183),
++  'besta.troca.giro': S23('besta.troca.giro', 0.082),
++  'besta.troca.passos': S23('besta.troca.passos', 0.344),
++  'besta.troca.osso': S23('besta.troca.osso', 0.436),
++  'besta.troca.acende': S23('besta.troca.acende', 0.493),
++  // the alien ships (3rd round): the dive and the flight, already placed around the head (`scripts/_som/_voo-nave.py`), in the bus of the place, and one bolt of each laser, an enemy's
++  'mundo.rasante.desce1a': NAVE23('rasante.desce1a', 0.395),
++  'mundo.rasante.desce1b': NAVE23('rasante.desce1b', 0.386),
++  'mundo.rasante.desce2a': NAVE23('rasante.desce2a', 0.286),
++  'mundo.rasante.desce2b': NAVE23('rasante.desce2b', 0.274),
++  'mundo.rasante.desce3a': NAVE23('rasante.desce3a', 0.470),
++  'mundo.rasante.desce3b': NAVE23('rasante.desce3b', 0.492),
++  'mundo.rasante.vai1e': NAVE23('rasante.vai1e', 0.318),
++  'mundo.rasante.vai1d': NAVE23('rasante.vai1d', 0.321),
++  'mundo.rasante.vai2e': NAVE23('rasante.vai2e', 0.222),
++  'mundo.rasante.vai2d': NAVE23('rasante.vai2d', 0.247),
++  'mundo.rasante.vai3e': NAVE23('rasante.vai3e', 0.344),
++  'mundo.rasante.vai3d': NAVE23('rasante.vai3d', 0.386),
++  'rasante.laser1': LASER23('rasante.laser1', 0.293),
++  'rasante.laser2': LASER23('rasante.laser2', 0.270),
++  'rasante.laser3': LASER23('rasante.laser3', 0.333),
++};
++
++export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_23_PASSADA, ...FOLHA_21_MUNDO, ...FOLHA_22_CENAS, ...FOLHA_20_VOZES, ...FOLHA_19_PRESENCA, ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
+ 
+ /** Every problem of a catalogue, as text (empty = valid). `existe` receives a path under `public/sfx/`. */
+ export function validarCatalogo(sons: Record<string, DefSom>, existe: (caminho: string) => boolean, creditos: string): string[] {
+diff -ruN a/src/som/mixagem.ts b/src/som/mixagem.ts
+--- a/src/som/mixagem.ts	2026-12-04 21:44:37.645296100 +0000
++++ b/src/som/mixagem.ts	2026-12-04 21:44:37.960187300 +0000
+@@ -85,6 +85,18 @@
+   Math.min(LUGAR.max, Math.max(0, (coberturaDb - LUGAR.piso) * LUGAR.inclinacao)) * (LUGAR.semTrilha + (1 - LUGAR.semTrilha) * Math.min(1, Math.max(0, musica)));
+ 
+ /**
++ * THE HAND DOES NOT MAKE THE GAME LOUDER (04/12 — him: *"Testei a nave com tiro triplo, explosões ao acertar etc, coisas que fazem muito barulho, junto com os tiros, quase não se ouve mais nada do restante dos efeitos do ambiente"*).
++ * Measured: the gun and what it does were the loudest layer of every stage (−18.7 LUFS with no card, −17.2 with his hand, against the track at −21 and the place at −24), all the time. So the weapons have a hand on them: the first
++ * second of fire is whole — it is what makes a gun feel like one (he had missed the TERMINUS when it was simply lowered) —, and what is held recedes, more the more it fills: `inclinacao` dB back for each dB over `alvo`
++ * (dBFS, the running mean of the weapons alone), never more than `max`. Let go, it is whole again in a moment. (Measured: a gun with no card runs at −20, any ship; the loud hand at −14: −2.5 dB for the first, −7 for the other,
++ * and both end at the same place.)
++ */
++export const ARMAS = { alvo: -23, inclinacao: 0.85, max: 8, sobeS: 1.1, desceS: 0.35, cada: 0.1, rampaMs: 160 } as const;
++export const recuoDasArmas = (db: number): number => Math.min(ARMAS.max, Math.max(0, (db - ARMAS.alvo) * ARMAS.inclinacao));
++/** the running mean (power) of the weapons `dt` s later, hearing `p` now */
++export const mediaDasArmas = (antes: number, p: number, dt: number): number => antes + (p - antes) * (1 - Math.exp(-dt / (p > antes ? ARMAS.sobeS : ARMAS.desceS)));
++
++/**
+  * A BOSS'S LINE WITH AND WITHOUT THE TRACK (03/12, at night), dB. They were mastered to stand over the music; with it off there is nothing to stand over —
+  * the rest already steps down for her (`ABRE`) — and they were the loudest thing of the fight by 6 dB.
+  * Part of it is paid by the hits, that step down 2 dB more (`ABRE.golpes` −7 → −9): lower and as clear, instead of louder.
+diff -ruN a/src/som/regrasMundo.ts b/src/som/regrasMundo.ts
+--- a/src/som/regrasMundo.ts	2026-12-04 21:44:37.634455800 +0000
++++ b/src/som/regrasMundo.ts	2026-12-04 21:44:37.974776100 +0000
+@@ -54,6 +54,8 @@
+   esperaLonge: readonly [number, number];
+   esperaPerto: readonly [number, number];
+   /** where a place is emptier than the others (`RITMO`); `nave` = × on the waits of the ship's own sounds */
++  /** THE ALIEN SHIPS OF THIS STAGE (04/12, `entities/rasante`): their passages come with the place, and the game starts them */
++  naves?: 1 | 2 | 3;
+   ritmo?: { readonly folga?: number; readonly juntos?: number; readonly vazio?: number; readonly nave?: number };
+ }
+ 
+@@ -94,6 +96,7 @@
+   },
+   // a colony falling: people still in it
+   'f1.fora': {
++    naves: 1,
+     camadas: [c('f1.ar', 3.5, [5, 11]), c('f1.grave', 4, [8, 15])],
+     longe: [
+       [g('f1.combate1', { lado: 1 }), g('f1.predio1', { em: 3.4, lado: 1 })],
+@@ -132,6 +135,7 @@
+   },
+   // the dead fleet: it still calls
+   f2: {
++    naves: 2,
+     // (him, 03/12 at night, playing it without the track: *"a fase 2 está muito barulhenta [...] Alguns sons podem vir mais distantes e mais baixos,
+     // principalmente as de mineração"* — a dead fleet is mostly silence: one thing at a time, and room after it)
+     ritmo: { folga: 3.5, juntos: 1, vazio: 12, nave: 1.6 },
+@@ -172,6 +176,7 @@
+   },
+   // something immense swims in the gas
+   'f3.nebulosa': {
++    naves: 3,
+     camadas: [c('f3.nebAr', 4, [5, 10]), c('f3.nebGrave', 4.5, [8, 15]), c('f3.nebCosmo', 5, [6, 12])],
+     longe: [
+       // darker and cosmic (him, 03/12), half of it real: what the Polar, the Van Allen probes and the Juno heard out there
+@@ -197,6 +202,7 @@
+   },
+   // a city of metal under the ship, and it is working
+   'f3.casco': {
++    naves: 3,
+     camadas: [c('f3.ar', 3.5, [6, 12]), c('f3.grave', 4.5, [8, 15])],
+     longe: [
+       [g('f3.placa1', { lado: 1 })],
+@@ -304,6 +310,9 @@
+   forca: number;
+ }
+ 
++/** s a ship that is seen takes to pass; and the rest it leaves before the next unseen one (measured: with it the F1's sky has as many passages as before, some of them now seen) */
++const CEDE_S = 3.4, CEDE_FOLGA = [3.5, 7] as const;
++
+ type Rnd = () => number;
+ const entre = (rnd: Rnd, [a, b]: readonly [number, number]): number => a + (b - a) * rnd();
+ /** x of a side (0–384) */
+@@ -354,6 +363,16 @@
+     return entre(this.rnd, e) * mare * (chefe ? RITMO.chefe : 1);
+   }
+ 
++  /** THE TURN IS TAKEN (04/12): something the player SEES made the sound the next scene of `chave` was going to make; the place has none of those → nothing. What was already on its way and has not started is dropped. */
++  cede(chave: string): void {
++    const x = this.lugar ? MUNDOS[this.lugar].extra?.find((e) => e.chave === chave) : undefined;
++    if (!x) return;
++    const nomes = new Set(x.cenas.flatMap((c) => c.map((g_) => g_.nome)));
++    this.fila = this.fila.filter((f) => !nomes.has(f.toque.nome));
++    this.extras.set(chave, Math.max(this.extras.get(chave) ?? 0, this.t + CEDE_S) + entre(this.rnd, CEDE_FOLGA));
++    this.ultimo = this.t;
++  }
++
+   /** One frame: what starts now. */
+   passo(dt: number, q: EstadoDoMundo): Toque[] {
+     this.t += dt;
+@@ -454,6 +473,7 @@
+   for (const l of lugares) {
+     const m = MUNDOS[l];
+     for (const k of m.camadas) s.add(k.nome);
++    if (m.naves) for (const n of ['descea', 'desceb', 'vaie', 'vaid']) s.add(`${M}rasante.${n.slice(0, -1)}${m.naves}${n.slice(-1)}`);
+     for (const cena of [...m.longe, ...m.perto, ...(m.extra ?? []).flatMap((x) => x.cenas)]) for (const x of cena) s.add(x.nome);
+   }
+   return [...s];
+diff -ruN a/src/systems/EnemySystem.ts b/src/systems/EnemySystem.ts
+--- a/src/systems/EnemySystem.ts	2026-12-04 21:44:37.571607900 +0000
++++ b/src/systems/EnemySystem.ts	2026-12-04 21:44:38.085767700 +0000
+@@ -15,6 +15,8 @@
+ import { MOSCA, PUPA } from '../entities/elites/Pupa';
+ import { TUBO } from '../entities/elites/Tubo';
+ import { SONDA_COMPORTAMENTO, TEXTURA_SONDA } from '../entities/sonda/Sonda';
++import { RASANTE_COMPORTAMENTO } from '../entities/rasante/Rasante';
++import { foraDaTela } from './telaVisivel';
+ 
+ export type EnemyKind =
+   | 'drone'
+@@ -36,7 +38,9 @@
+   | 'pupa'
+   | 'mosca'
+   // the F2 (in place of the dart) and the F3: spec 2026-11-20-bloco-f-sonda
+-  | 'sonda';
++  | 'sonda'
++  // 04/12, F1 to F3: the divers, down on a straight slant, firing lasers (`entities/rasante`)
++  | 'rasante';
+ 
+ interface EnemyDef {
+   texture: string;
+@@ -101,6 +105,7 @@
+  * sozinha.
+  */
+ const DEFS: Record<EnemyKind, EnemyDef> = {
++  rasante: { texture: 'rasante-desce-f2', hp: 4, speed: 0, wave: 0, fireRate: 0, score: 90, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: RASANTE_COMPORTAMENTO, miudo: true },
+   drone: { texture: 'enemyDrone', anim: 'drone-fly', hp: 2, speed: 70, wave: 0, fireRate: 0, score: 25, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0 },
+ 
+   // BATEDOR: sprite PRÓPRIO (asas em flecha). O tint fica só como reforço — a silhueta já
+@@ -369,6 +374,8 @@
+ 
+   /** Este inimigo está INTOCÁVEL agora? (a lula escondida) — `GameScene.ferirInimigo`. */
+   intocavel(e: Phaser.Physics.Arcade.Sprite): boolean {
++    // 04/12: what is not on the screen is not hit — nor by the cards, nor by the bomb (`telaVisivel.ts`)
++    if (e.body && foraDaTela(e.body as Phaser.Physics.Arcade.Body)) return true;
+     const def = DEFS[e.getData('kind') as EnemyKind];
+     return def?.elite?.intocavel?.(e) ?? false;
+   }
+diff -ruN a/src/systems/StageDirector.ts b/src/systems/StageDirector.ts
+--- a/src/systems/StageDirector.ts	2026-12-04 21:44:37.553205400 +0000
++++ b/src/systems/StageDirector.ts	2026-12-04 21:44:38.085767700 +0000
+@@ -12,6 +12,10 @@
+    * its corridor always keeps open.
+    */
+   | { t: number; type: 'enxame'; count: number; dur: number; y0?: number; y1?: number }
++  /** THE FAST PACK (04/12, `data/numerosRasante.ts`): an arrowhead of `count` drones thrown at where the ship is, at 2.5× the drone's speed. `y0`/`y1`: the heights it may come from. */
++  | { t: number; type: 'investida'; count: number; y0?: number; y1?: number }
++  /** ONLY TO BE SEEN (04/12): a flight of `count` ships from behind the camera into the distance (`entities/rasante` `Partintes`). */
++  | { t: number; type: 'partem'; count: number }
+   /** Relevo ANCORADO no chão. Só faz sentido com gravidade (Fase 1). */
+   // `'vago'`: a slot of the draw that plants NOTHING (bare hull). See the F3's Act 2.
+   | { t: number; type: 'terrain'; rate: number; mix: (PropKind | 'vago')[] }
+@@ -192,19 +196,23 @@
+  * o silêncio deliberado antes do boss, que é o telégrafo mais barato que existe.
+  */
+ export const STAGE_1: StageEvent[] = [
++  // 04/12 — THE DIVERS (`rasante`; him: *"Na F1 algumas apenas, para ensinar o jogador"*): alone, in the gaps between the waves; none near the cave (40) nor in the silence before the Tower.
+   { t: 0.5, type: 'banner', text: 'LUA DE KEPLER · SETOR 7' },
+   { t: 1, type: 'terrain', rate: 2.0, mix: ['spire'] },
+ 
++  { t: 2.4, type: 'partem', count: 3 },
+   // Só picos e drones: o jogador aprende a voar e atirar ao mesmo tempo.
+   // ONDAS MAIORES (frente B, 05/10): a F1 não ganha elite (é a fase do flap) — ganha VOLUME de drone e batedor. As
+   // canhoneiras seguem 2 (playtest de 14/07). Números para ele calibrar jogando.
+   { t: 4, type: 'wave', kind: 'drone', count: 5, spacing: 0.45, y: 70 },
+   { t: 8, type: 'wave', kind: 'drone', count: 5, spacing: 0.4, y: 120 },
+ 
++  { t: 10.8, type: 'wave', kind: 'rasante', count: 1, spacing: 0.22, y: 0 },
+   // A COLÔNIA aparece: construções, silos, antenas e destroços entram no relevo.
+   // A mistura é o que faz a superfície parecer um lugar habitado (e morto), não um corredor.
+   { t: 12, type: 'terrain', rate: 1.5, mix: ['spire', 'spire', 'building', 'silo', 'wreck'] },
+   { t: 13, type: 'wave', kind: 'batedor', count: 4, spacing: 0.5, y: 90 },
++  { t: 16, type: 'partem', count: 2 },
+   { t: 17, type: 'wave', kind: 'drone', count: 6, spacing: 0.3, y: 50 },
+   { t: 18, type: 'wave', kind: 'batedor', count: 4, spacing: 0.5, y: 130 },
+   { t: 21, type: 'wave', kind: 'drone', count: 5, spacing: 0.3, y: 90 },
+@@ -213,7 +221,9 @@
+   // precisa ser majoritariamente rocha, senão não sobra cobertura para se esconder.
+   { t: 23, type: 'banner', text: 'DEFESAS DE SOLO ATIVAS' },
+   { t: 24, type: 'terrain', rate: 1.5, mix: ['spire', 'turret', 'building', 'spire', 'radar', 'silo'] },
++  { t: 24.6, type: 'wave', kind: 'rasante', count: 1, spacing: 0.22, y: 0 },
+   { t: 27, type: 'wave', kind: 'batedor', count: 4, spacing: 0.35, y: 70 },
++  { t: 29.6, type: 'partem', count: 1 },
+   { t: 31, type: 'wave', kind: 'drone', count: 6, spacing: 0.25, y: 110 },
+ 
+   // ⚠️ A ROCHA DA CAVERNA PASSA NA FRENTE DE TUDO (~40–44 s e ~54–58 s): nenhum inimigo pode estar na tela quando ela
+@@ -239,8 +249,10 @@
+   // O coração da colônia: a BASE, grande e valiosa (250 pontos), entre torres.
+   { t: 57, type: 'terrain', rate: 1.3, mix: ['spire', 'turret', 'base', 'building', 'spire', 'wreck'] },
+   { t: 58, type: 'wave', kind: 'drone', count: 6, spacing: 0.25, y: 60 },
++  { t: 59, type: 'partem', count: 3 },
+   { t: 60, type: 'wave', kind: 'drone', count: 5, spacing: 0.25, y: 140 },
+ 
++  { t: 61.8, type: 'wave', kind: 'rasante', count: 1, spacing: 0.22, y: 0 },
+   // PICO DE PRESSÃO: fogo do chão e do ar ao mesmo tempo. O playtest confirmou que é o
+   // melhor momento da fase — mantido intacto, só com rocha extra para dar cobertura.
+   { t: 63, type: 'banner', text: 'FOGO CRUZADO' },
+@@ -250,10 +262,12 @@
+   // agora vem do VOLUME de batedores/drones, não do tiro mirado.
+   { t: 64, type: 'wave', kind: 'canhoneira', count: 1, spacing: 0, y: 60 },
+   { t: 66, type: 'wave', kind: 'batedor', count: 5, spacing: 0.3, y: 130 },
++  { t: 68.4, type: 'partem', count: 2 },
+   { t: 70, type: 'wave', kind: 'drone', count: 9, spacing: 0.2, y: 90 },
+   { t: 73, type: 'wave', kind: 'drone', count: 6, spacing: 0.22, y: 130 },
+   { t: 74, type: 'wave', kind: 'batedor', count: 6, spacing: 0.25, y: 70 },
+ 
++  { t: 76.2, type: 'wave', kind: 'rasante', count: 2, spacing: 0.22, y: 0 },
+   // Silêncio. O vazio anuncia o boss melhor que qualquer aviso.
+   { t: 79, type: 'terrain', rate: 0, mix: [] },
+   { t: 81, type: 'banner', text: 'ALERTA · TORRE DE DEFESA' },
+@@ -279,11 +293,13 @@
+  * SENTINELA ORBITAL (64s) → enxame → Canhoneira-Capitânia.
+  */
+ export const STAGE_2: StageEvent[] = [
++  // 04/12 — THE DIVERS and the FAST PACKS (him: *"nas partes com um gap de menos inimigos, assim, o jogador sempre vai precisar estar atento"*): in the gaps; never over a piece that is being shown alone.
+   { t: 0.5, type: 'banner', text: 'CINTURÃO DE DESTROÇOS · FROTA MORTA' },
+ 
+   // Só asteroides: no vácuo o obstáculo não é para desviar, é para ABATER. É a diferença
+   // com a Fase 1 e o jogador precisa senti-la antes de qualquer inimigo aparecer.
+   { t: 1, type: 'hazard', rate: 1.4, mix: ['asteroid'] },
++  { t: 2.6, type: 'partem', count: 3 },
+   // 28/11 — A MEDIUM DRONE CLOUD in place of the 4-drone wave (him: *"no intervalo dos 21s até os 76, existem gaps que
+   // suportam a nuvem média a grande tranquilo… se quiser, até antes dos 20s"*). It crosses and leaves by ~12 s, before
+   // the mining drone is presented ALONE (13).
+@@ -292,7 +308,7 @@
+   // 18 px minimum (= the old glued row, 0.25 s × 70). Measured (`scripts/_enxame/_gif-cadeia-nuvens.mjs`): always all
+   // born, the step of the frame unchanged (~2–3 ms). 01/12 (him: *"Os drones cabem em todas as fases"*, F2 to F4): every
+   // medium cloud of the F2 and the F3 16 → 20 in the same 1.5 s (all born at 18 px, 500/500 — `nuvemDeDrones`).
+-  { t: 5, type: 'enxame', count: 20, dur: 1.5 },
++  { t: 5, type: 'enxame', count: 25, dur: 1.9 },
+   // 20/11 — THE SONDA in place of the DART (spec 2026-11-20-bloco-f-sonda): his dark art, 3 per wave (the darts came
+   // 4–6), the same close line.
+   { t: 9, type: 'wave', kind: 'sonda', count: 3, spacing: 0.4, y: 130 },
+@@ -305,15 +321,18 @@
+   { t: 13, type: 'banner', text: 'SINAL DE MINERAÇÃO' },
+   { t: 13.5, type: 'wave', kind: 'droneMineracao', count: 1, spacing: 0, y: 100 },
+ 
++  { t: 17.2, type: 'investida', count: 7 },
+   // A FROTA MORTA: os destroços são das SUAS naves. Indestrutíveis — massa de metal
+   // morto que não se abate, só se contorna. É o cemitério, e ele tem que pesar.
+   { t: 19, type: 'banner', text: 'RESTOS DA 3ª FROTA' },
++  { t: 19.4, type: 'partem', count: 2 },
+   { t: 20, type: 'hazard', rate: 1.2, mix: ['asteroid', 'asteroid', 'destroco'] },
+   // 28/11 — A MEDIUM DRONE CLOUD in place of the 5-drone wave (rebalancing stage 3, sheet `folhas/2026-11-28/enxame/`):
+   // measured, at most 2 enemies on screen from 11.5 to 22 s; only the fleet's wrecks (which cannot be shot) come in.
+-  { t: 21, type: 'enxame', count: 20, dur: 1.5 },
++  { t: 21, type: 'enxame', count: 25, dur: 1.9 },
+   { t: 24, type: 'wave', kind: 'sonda', count: 3, spacing: 0.32, y: 110 },
+ 
++  { t: 26.6, type: 'wave', kind: 'rasante', count: 2, spacing: 0.22, y: 0 },
+   // ─── A MINA SENSORA ENTRA AQUI, E SOZINHA ───
+   //
+   // É a peça nova da fase, e por isso ela é APRESENTADA antes de ser cobrada: um par de minas
+@@ -322,6 +341,7 @@
+   // Ensinar uma mecânica no meio de um enxame não é dificuldade, é sonegação.
+   { t: 28, type: 'banner', text: 'CAMPO MINADO · SENSORES ATIVOS' },
+   { t: 29, type: 'hazard', rate: 2.0, mix: ['sensor', 'asteroid'] },
++  { t: 31, type: 'partem', count: 1 },
+   { t: 33, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 70 },
+ 
+   // Agora ela é COBRADA: sensor + mina comum + destroço, com pressão aérea por cima. É aqui que
+@@ -330,7 +350,7 @@
+   { t: 36, type: 'hazard', rate: 1.15, mix: ['asteroid', 'sensor', 'mina', 'destroco'] },
+   // 28/11 — A MEDIUM DRONE CLOUD in place of the 6-drone wave (his gaps, above): the sensor is now CHARGED, and the
+   // cloud is the air pressure on top.
+-  { t: 37, type: 'enxame', count: 20, dur: 1.5 },
++  { t: 37, type: 'enxame', count: 25, dur: 1.9 },
+ 
+   // KAMIKAZE: acelera na sua direção. O primeiro inimigo que te CAÇA — e a resposta certa
+   // é atirar, não desviar. Entra sozinho, para ser lido.
+@@ -340,21 +360,24 @@
+   // kamikaze was read alone (41) and before the next ones (46) and the charged mining drone (47) come into it.
+   // ⚠️ ONE cloud here, not a sequence: a sequence would push the lone sentinel (64) onto the middle card table, which
+   // opens at a fixed 70 (`CartasEmJogo.MESA_NO_TEMPO`).
+-  { t: 44, type: 'enxame', count: 30, dur: 2 },
++  { t: 44, type: 'enxame', count: 38, dur: 2.5 },
+   { t: 45, type: 'hazard', rate: 1.2, mix: ['asteroid', 'destroco', 'sensor', 'mina'] },
+   { t: 46, type: 'wave', kind: 'kamikaze', count: 3, spacing: 0.7, y: 60 },
+   // O DRONE COBRADO (frente B): minerando no meio dos kamikazes — quem só desvia deixa ele acordar.
+   { t: 47, type: 'wave', kind: 'droneMineracao', count: 1, spacing: 0, y: 150 },
+   { t: 48, type: 'wave', kind: 'sonda', count: 3, spacing: 0.28, y: 130 },
+ 
++  { t: 50.4, type: 'investida', count: 7 },
+   // O CRUZAMENTO CRUEL: o kamikaze te empurra para trás, a mina sensora pune quem recua sem
+   // olhar. Duas peças que, juntas, negam as duas saídas fáceis — e nenhuma delas é nova.
+   // É o "fogo cruzado" da Fase 1 traduzido para um espaço sem chão.
+   { t: 52, type: 'banner', text: 'CARGUEIRO INIMIGO' },
++  { t: 52.2, type: 'partem', count: 3 },
+   { t: 53, type: 'wave', kind: 'cargueiro', count: 1, spacing: 0, y: 80 },
+   { t: 56, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.6, y: 120 },
+   { t: 58, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 55 },
+ 
++  { t: 60.2, type: 'wave', kind: 'rasante', count: 3, spacing: 0.22, y: 0 },
+   // ─── 01/12: A NEW MEDIUM DRONE CLOUD, IN A NEW 6 s STRETCH ───
+   //
+   // Him (01/12): *"depois popule as fases com os drones"* — and on 28/11 *"aumente os momentos de enxames, popule,
+@@ -364,8 +387,10 @@
+   // lone sentinel 64 → 70 (the cloud is out by ~69), the middle card table 70 → 76 (`CartasEmJogo.MESA_NO_TEMPO`), the
+   // sequence 76 → 82, the peak 89 → 95, the Captain 110 → 116. ⚠️ The times quoted in the comments below are the old
+   // ones (−6).
+-  { t: 62, type: 'enxame', count: 20, dur: 1.5 },
++  { t: 62, type: 'enxame', count: 25, dur: 1.9 },
+ 
++  { t: 64.8, type: 'partem', count: 2 },
++  { t: 66.2, type: 'investida', count: 9 },
+   // ─── A SENTINELA ORBITAL ENTRA AQUI, E SOZINHA (frente B, 05/10) ───
+   //
+   // Depois do cargueiro, num céu limpo de inimigos: ela rola, abre, ergue o escudo e atira. O
+@@ -375,6 +400,7 @@
+   { t: 69.5, type: 'banner', text: 'SENTINELA ORBITAL' },
+   { t: 70, type: 'wave', kind: 'sentinela', count: 1, spacing: 0, y: 108 },
+ 
++  { t: 79, type: 'wave', kind: 'rasante', count: 2, spacing: 0.22, y: 0 },
+   // ─── 28/11: THE BIG DRONE CLOUD, IN A NEW 8 s STRETCH (rebalancing stage 3) ───
+   //
+   // His rule: the big swarm goes *"em partes da fase que não fiquem sobrecarregados de outros inimigos, mesmo que
+@@ -385,10 +411,11 @@
+   // 28/11, later — A SEQUENCE OF THREE CLOUDS, 1.5 s apart (him, after the GIF: *"deixar esses enxames seguidos, como se
+   // fossem nuvens mesmo de drones"*): 30 each, 90 drones in 9 s; +5 s INSERTED, so the peak moved again (84 → 89, the
+   // Captain 105 → 110). Measured with the chain hand (fire): 67 of 90 shot down, none touched the ship.
+-  { t: 82, type: 'enxame', count: 30, dur: 2 },
+-  { t: 85.5, type: 'enxame', count: 30, dur: 2 },
+-  { t: 89, type: 'enxame', count: 30, dur: 2 },
++  { t: 82, type: 'enxame', count: 38, dur: 2.5 },
++  { t: 85.5, type: 'enxame', count: 38, dur: 2.5 },
++  { t: 89, type: 'enxame', count: 38, dur: 2.5 },
+ 
++  { t: 91.8, type: 'partem', count: 3 },
+   // PICO DE PRESSÃO: o cinturão inteiro em cima do jogador. Sem chão para raspar e sem
+   // rocha para se esconder — no vácuo a cobertura é o próprio destroço.
+   { t: 95, type: 'banner', text: 'ENXAME' },
+@@ -396,6 +423,7 @@
+   { t: 96, type: 'wave', kind: 'canhoneira', count: 1, spacing: 0, y: 70 },
+   { t: 97, type: 'wave', kind: 'droneMineracao', count: 1, spacing: 0, y: 160 },
+   { t: 98, type: 'wave', kind: 'kamikaze', count: 5, spacing: 0.5, y: 100 },
++  { t: 101.2, type: 'wave', kind: 'rasante', count: 3, spacing: 0.22, y: 0 },
+   { t: 103, type: 'wave', kind: 'sonda', count: 3, spacing: 0.25, y: 140 },
+   { t: 105, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.55, y: 80 },
+   // A SENTINELA COBRADA no lugar da 2ª canhoneira (frente B §3.4).
+@@ -427,14 +455,16 @@
+  * SERPENTE.
+  */
+ export const STAGE_3: StageEvent[] = [
++  // 04/12 — THE DIVERS and the FAST PACKS: see the F2. None after 42: the frame has to be empty when the tail comes (45).
+   { t: 0.5, type: 'banner', text: 'NEBULOSA DE KEPLER · APROXIMAÇÃO FINAL' },
+   { t: 0.6, type: 'nebula', density: 1 },
+ 
+   // Dentro da nuvem: asteroides e drones — o básico da F2, mas com véus na frente.
+   { t: 2, type: 'hazard', rate: 1.3, mix: ['asteroid'] },
++  { t: 3, type: 'partem', count: 3 },
+   // 28/11 — A MEDIUM DRONE CLOUD in place of the 5-drone wave (rebalancing stage 3): measured, empty until 9.5 s; the
+   // short sight of the fog makes the swarm come up all at once. 28/11, later: fuller, 16 (see the F2's t=5). 01/12: 20.
+-  { t: 5, type: 'enxame', count: 20, dur: 1.5 },
++  { t: 5, type: 'enxame', count: 25, dur: 1.9 },
+   // ─── A ÁGUA-VIVA: a vida da nebulosa, e o único ritmo lento do Ato 1 ───
+   //
+   // ⚠️ ELAS CAEM EM CIMA DAS ONDAS RÁPIDAS DE PROPÓSITO. Lento e rápido no mesmo quadro é o
+@@ -464,8 +494,10 @@
+   // honesto — o telégrafo delas (acordar e piscar) continua lá, só se vê mais tarde.
+   { t: 13, type: 'banner', text: 'SENSORES NA NÉVOA' },
+   { t: 14, type: 'hazard', rate: 1.0, mix: ['sensor', 'sensor', 'asteroid', 'mina'] },
++  { t: 14.4, type: 'wave', kind: 'rasante', count: 2, spacing: 0.22, y: 0 },
+   // (A onda de 6 drones de t=16 saiu em 07/10: o Caçador ocupa o lugar dela.)
+   { t: 16, type: 'wave', kind: 'aguaViva', count: 4, spacing: 1.4, y: 75 },
++  { t: 17.2, type: 'partem', count: 1 },
+   // 20/11 — THE RUST SONDA (spec 2026-11-20-bloco-f-sonda): its own waves, beside the purple batedores
+   { t: 18.5, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 60 },
+   { t: 20, type: 'wave', kind: 'kamikaze', count: 3, spacing: 0.7, y: 100 },
+@@ -485,7 +517,7 @@
+   // 01/12 — A NEW MEDIUM DRONE CLOUD over the jellyfish (him: *"depois popule as fases com os drones"*, the spot chosen
+   // from the sheet): the fast wave on top of the slow ones that the jellyfish comment above asks for, after the squid's
+   // lone first pass (until ~20) and before its charged return (27.5). Measured 4–9 on screen here before it.
+-  { t: 22.5, type: 'enxame', count: 20, dur: 1.5 },
++  { t: 22.5, type: 'enxame', count: 25, dur: 1.9 },
+ 
+   { t: 24, type: 'wave', kind: 'batedor', count: 5, spacing: 0.3, y: 70 },
+ 
+@@ -495,12 +527,14 @@
+   { t: 27.5, type: 'wave', kind: 'cacador', count: 1, spacing: 0, y: 100 },
+   { t: 28, type: 'banner', text: 'CARGUEIRO NA NEBULOSA' },
+   { t: 29, type: 'wave', kind: 'cargueiro', count: 1, spacing: 0, y: 90 },
++  { t: 30.4, type: 'partem', count: 2 },
+   { t: 32, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.55, y: 70 },
++  { t: 33.8, type: 'investida', count: 7 },
+   // 28/11, later — A MEDIUM CLOUD in place of the 7-drone row (him: *"faça isso na F3 também, aumente os momentos de
+   // enxames"*): measured, 1–2 enemies on screen from 27 to 38 s (the freighter's peak thins out fast). Born by 36.5,
+   // near the row's last drone (36.3): the empty frame before the tail (45) keeps its margin. 01/12: 20, born by 36.5 the
+   // same. ⚠️ The row of t=42 stays a ROW: its last drone 1.9 s before the tail, and the frame has to be empty for it.
+-  { t: 35, type: 'enxame', count: 20, dur: 1.5 },
++  { t: 35, type: 'enxame', count: 25, dur: 1.9 },
+   // ─── O FIM DO ATO 1, ESTICADO (17/10) ───
+   //
+   // ⚠️ O RABO ANDOU DE 38 PARA 45, E O ATO 2 INTEIRO ANDOU OS MESMOS 7s. Ele jogou e anotou que o rabo *"chegou rápido
+@@ -514,6 +548,7 @@
+   // a mesma folga de antes (o último drone de t=35 nascia em 36,3, 1,7s antes de t=38). O quadro vazio que faz a chegada
+   // pesar continua lá. NENHUMA ÁGUA-VIVA AQUI: ela leva 14,3s para cruzar e ainda estaria na tela quando o rabo entra.
+   { t: 37.5, type: 'wave', kind: 'batedor', count: 4, spacing: 0.3, y: 150 },
++  { t: 39, type: 'wave', kind: 'rasante', count: 2, spacing: 0.22, y: 0 },
+   { t: 40, type: 'wave', kind: 'kamikaze', count: 3, spacing: 0.6, y: 95 },
+   { t: 42, type: 'wave', kind: 'drone', count: 6, spacing: 0.22, y: 65 },
+ 
+@@ -578,7 +613,7 @@
+   // 01/12 — the 5-drone row of the Act 2's opening → A MEDIUM CLOUD (him: *"depois popule as fases com os drones"*; more
+   // drone where there already was drone, no time moved). Above the hull (`y1` 168, as the sequence of t=72); out by
+   // ~64, while the spider (62) walks on the hull below it.
+-  { t: 57, type: 'enxame', count: 20, dur: 1.5, y1: 168 },
++  { t: 57, type: 'enxame', count: 25, dur: 1.9, y1: 168 },
+ 
+   // O MINI-BOSS: a aranha entra andando no casco. As pernas dela finalmente têm motivo.
+   { t: 61, type: 'banner', text: 'SENTINELA DO CASCO' },
+@@ -593,6 +628,7 @@
+   // contraste que faz o pico final pesar.
+   { t: 63, type: 'terrain', rate: 0, mix: [] },
+ 
++  { t: 70.2, type: 'investida', count: 7, y1: 160 },
+   // ─── 28/11: THE BIG DRONE CLOUD, IN A NEW 8 s STRETCH (rebalancing stage 3) ───
+   //
+   // Between the post-spider breather (63–72, kept whole) and the peak, which was already the fullest stretch of the
+@@ -602,10 +638,12 @@
+   // 28/11, later — A SEQUENCE OF THREE (as the F2's t=76): 27 each (the band is 146 px, not 164: the F2's density),
+   // 1.5 s apart; +5 s INSERTED, everything below moved again (the launchers 80 → 85, the arena sky 99 → 104, the
+   // Serpent 105 → 110).
+-  { t: 72, type: 'enxame', count: 27, dur: 2, y1: 168 },
+-  { t: 75.5, type: 'enxame', count: 27, dur: 2, y1: 168 },
+-  { t: 79, type: 'enxame', count: 27, dur: 2, y1: 168 },
++  { t: 72, type: 'enxame', count: 34, dur: 2.5, y1: 168 },
++  { t: 75.5, type: 'enxame', count: 34, dur: 2.5, y1: 168 },
++  { t: 79, type: 'enxame', count: 34, dur: 2.5, y1: 168 },
+ 
++  { t: 83.6, type: 'wave', kind: 'rasante', count: 3, spacing: 0.22, y: 0 },
++  { t: 84.8, type: 'partem', count: 3 },
+   { t: 85, type: 'terrain', rate: 3.0, mix: ['vago', 'lancaMisseis'] },
+   // (12/10: o elite do casco saiu do jogo — a F3 fica só com a lula. Os batedores de t=64 e os kamikazes de t=67, que
+   // tinham cedido o lugar a ele em 07/10, voltaram.)
+@@ -617,6 +655,7 @@
+   { t: 93, type: 'wave', kind: 'canhoneira', count: 1, spacing: 0, y: 70 },
+   { t: 98, type: 'wave', kind: 'kamikaze', count: 5, spacing: 0.5, y: 100 },
+   { t: 100, type: 'wave', kind: 'batedor', count: 6, spacing: 0.25, y: 60 },
++  { t: 100.6, type: 'partem', count: 2 },
+   // 20/11 — THE RUST SONDA (spec 2026-11-20-bloco-f-sonda): its own waves, beside the purple batedores
+   { t: 102, type: 'wave', kind: 'sonda', count: 3, spacing: 0.3, y: 100 },
+ 
+@@ -624,6 +663,7 @@
+   { t: 104, type: 'terrain', rate: 0, mix: [] },
+   // (08/11) O céu do casco limpa para a luta final no mesmo silêncio — só visual.
+   { t: 104, type: 'ceu', regime: 'arena' },
++  { t: 104, type: 'investida', count: 9, y1: 160 },
+   { t: 106, type: 'banner', text: 'ALERTA · SERPENTE DO CASCO' },
+   { t: 110, type: 'boss' },
+ ];
+@@ -645,6 +685,7 @@
+  * `destroco` (o que ele engoliu) e as minas são as defesas DELE.
+  */
+ export const STAGE_4: StageEvent[] = [
++  // 04/12 — THE FAST PACKS alone (the divers are F1 to F3: in here there is no sky): small, through the band the corridor keeps open.
+   { t: 0.5, type: 'banner', text: 'O INTERIOR · SEM VOLTA' },
+ 
+   // Corredores LARGOS primeiro: o jogador precisa descobrir que o teto mata ANTES de o vão
+@@ -677,12 +718,13 @@
+   // pouco"* — so no big one here). The widest corridor of the phase and empty until the tube (9). ⚠️ The band is the
+   // one a 126 px corridor ALWAYS keeps open: its centre runs in [TETO_Y + MARGEM + 63, GROUND_Y − MARGEM − 63], so
+   // every gap covers y 56–160; 64–152 keeps half a drone off the walls.
+-  { t: 5, type: 'enxame', count: 12, dur: 1.5, y0: 64, y1: 152 },
++  { t: 5, type: 'enxame', count: 15, dur: 1.9, y0: 64, y1: 152 },
+   // O TUBO PULSANTE, cedo e SOZINHO (frente B, fatia F4 §4): a 1ª vez com o vão de 126, para o meio-anel ser lido com
+   // espaço. No lugar dos batedores de t=9. ⚠️ O `y` dele só escolhe a parede: metade de baixo = CHÃO, de cima = TETO.
+   { t: 9, type: 'banner', text: 'TUBO PULSANTE' },
+   { t: 10, type: 'wave', kind: 'tubo', count: 1, spacing: 0, y: 190 },
+ 
++  { t: 13, type: 'investida', count: 5, y0: 70, y1: 146 },
+   // O interior REAGE: minas sensoras nos vãos (a defesa imune do bicho) + pressão aérea.
+   { t: 14, type: 'banner', text: 'ANTICORPOS · SENSORES ATIVOS' },
+   { t: 15, type: 'corredor', rate: 2.4, gap: 112 },
+@@ -702,13 +744,14 @@
+   // water 36 → 41, the dolphin 40 → 45 (`seguraEm` 49.5 → 54.5), the doors 72/82/94 → 77/87/99, the middle card table
+   // 88 → 93 (`CartasEmJogo.MESA_NO_TEMPO`), the sphincter 110 → 115, the Guardian 118 → 123. ⚠️ The times quoted in the
+   // comments below are the old ones (−5); the water → scenery → dolphin chain kept its gaps (it moved whole).
+-  { t: 17, type: 'enxame', count: 12, dur: 1.5, y0: 74, y1: 142 },
++  { t: 17, type: 'enxame', count: 15, dur: 1.9, y0: 74, y1: 142 },
+   { t: 22, type: 'wave', kind: 'drone', count: 5, spacing: 0.3, y: 60 },
+   // A LARVA MECÂNICA, SOZINHA (F4 §4): a 1ª vez do buraco e das pupas. No lugar dos batedores de t=21. O `y` não vale
+   // para ela — nasce num posto, dentro do buraco que abre no fundo.
+   { t: 25, type: 'banner', text: 'LARVA MECÂNICA' },
+   { t: 26, type: 'wave', kind: 'larva', count: 1, spacing: 0, y: 100 },
+ 
++  { t: 29.2, type: 'investida', count: 5, y0: 74, y1: 142 },
+   // Kamikazes num espaço FECHADO: o perseguidor conhecido, mas agora recuar tem parede.
+   { t: 31, type: 'banner', text: 'INTERCEPTADORES NO DUTO' },
+   { t: 32, type: 'wave', kind: 'kamikaze', count: 3, spacing: 0.75, y: 100 },
+@@ -717,7 +760,7 @@
+   // (t=15): the band every gap keeps open is [GROUND − 112, TETO + 112] = y 70–146 (the 126's is 56–160, see t=5), and
+   // 74–142 keeps half a drone off the walls. The rows of t=17 (before the larva ALONE, 21) and t=100 (with the larva
+   // again) stay rows.
+-  { t: 35, type: 'enxame', count: 12, dur: 1.5, y0: 74, y1: 142 },
++  { t: 35, type: 'enxame', count: 15, dur: 1.9, y0: 74, y1: 142 },
+   { t: 38, type: 'wave', kind: 'kamikaze', count: 3, spacing: 0.65, y: 130 },
+ 
+   // ─── A CÂMARA COMEÇA A ALAGAR, QUATRO SEGUNDOS ANTES DO BICHO ───
+@@ -867,6 +910,7 @@
+   { t: 83, type: 'corredor', rate: 1.7, gap: 76 },
+   { t: 87, type: 'porta', hp: 8 },
+   { t: 89, type: 'wave', kind: 'kamikaze', count: 4, spacing: 0.6, y: 110 },
++  { t: 91.4, type: 'investida', count: 5, y0: 84, y1: 132 },
+   // ⚠️ ERA 'ESFÍNCTER FINAL', E APONTAVA PARA A COISA ERRADA desde antes das portas existirem.
+   // Os banners desta campanha ANUNCIAM o que vem; este anunciava um esfíncter e o que chegava em
+   // t=94 era a terceira comporta rebitada, igual às outras duas. O esfíncter de verdade é a
+diff -ruN a/src/systems/WeaponSystem.ts b/src/systems/WeaponSystem.ts
+--- a/src/systems/WeaponSystem.ts	2026-12-04 21:44:37.571607900 +0000
++++ b/src/systems/WeaponSystem.ts	2026-12-04 21:44:38.085767700 +0000
+@@ -1030,7 +1030,8 @@
+       const b = obj as Phaser.Physics.Arcade.Sprite;
+       if (!b.active) continue;
+ 
+-      if (b.x > GAME_WIDTH + 8 || b.x < -8 || b.y < -8 || b.y > 224) {
++      // 04/12, him: *"Quero que os tiros parem na 'parede' da tela direita"* — it was 8 px past it (and see `contatoNaTela`)
++      if (b.x >= GAME_WIDTH || b.x < -8 || b.y < -8 || b.y > 224) {
+         this.release(b);
+         continue;
+       }
+diff -ruN a/src/systems/morte/numerosDestrocos.ts b/src/systems/morte/numerosDestrocos.ts
+--- a/src/systems/morte/numerosDestrocos.ts	2026-12-04 21:44:37.564400700 +0000
++++ b/src/systems/morte/numerosDestrocos.ts	2026-12-04 21:44:38.101517500 +0000
+@@ -51,6 +51,7 @@
+   drone: { classe: 'comum', material: 'metal' },
+   batedor: { classe: 'comum', material: 'metal' },
+   sonda: { classe: 'comum', material: 'metal' },
++  rasante: { classe: 'comum', material: 'metal' },
+   canhoneira: { classe: 'comum', material: 'metal' },
+   kamikaze: { classe: 'comum', material: 'metal' },
+   cargueiro: { classe: 'comum', material: 'metal' },
+diff -ruN a/src/systems/telaVisivel.ts b/src/systems/telaVisivel.ts
+--- a/src/systems/telaVisivel.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/systems/telaVisivel.ts	2026-12-04 21:44:38.085767700 +0000
+@@ -0,0 +1,15 @@
++/**
++ * ONLY WHAT IS ON THE SCREEN CAN BE HIT (04/12, stage 5; him: *"os tiros passam da tela direita e acertam, muitas vezes, inimigos que nem entraram na tela. Quero que os tiros parem na 'parede' da tela direita → O jogador
++ * precisa acertar o que aparece na tela, isso ocorreu com as portas (esfíncteres) antes do boss final da F4"*). A shot lived 8 px past the edge, and an enemy's body reaches its own width further: the swarm was being cut
++ * down before it arrived. Pure: `scripts/test-tela-visivel.mjs` runs it in Node.
++ */
++export interface Caixa { left: number; right: number; top: number; bottom: number }
++const W = 384, H = 216;
++
++/** nothing of it is on the screen */
++export const foraDaTela = (c: Caixa, w = W, h = H): boolean => c.left >= w || c.right <= 0 || c.top >= h || c.bottom <= 0;
++/** where the two touch, at least a pixel of it is on the screen */
++export const contatoNaTela = (a: Caixa, b: Caixa, w = W, h = H): boolean => {
++  const l = Math.max(a.left, b.left), r = Math.min(a.right, b.right), t = Math.max(a.top, b.top), m = Math.min(a.bottom, b.bottom);
++  return l < w && r > 0 && t < h && m > 0;
++};

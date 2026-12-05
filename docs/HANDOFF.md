@@ -39,7 +39,11 @@ sprite que se desfaz nos próprios pixels).
 > 📍 **04/12 — AS CUTSCENES VIVAS NO PROJETO E COMMITADAS** (ele: *"Pode aplicar"*; empurradas no mesmo dia): `specs/2026-12-03-cutscenes-vivas-design.md`. As quatro com o lugar vivo enquanto ele escolhe a carta; os rádios (a Aurora
 > limpa, a doca falhando, o hangar interceptado, os do fim se desfazendo); o hangar do Leviatã desabando em pedaços da própria pintura (*"ótimos e muito bem acabado"*) e sem os quadrados de sombra (⚠️ luz ADD sobre fundo
 > não opaco: `test-fundo-opaco-jogo` confere todas as cenas). Folha `folhas/2026-12-03/cutscenes/`. No menu de dev: `I` a Aurora, `O` a doca, `P` o Leviatã, `F` o fim.
-> ⏭️ **Agora a etapa 5** (acima).
+> 📍 **04/12–05/12 — A ETAPA 5: ele jogou tudo (*"isso ficou absolute cinema. A história consegue ser contada durante as fases"*) e pediu 7 pontos** (letra por letra em `plans/2026-12-04-etapa5-passada-START.md`). **05/12: NO PROJETO,
+> esperando ele jogar para commitar**: a Serpente → Enguia pela fumaça, o apagão do Guardião → Besta, o aro da raspada, o tiro que para na borda, o ímã em cima e embaixo com o coice, os enxames maiores e os rápidos (todos aprovados),
+> e o VOLUME dos finais, da nave e das armas (*"os sons melhoraram"*). **As naves alienígenas SAÍRAM** (*"tudo isso pode ser deixado de lado"*; desenhos em `assets/raw/rasantes`). Spec `specs/2026-12-04-passada-etapa5-design.md` (§10).
+> **A 4ª rodada, APROVADA e NO PROJETO (05/12, sem commit)** (*"Todos ficaram ótimos"*): o urro da Besta no apagão, a subida da F1 travada atrás de um corte preto num caminho fixo, o laser da Serpente
+> atravessando a crista, o termômetro mais lento, as orbes do Eco maiores e duas atraídas pela nave, o último suspiro da Enguia, e a seta no buraco (a F3 termina quando a nave desce). Spec §11.
 >
 > 📍 **02/12 (4) — A PRESENÇA APROVADA E NO PROJETO; AS VOZES DOS CHEFÕES (aplicadas e commitadas em 03/12, ver acima).** Ele: *"eu testei cada
 > um dos aprimoramentos do 'presenca-chefoes', gostei do resultado"* → aplicada no `src` (`regrasPresenca.ts`, `PresencaDoChefe.ts`, a camada `presenca`,
