@@ -1,5 +1,9 @@
 # Etapa 5 — a passada geral dele pelas fases (04/12)
 
+> ✅ **FECHADA 05/12** — as quatro rodadas aprovadas, commitadas e empurradas (`7ffcceae`), juntadas ao `main`
+> (`060bf980`). Spec `specs/2026-12-04-passada-etapa5-design.md` (§10–11). O veredito e as sobras: o fim deste arquivo.
+> A próxima sessão: o START `plans/2026-12-05-playtest-START.md`.
+
 > *"Eu joguei, isso ficou absolute cinema. A história consegue ser contada durante as fases, até a chegada do final. Ótimo."*
 
 ## As palavras dele (não resumir, não corrigir)
@@ -117,4 +121,18 @@ A imagem dele (as quatro frentes da `f2a`): `folhas/2026-12-04/passada/dele-fren
 >   mas para dar proposito tambem.
 >
 > Faça esses ajustes, os sons melhoraram.
+
+## O veredito (05/12)
+
+> Todos ficaram ótimos, pode passar para o projeto
+
+Depois: *"pode commitar e dar push"*. E as sobras da calibragem e a vida dos chefões, que eu tinha posto no roadmap:
+
+> 1 - Deixe como está.
+> 2 - Deixe como está, não incomoda.
+> 3 - Está resolvido.
+
+(1 = o hitstop de 150 ms na morte do chefão; 2 = os véus pretos; 3 = a vida dos chefões — as decisões dele de 01/12.
+Os "~33 s da enguia" e o "alvo de 60–80 s" que eu citei estavam errados: o 33 era de antes do caminho A, o 60–80 era um
+exemplo numa pergunta minha nunca feita.) Depois: *"Pode juntar o feat com a main"* — o merge `060bf980`.
 

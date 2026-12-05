@@ -1,7 +1,8 @@
 # START — O REBALANCEAMENTO, A ORDEM NOVA (27/11)
 
 > **05/12 — O REBALANCEAMENTO FECHOU** (a etapa 5, a passada geral dele, aprovada, commitada e empurrada: `7ffcceae`;
-> juntado ao `main` no mesmo dia, `060bf980`). Este START fica como registro; a próxima sessão começa pelo 🧭 do `docs/HANDOFF.md`.
+> juntado ao `main` no mesmo dia, `060bf980`). Este START fica como registro; a próxima sessão começa pelo 🧭 do `docs/HANDOFF.md` e pelo
+> START `plans/2026-12-05-playtest-START.md`.
 >
 > A frase de arranque de 30/11 (registro): **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 30/11
 > o rumo do chefão fechou: o caminho A, a aranha na arena do golfinho e os consertos da passada de 30/11 foram aprovados

@@ -16,9 +16,9 @@ sprite que se desfaz nos próprios pixels).
 
 ### A frase de arranque da próxima sessão
 
-> **"Leia o 🧭 do `docs/HANDOFF.md` e o `docs/CONTEXTO-REBALANCEAMENTO.md`. Em 05/12 o rebalanceamento FECHOU (a
-> etapa 5, a passada geral dele pelas fases, em quatro rodadas) e foi juntado ao `main` (`060bf980`, empurrado). Agora:
-> o playtest humano de todas as fases."**
+> **"Leia o 🧭 do `docs/HANDOFF.md`, o `docs/CONTEXTO-REBALANCEAMENTO.md` (as leis de trabalho, §1) e o START
+> `plans/2026-12-05-playtest-START.md`. Em 05/12 o rebalanceamento FECHOU (a etapa 5, a passada geral dele pelas fases,
+> em quatro rodadas) e foi juntado ao `main` (`060bf980`, empurrado). Agora: o playtest humano de todas as fases."**
 >
 > ✅ **05/12, o commit do rebalanceamento: o `feat/cartas-preview` JUNTADO AO `main`** (ele: *"Pode juntar o feat com a
 > main"*): o merge `060bf980` (`--no-ff`, como as Fatias 6–9; 332 commits de 28/09 a 05/12), os dois branches iguais e
@@ -26,8 +26,11 @@ sprite que se desfaz nos próprios pixels).
 > ⏭️ **A PRÓXIMA SESSÃO: O PLAYTEST HUMANO DE TODAS AS FASES** (linha 4 da tabela; a ordem dele de 27/11: *o commit do
 > rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy*; a calibragem foi
 > absorvida em 01/12): ele joga a campanha de verdade, do menu, sem atalho; registrar o que ele disser, letra por letra,
-> antes de propor. Depois: **o placar** (🔒 a URL do Supabase e a chave pública são dele) → **o deploy** (o destino em
-> aberto; o fps numa GPU fraca antes; o crédito da NASA na página).
+> antes de propor. **O playtest nunca foi definido além do nome: a sessão começa perguntando a ele, uma de cada vez,
+> quem joga, o que registrar, o formato e o que vale ajustar** (o START `plans/2026-12-05-playtest-START.md`, que tem
+> também o estado, o que não se reabre, o método da etapa 5 e as ferramentas). Depois: **o placar** (🔒 a URL do
+> Supabase e a chave pública são dele) → **o deploy** (o destino em aberto; o fps numa GPU fraca antes; o crédito da
+> NASA na página).
 > ✅ **05/12, ele fechou o que sobrava da etapa 5:** o hitstop de 150 ms na morte do chefão fica (*"Deixe como está"*); os
 > véus pretos ficam lisos (*"Deixe como está, não incomoda"*); a vida dos chefões *"Está resolvido"* (as decisões dele de
 > 01/12 sobre a medida do robô com a mão real: a Serpente + enguia como foi medida; o Guardião no teto ×4, a Besta no ×5).
@@ -2442,7 +2445,8 @@ lista original — os números visuais que ficaram no chute, de propósito, até
 - o halo dos tiros (`lifespan/scale/alpha` do `halo` no `WeaponSystem`); os fades e pulsos do menu;
 - a espessura das bordas por trecho da Fase 4 (`Moldura`, `ESPESSURA_MAX` 54 — só até 70).
 
-**3 · O balanceamento** — o que ainda é chute calibrado no olho.
+**3 · O balanceamento** — ✅ **FECHADO pelo rebalanceamento (21/11–05/12)**, juntado ao `main` (`060bf980`): o mapa
+`CONTEXTO-REBALANCEAMENTO.md`. A lista abaixo é o registro de setembro (os números dela mudaram quase todos).
 > ⚠️ **28/09:** os itens sobre as NAVES/ARMAS abaixo (o ENXAME, "a nave é a arma", a Lança, o Dispersor) ficaram
 > OBSOLETOS com a etapa 1.5 — as naves não dão mais arma; o poder vem das cartas. Os das FASES e CHEFÕES continuam.
 - **Fase 4:** os vãos `110 → 96 → 76 → 84`; o guardião (`INVESTIDA_CADA` 6s, HP 90); o predador (HP 180,
@@ -2455,7 +2459,7 @@ lista original — os números visuais que ficaram no chute, de propósito, até
   e a HMG (giro e calor — rodar `probe-hmg.mjs` antes de tocar).
 
 **4 · O playtest de todas as fases**, só depois de 2 e 3. A F4 já foi jogada várias vezes, mas
-contra arte que mudava — o playtest de balanço é este.
+contra arte que mudava — o playtest de balanço é este. ⏭️ **05/12: A PRÓXIMA** — START `plans/2026-12-05-playtest-START.md`.
 
 **5 · O placar:** tabela `scores` (name, score, handling, stage, ship, victory, created_at) + RLS
 (insert anônimo, select público); submit via fetch REST na `GameOverScene`, sem SDK; tela de ranking.

@@ -2,7 +2,7 @@
 
 As palavras dele, letra por letra: `plans/2026-12-04-etapa5-passada-START.md`; o desenho das rotas: `folhas/2026-12-04/passada/desenho-dele-rotas.png`.
 
-**Estado (05/12): NO PROJETO, sem as naves (§10), com a 4ª rodada (§11); commitada e empurrada (`7ffcceae`, `856e7f1e`, `830ec73f`).** O Guardião → Besta (*"Perfeito"*), o aro (*"Ficou bom"*), a Enguia, o ímã e os enxames rápidos APROVADOS; o volume (§9) esperando o veredito. Folha:
+**Estado (05/12): NO PROJETO, sem as naves (§10), com a 4ª rodada (§11); commitada e empurrada (`7ffcceae`, `856e7f1e`, `830ec73f`); juntada ao `main` (`060bf980`). FECHADA: o veredito no fim do START.** O Guardião → Besta (*"Perfeito"*), o aro (*"Ficou bom"*), a Enguia, o ímã e os enxames rápidos APROVADOS; o volume (§9) esperando o veredito. Folha:
 `folhas/2026-12-04/passada/index.html`. Testes: `test-passada.mjs` e `test-passada-jogo.mjs`. (O `plans/2026-12-04-passada.patch` é de antes, com as naves: só registro.)
 
 ## 1. A Serpente → a Enguia (`serpente/cenaFusao.ts`)

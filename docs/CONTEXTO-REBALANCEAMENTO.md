@@ -3,7 +3,8 @@
 > Criado em 27/11 a pedido dele, depois de uma sessão em que propus coisas sem ler o histórico: *"Esse projeto tem meses,
 > não horas"*; *"Não suponha nada, não invente nada, não seja meu puxa saco. Seja analítico"*. O START das etapas é
 > `superpowers/plans/2026-11-27-rebalanceamento-etapas-START.md`; este arquivo é o mapa. **05/12: o rebalanceamento
-> FECHOU (etapas 0–5)**; a próxima sessão começa pelo 🧭 do `HANDOFF.md`.
+> FECHOU (etapas 0–5)** e foi juntado ao `main`; a próxima sessão começa pelo 🧭 do `HANDOFF.md` e pelo START
+> `superpowers/plans/2026-12-05-playtest-START.md`. As leis de trabalho (§1) seguem valendo para tudo.
 
 ## 1. As leis de trabalho (a lição de 27/11)
 
