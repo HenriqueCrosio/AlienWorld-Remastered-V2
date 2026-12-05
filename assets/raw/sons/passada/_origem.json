@@ -1,0 +1,192 @@
+{
+ "guar.sirene": {
+  "id": "d8bfd5fe-36be-4049-a555-7bef3e876531",
+  "seconds": 5,
+  "prompt": "a low muffled emergency alarm horn repeating slowly in a huge dark hall, distant, menacing, spinning beacon motor hum, no music"
+ },
+ "guar.apaga": {
+  "id": "1219a8fb-e0ff-403b-be08-7be627745da5",
+  "seconds": 3,
+  "prompt": "a huge power failure inside an alien facility: breakers slam off one after another, the electric hum dies down to silence, no music"
+ },
+ "serp.tranco2": {
+  "id": "8a0cf4a7-2dbd-40e0-a179-94efe4bf1fa6",
+  "seconds": 2.5,
+  "prompt": "a huge carcass slipping and scraping down a steel shaft then catching with a violent clang, deep groan of metal, no music"
+ },
+ "serp.suga": {
+  "id": "61f6bdc9-a4d9-442c-a829-cf2004c28291",
+  "seconds": 2,
+  "prompt": "air and smoke violently sucked into a hole, a reverse whoosh that rises and stops dead, no music"
+ },
+ "serp.silencio": {
+  "id": "cd3946dc-5d46-4008-947f-34d9650744fe",
+  "seconds": 5,
+  "prompt": "something enormous moving under a metal floor in the dark, slow low rumble, distant hull creaks, ominous quiet, no music"
+ },
+ "serp.agonia": {
+  "id": "883baeb1-21dc-4499-808d-26c25a1f325e",
+  "seconds": 4,
+  "prompt": "a colossal biomechanical serpent dying, its throat rattling and choking, metal ribs cracking, steam hissing out of it, deep, cinematic, no music"
+ },
+ "serp.tranco1": {
+  "id": "1ecb2345-5896-4e00-afa7-f3db5494c214",
+  "seconds": 2.5,
+  "prompt": "a gigantic heavy body dropping and jamming against the torn metal rim of a pit, one hard metal slam, sparks, debris falling, deep, no music"
+ },
+ "enguia.irrompe": {
+  "id": "982b8c6c-98f4-4e94-b53a-fe0b872aa073",
+  "seconds": 4,
+  "prompt": "a colossal sea monster bursts out of a metal pit: huge explosion of debris and gas with a terrifying roar on top, instant attack, jump scare, no music"
+ },
+ "serp.gases": {
+  "id": "1a78b033-5753-4731-a3b7-a6c7f5aece9d",
+  "seconds": 6,
+  "prompt": "dense pressurized gas venting out of a ruptured spaceship hull, several jets, low rumble under it, slowly growing thicker, no music"
+ },
+ "guar.giro": {
+  "id": "f66cf107-388e-4c8e-90e6-bf42d015bc44",
+  "seconds": 4,
+  "prompt": "small electric motor of a rotating emergency beacon, squeaky bearing, steady, close, no music"
+ },
+ "guar.passos": {
+  "id": "dc3309df-4f74-4ecb-98df-d2e3ba875228",
+  "seconds": 5,
+  "prompt": "something huge walking unseen in the dark on a metal and flesh floor, slow heavy claws, wet breathing, chains dragging, no music"
+ },
+ "guar.osso": {
+  "id": "972822a1-f0d0-4ec7-866a-f26f4bf70cd7",
+  "seconds": 3,
+  "prompt": "bones and wet armor plates unfolding in the dark, cracking, a low growl starting, close, horror, no music"
+ },
+ "guar.acende": {
+  "id": "7f90160e-ec00-461b-b60e-dd9e47bed5ea",
+  "seconds": 2.5,
+  "prompt": "big industrial lights turning back on one after another with heavy clunks, electric hum rising, no music"
+ },
+ "rasante.passa1": {
+  "id": "88aba499-65f5-4b87-8912-764b20444d88",
+  "seconds": 3,
+  "prompt": "an alien dive bomber screaming down from the sky and passing overhead very close, doppler, tearing air, no music"
+ },
+ "rasante.passa2": {
+  "id": "4ab13480-e091-45ba-91cb-5b01233d4f21",
+  "seconds": 3,
+  "prompt": "a fast spacecraft diving past the camera, deep engine roar with doppler, heavy low end, no music"
+ },
+ "rasante.passa3": {
+  "id": "4ca6e6c3-b81b-46d0-aa8f-5d42264f6f67",
+  "seconds": 3,
+  "prompt": "a biomechanical flying creature swooping past with a shriek and the rush of membrane wings, doppler, no music"
+ },
+ "rasante.aviso": {
+  "id": "c6c57e80-c36d-42dc-8357-96c7ff207154",
+  "seconds": 2.5,
+  "prompt": "a distant rising siren whistle of an alien dive bomber starting its dive, far away getting closer, no music"
+ },
+ "rasante.tiro": {
+  "id": "867c3fee-790c-48b9-8eaf-398aab313a53",
+  "seconds": 1.5,
+  "prompt": "a short burst of three alien plasma cannon shots from a diving fighter, punchy, dry, no music"
+ },
+ "motor.f3b": {
+  "id": "1df8beb3-870d-432b-92d4-d372526cc6e3",
+  "seconds": 6,
+  "prompt": "a swarm of giant metal insects flying close, thick fluttering wings and a hollow turbine drone, constant steady, dark horror, no music"
+ },
+ "motor.f1a": {
+  "id": "45401305-73cd-48de-b086-29055847800b",
+  "seconds": 6,
+  "prompt": "the engine of a heavy alien bomber flying at full power, constant steady close roar, metallic growl, three pulsing thrusters, deep low end, no doppler, no music"
+ },
+ "motor.f2b": {
+  "id": "9061de5a-8dae-40f2-8901-0eaccd79ece6",
+  "seconds": 6,
+  "prompt": "a squadron of three jet fighters on full afterburner, constant steady close roar, crackling, powerful, no doppler, no music"
+ },
+ "motor.f3a": {
+  "id": "692755b6-ea16-4b6d-aa6e-a07e473c40d2",
+  "seconds": 6,
+  "prompt": "a huge biomechanical moth in flight, enormous membrane wings beating very fast, constant steady buzz, with a low organic thruster rumble under it, close, dark, no music"
+ },
+ "motor.f2a": {
+  "id": "4d5869ca-e843-41c6-a815-c4508689a9d0",
+  "seconds": 6,
+  "prompt": "the engine of a sharp fast space fighter at full burn, constant steady close roar, tearing plasma, crackling hiss on top, heavy low end, no doppler, no music"
+ },
+ "laser.f1a": {
+  "id": "85c27e2d-4146-427d-ba5a-1abc28cf1350",
+  "seconds": 1.5,
+  "prompt": "heavy twin alien laser cannons firing two quick shots, deep electric zap with a low thump, science fiction, dry, close, no music"
+ },
+ "laser.f2a": {
+  "id": "13bf88a3-cff6-4ea4-89ef-db2ede2804c4",
+  "seconds": 1.5,
+  "prompt": "a rapid burst of four sharp plasma laser bolts from a space fighter, tight electric snaps with a low kick, dry, no music"
+ },
+ "laser.f3b": {
+  "id": "3053699f-54a8-4fe5-92c9-2f4e71982bc5",
+  "seconds": 1.5,
+  "prompt": "three piercing alien beam shots, ragged hot sizzling laser with a low growl, dark, dry, no music"
+ },
+ "laser.f1b": {
+  "id": "e44bd966-8934-4743-ab29-27f4f2cb32e0",
+  "seconds": 1.5,
+  "prompt": "a pair of violet energy bolts fired by an alien ship, fat descending pew with a punchy low end, dry, no music"
+ },
+ "laser.f2b": {
+  "id": "08f9d7e2-d41c-45ac-92a7-58c92e537d25",
+  "seconds": 1.5,
+  "prompt": "a fast space fighter laser repeater firing a short burst, hard metallic blaster shots, weighty, dry, no music"
+ },
+ "laser.f3a": {
+  "id": "82d09569-c9cd-4f0b-a615-323548c28143",
+  "seconds": 1.5,
+  "prompt": "a biomechanical creature firing three thin searing energy needles, wet electric screech with a deep throb, dark, dry, no music"
+ },
+ "nave.uivo3": {
+  "id": "c8340dfd-ca5a-40d8-804b-dd2f0b2b94dc",
+  "seconds": 5,
+  "prompt": "a deep whale-like alien moan held for a long time, growling harmonics, close, dry, no music"
+ },
+ "nave.f1": {
+  "id": "d8dd0338-b727-4fe5-a30d-965589bf11b0",
+  "seconds": 4,
+  "prompt": "an alien starship sweeps past in a classic space opera movie, a deep howling energy drive whose pitch falls as it passes, no music"
+ },
+ "nave.f2": {
+  "id": "ede3a5bc-fd00-4fcf-ae2d-75cfcbb52e6c",
+  "seconds": 4,
+  "prompt": "a small evil starfighter shrieks past in a classic space opera movie, a tearing metallic howl whose pitch falls as it passes, no music"
+ },
+ "nave.molhado": {
+  "id": "364a179d-c786-4ca2-892f-7e6e2282a8ae",
+  "seconds": 6,
+  "prompt": "a car rolling very fast on a wet road, only the tires hissing and tearing the water, steady, close, no music"
+ },
+ "nave.zumbe": {
+  "id": "baf34358-75bc-4cad-a511-2d00c8d715ec",
+  "seconds": 6,
+  "prompt": "a science fiction energy core humming, thick warbling electric drone with a slow throb, steady, close, no music"
+ },
+ "nave.f3": {
+  "id": "8d74fb6b-cdab-4c4b-a9c0-17f2c7949522",
+  "seconds": 4,
+  "prompt": "a living biomechanical starship glides past, a ghostly wailing howl with fluttering membranes, its pitch falls as it passes, dark science fiction, no music"
+ },
+ "nave.membrana": {
+  "id": "1391ab65-7ee2-48c8-852c-73519590684a",
+  "seconds": 6,
+  "prompt": "enormous leathery insect wings fluttering very fast, steady buzz, close, dry, no music"
+ },
+ "nave.uivo2": {
+  "id": "f0cbfdca-e980-4b63-b707-9ffec429ab86",
+  "seconds": 5,
+  "prompt": "a giant metallic creature howling one long held note, rough, throaty, very close, dry, no music"
+ },
+ "nave.uivo1": {
+  "id": "d40bacfb-7d89-40d8-a1a6-cd45620c450c",
+  "seconds": 5,
+  "prompt": "a long sustained harsh elephant bellow, held, rough and brassy, very close, dry, no music"
+ }
+}

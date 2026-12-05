@@ -1,6 +1,6 @@
 // RECORDS A WHOLE STAGE AS IT SOUNDS, in stereo (03/12), from its opening to the boss's arrival: the ship flying, firing as one fires, never dying — so
 // the same stage is heard side by side in two versions of the game, with the track and without it.
-//   node scripts/_som/_gravar-fase.mjs --fase 2 --porta 5174 --saida x.mp3 [--seg 110] [--trilha] [--nave interceptor|alienigena]
+//   node scripts/_som/_gravar-fase.mjs --fase 2 --porta 5174 --saida x.mp3 [--seg 110] [--trilha] [--nave interceptor|alienigena] [--cartas WPN_001,WPN_002,EFF_001]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -11,7 +11,7 @@ mkdirSync(dirname(saida), { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 768, height: 432 } }); const erros = []; page.on('pageerror', (e) => erros.push(String(e)));
 await page.goto(`http://localhost:${porta}/`, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__game?.scene?.isActive('Menu'), null, { timeout: 120000 }); await page.waitForTimeout(1000); await page.keyboard.press('ArrowDown');
-await page.evaluate(({ fase, nave, trilha }) => { const S = window.__som; const M = window.__music; S.contexto().resume(); if (!trilha) { S.volumes = () => ({ geral: 1, efeitos: 1, musica: 0 }); M.fator = () => 0; S.atualizarVolume(); M.atualizarVolume(); } window.__game.registry.set('cartas', [[], [], ['WPN_001', 'WPN_004'], ['WPN_001', 'WPN_002', 'WPN_004', 'EFF_001'], ['WPN_001', 'WPN_002', 'WPN_004', 'WPN_004', 'EFF_001', 'EFF_004', 'DEF_001']][fase]); window.__game.scene.getScene('Menu').scene.start('Game', { stage: fase, ship: nave }); }, { fase, nave, trilha });
+await page.evaluate(({ fase, nave, trilha, cartas }) => { const S = window.__som; const M = window.__music; S.contexto().resume(); if (!trilha) { S.volumes = () => ({ geral: 1, efeitos: 1, musica: 0 }); M.fator = () => 0; S.atualizarVolume(); M.atualizarVolume(); } window.__game.registry.set('cartas', [[], [], ['WPN_001', 'WPN_004'], ['WPN_001', 'WPN_002', 'WPN_004', 'EFF_001'], ['WPN_001', 'WPN_002', 'WPN_004', 'WPN_004', 'EFF_001', 'EFF_004', 'DEF_001']][fase]); if (cartas) window.__game.registry.set('cartas', cartas.split(',')); window.__game.scene.getScene('Menu').scene.start('Game', { stage: fase, ship: nave }); }, { fase, nave, trilha, cartas: arg('--cartas', '') });
 await page.waitForFunction((f) => { const g = window.__game.scene; const s = g.getScene('Game'); return g.isActive('Game') && s.stage?.id === f && s.ship?.active; }, fase, { timeout: 60000 });
 const grava = page.evaluate(async ({ seg, trilha }) => {
   const S = window.__som; const M = window.__music; const ctx = S.contexto(); const s = window.__game.scene.getScene('Game'); if (s.cartas) s.cartas.h.semMesas = true; s.damageShip = () => {}; s.invulnerableUntil = Number.MAX_SAFE_INTEGER;

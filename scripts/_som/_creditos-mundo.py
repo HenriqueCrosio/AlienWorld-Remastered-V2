@@ -1,5 +1,5 @@
-# THE CREDITS of the living world and of the bosses' voices (03/12), in `docs/SONS.md`: one line per sound of the catalogue, from the lists that made them. Run again
-# after adding a sound: the two sections are rewritten whole.
+# THE CREDITS of the living world, of the bosses' voices (03/12) and of stage 5's pass (04/12), in `docs/SONS.md`: one line per sound of the catalogue, from the lists that made them. Run again
+# after adding a sound: the three sections are rewritten whole.
 #   python scripts/_som/_creditos-mundo.py
 import json, re
 J = lambda p: json.load(open(p, encoding='utf-8')); RAW = 'assets/raw/sons/'; cat = open('src/som/catalogoSons.ts', encoding='utf-8').read(); nomes = re.findall(r"^  '((?:voz|mundo)\.[\w.]+)':", cat, re.M)
@@ -33,4 +33,12 @@ CAB = '| nome | arquivo | fonte | autor | licença | link | o que foi feito |\n|
 tab = lambda pre, f: CAB + ''.join(f"| `{n}` | `{'cena' if '.cut.' in n else pre}/{n}` | {' | '.join(x.replace('|', '/') for x in f(n))} |\n" for n in nomes if n.startswith(pre + '.'))
 texto = ('\n## As vozes dos chefões (02–03/12)\n\n> Pedidos e ids em `assets/raw/sons/voz-gerada/`; as frases da Besta em `assets/raw/sons/voz-besta/_frases.json`. (A presença, acima, foi aberta em estéreo em 03/12, e o `presenca.torre.chama1` refeito a meia velocidade.)\n\n' + tab('voz', voz)
          + '\n## O mundo vivo (03/12)\n\n> Os originais em `assets/raw/sons/mundo/` (pedidos em `_lista.json`, ids em `_origem.json`), `assets/raw/sons/cena/` (as cutscenes, 03–04/12) e `assets/raw/sons/espaco/`. Os 30 sons antigos das cutscenes foram só abertos em estéreo, com o mesmo meio (`_montar-cena.py --abrir`). **Crédito obrigatório nos créditos do jogo: "Space sounds: NASA / University of Iowa (CC BY 4.0)".**\n\n' + tab('mundo', mundo))
+# SHEET 23 (04/12, stage 5's pass): the serpent dying into the eel and the Guardian's blackout, from the takes in `assets/raw/sons/passada` (the ships' takes stay there: dropped on 05/12)
+L23 = J(RAW + 'passada/_lista.json'); n23 = re.findall(r"^  '([\w.]+)': S23\(", cat, re.M); toma = lambda n: re.sub(r'^serpente\.morre\.', 'serp.', re.sub(r'^besta\.troca\.', 'guar.', n))
+F23 = {'serpente.morre.agonia': 'à metade da velocidade, abafado', 'serpente.morre.tranco1': 'cortado no golpe', 'serpente.morre.tranco2': 'cortado no golpe', 'serpente.morre.gases': 'abafado',
+       'serpente.morre.silencio': 'um pouco mais lento', 'serpente.morre.suga': 'só o fim, que para seco', 'enguia.irrompe': 'aparado no ataque', 'besta.troca.apaga': 'abafado', 'besta.troca.sirene': 'mais lento e muito abafado (longe)',
+       'besta.troca.giro': 'mais lento, abafado, em laço', 'besta.troca.passos': 'mais lento, abafado', 'besta.troca.osso': 'mais lento, abafado', 'besta.troca.acende': 'abafado'}
+assert set(n23) == set(F23), set(n23) ^ set(F23)
+texto += ('\n## A passada da etapa 5 (04/12)\n\n> A Serpente morrendo até a Enguia (`serpente/cenaFusao.ts`) e o apagão do Guardião (`cenaBesta.ts`). Pedidos em `assets/raw/sons/passada/_lista.json`, montados por `_montar-passada.py`. (As tomadas das naves alienígenas ficam lá: as naves saíram em 05/12.)\n\n'
+          + CAB + ''.join(f"| `{n}` | `passada/{n}` | PixelLab `create_sound_effect` | {' | '.join(PX)} | prompt: \"{L23[toma(n)][1]}\"; aberto em estéreo, {F23[n]} (`_montar-passada.py`) |\n" for n in n23))
 d = open('docs/SONS.md', encoding='utf-8', newline='').read(); crlf = '\r\n' in d; d = d.replace('\r\n', '\n'); i = d.find('\n## As vozes dos chefões (02–03/12)'); d = (d[:i] if i >= 0 else d.rstrip('\n') + '\n') + texto; open('docs/SONS.md', 'w', encoding='utf-8', newline='').write(d.replace('\n', '\r\n') if crlf else d); print(len(nomes), 'linhas')

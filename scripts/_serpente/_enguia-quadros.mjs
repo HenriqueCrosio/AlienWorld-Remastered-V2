@@ -1,0 +1,15 @@
+// The eel's engine alone, frame by frame, as the game's canvases receive it (each step only its box is put back): strips of any moment, over a flat colour or a photo. What stays on the canvas when nothing is
+// drawn is a leftover (04/12, him: *"na raspada dela no buraco do lado esquerdo, fica um aro transparente no final das faíscas, fumaça"*).
+//   node --experimental-transform-types scripts/_serpente/_enguia-quadros.mjs <pasta> [--trecho mergulho] [--depois 0,0.5,1,…] [--ciclo 1]
+import { createRequire } from 'node:module'; import path from 'node:path'; import { mkdirSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
+const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d); const pasta = process.argv[2]; mkdirSync(pasta, { recursive: true });
+const P = (p) => import(pathToFileURL(path.resolve(`src/entities/serpente/enguia/${p}`)).href); const sharp = createRequire(import.meta.url)('sharp'); const { ARQUIVOS_ENGUIA } = await P('arquivos.ts'), { normaliza } = await P('fonte.ts'), { MotorEnguia } = await P('motor.ts'); const imgs = {};
+for (const [k, f] of Object.entries(ARQUIVOS_ENGUIA)) { const { data, info } = await sharp(`public/sprites/enguia/${f}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); imgs[k] = normaliza({ data: new Uint8Array(data), w: info.width, h: info.height }); }
+const lab = await sharp('public/sprites/serpente-rombo-labio.png').ensureAlpha().raw().toBuffer({ resolveWithObject: true }); const m = new MotorEnguia({ imgs, labio: { data: new Uint8Array(lab.data), w: lab.info.width, h: lab.info.height }, maquete: false });
+const W = 384, H = 216, telas = Object.fromEntries(['cima', 'labio', 'baixo'].map((k) => [k, new Uint8ClampedArray(W * H * 4)])); const alvo = arg('--trecho', 'mergulho'), dep = arg('--depois', '0,0.4,0.8,1.2,1.6,2,2.6,3.2,4,5').split(',').map(Number); let t0 = null, antes = null, n = 0, log = []; const fundo = [46, 52, 70];
+for (let k = 0; k < 30 * 120 && n < dep.length; k++) {
+  const r = m.passo({ t: k / 30, dt: 1 / 30, nave: { x: 70, y: 100 }, eventos: [] }); const c = r.caixa; if (c.x1 >= c.x0) for (const q of ['cima', 'labio', 'baixo']) { const b = r[q]; for (let y = c.y0; y <= c.y1; y++) telas[q].set(b.subarray((y * W + c.x0) * 4, (y * W + c.x1 + 1) * 4), (y * W + c.x0) * 4); } // (the worker crops the box: the engine's canvases are whole)
+  if (r.estado.trecho !== antes) { antes = r.estado.trecho; log.push(`${(k / 30).toFixed(1)} ${antes}`); if (antes === alvo && t0 === null) t0 = k / 30; }
+  if (t0 !== null && k / 30 - t0 >= dep[n]) { const o = Buffer.alloc(W * H * 3); for (let i = 0; i < W * H; i++) { let p = [...fundo]; for (const q of ['baixo', 'labio', 'cima']) { const a = telas[q][i * 4 + 3] / 255; p = p.map((v, z) => v + (telas[q][i * 4 + z] - v) * a); } o[i * 3] = p[0]; o[i * 3 + 1] = p[1]; o[i * 3 + 2] = p[2]; } await sharp(o, { raw: { width: W, height: H, channels: 3 } }).png().toFile(`${pasta}/${String(n).padStart(2, '0')}-${dep[n]}.png`); n++; }
+}
+console.log(log.join(' · '));

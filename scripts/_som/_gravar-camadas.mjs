@@ -1,7 +1,7 @@
 // EVERY LAYER ON ITS OWN, FROM THE SAME PLAY (03/12, to judge the document he brought: would the beds rise, the hole close, the track come back
 // faster?). The game as it is played, each group through a copy of the place's chain, with nothing stepping down for anything — so any rule of the
 // mix can be applied afterwards, on the same seconds (`_simular-mistura.py`). Channels: voice, her attacks, hits, place, engine, her bed, track, and what happens in the place (`fx.*`, `mundo.*`: inside the hits too).
-//   npm run dev, then  node scripts/_som/_gravar-camadas.mjs --onde f1|f2|f3|f4|torre1|besta1… --saida <pasta> [--seg 60] [--porta 5174] [--sem-musica]
+//   npm run dev, then  node scripts/_som/_gravar-camadas.mjs --onde f1|f2|f3|f4|torre1|besta1… --saida <pasta> [--seg 60] [--porta 5174] [--sem-musica] [--cartas WPN_001,WPN_002,EFF_001] [--nave interceptor|humana|alienigena]
 import { mkdirSync, writeFileSync, openSync, writeSync, closeSync } from 'node:fs';
 import { chromium } from 'playwright';
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
@@ -14,7 +14,7 @@ await page.goto(`http://localhost:${porta}/${fase ? '' : `?fase=${onde}&mao=real
 if (fase) {
   await page.waitForFunction(() => window.__game?.scene?.isActive('Menu'), null, { timeout: 120000 }); await page.waitForTimeout(1200); await page.keyboard.press('ArrowDown');
   // (the cards a run holds by then: the hits are part of what covers the place)
-  await page.evaluate((f) => { window.__som.contexto().resume(); window.__game.registry.set('cartas', [[], [], ['WPN_001', 'WPN_004'], ['WPN_001', 'WPN_002', 'WPN_004', 'EFF_001'], ['WPN_001', 'WPN_002', 'WPN_004', 'WPN_004', 'EFF_001', 'EFF_004', 'DEF_001']][f]); window.__game.scene.getScene('Menu').scene.start('Game', { stage: f, ship: 'interceptor' }); }, fase);
+  await page.evaluate(([f, mao, nave]) => { window.__som.contexto().resume(); window.__game.registry.set('cartas', [[], [], ['WPN_001', 'WPN_004'], ['WPN_001', 'WPN_002', 'WPN_004', 'EFF_001'], ['WPN_001', 'WPN_002', 'WPN_004', 'WPN_004', 'EFF_001', 'EFF_004', 'DEF_001']][f]); if (mao) window.__game.registry.set('cartas', mao.split(',')); window.__game.scene.getScene('Menu').scene.start('Game', { stage: f, ship: nave }); }, [fase, arg('--cartas', ''), arg('--nave', 'interceptor')]);
   await page.waitForFunction((f) => { const g = window.__game.scene; const s = g.getScene('Game'); return g.isActive('Game') && s.stage?.id === f && s.ship?.active; }, fase, { timeout: 60000 });
   await page.waitForFunction(() => window.__music.diagnostico().tocando, null, { timeout: 30000 }); await page.waitForTimeout(3000);
 } else {
