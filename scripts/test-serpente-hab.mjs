@@ -2,7 +2,9 @@
 // geometry, the missiles' slots. Later tasks append their own sections (the pixel layer, the beam's geometry, the
 // thermometer, and the ORACLES: the port of the beam and the gas against the approved mock's own logs).
 //   node scripts/test-serpente-hab.mjs
-import { HAB, cruza, porQuadro, chance, gerador, rodizio, alvosDoCerco, angulosDoLeque, vagasDosCasulos, inicioDoVao } from '../src/entities/serpente/numerosHab.ts';
+import { HAB, REGRAS_JOGO, cruza, porQuadro, chance, gerador, rodizio, alvosDoCerco, angulosDoLeque, vagasDosCasulos, inicioDoVao } from '../src/entities/serpente/numerosHab.ts';
+// (05/12: the game's beam crosses the crest and its thermometer is slower; the mock's rules here, so the rest is compared with it frame by frame — the game's own are tested where they are used)
+REGRAS_JOGO.feixeCruza = false; REGRAS_JOGO.termo = false;
 
 let falhas = 0;
 const ok = (c, m) => { console.log(c ? 'ok  ' : 'FALHA', m); if (!c) falhas++; };
@@ -178,6 +180,11 @@ ok(rodizio(['a', 'b', 'c'], 4) === 'b', 'o rodízio');
   ok(Math.abs(fx.x1) < 1e-9 && Math.abs(fx.y1 - 100) < 1e-9 && !fx.bate, 'o feixe vai da boca à borda esquerda');
   const desce = G.feixe({ x: 240, y: 100 }, Math.PI - 0.6);
   ok(desce.bate && Math.abs(desce.y1 - 150) < 1e-9, 'o feixe que desce para no casco (y 150) e marca que bateu');
+  // the game (05/12, him: *"se eu vou para baixo na direção do casco, a skill passa por trás do casco"*): it crosses the crest, scorches it where it crosses, and goes on to the screen's edge
+  REGRAS_JOGO.feixeCruza = true;
+  const cruza = G.feixe({ x: 240, y: 100 }, Math.PI - 0.6), xc = 240 + (Math.cos(Math.PI - 0.6) * 50) / Math.sin(Math.PI - 0.6);
+  ok(cruza.bate && Math.abs(cruza.xc - xc) < 1e-9 && Math.abs(cruza.y1 - 216) < 1e-9 && G.feixeNaCaixa(cruza, 6, 80, 101, 190, 199), 'no jogo o feixe ATRAVESSA a crista: marca onde a cruza e fere a nave embaixo dela');
+  REGRAS_JOGO.feixeCruza = false;
   ok(G.feixeNaCaixa(fx, 6, 50, 71, 104, 113) && !G.feixeNaCaixa(fx, 6, 50, 71, 107, 116), 'a faixa do feixe fere a caixa que ela toca, e só ela');
   const faixa = { cima: 0, meio: 12, baixo: 18 };
   ok(G.poseDe(faixa, 75) === 12 && G.poseDe(faixa, -10) === 0 && G.poseDe(faixa, 150) === 18, 'a pose: a borda em 75 é o meio, −10 é a cabeça erguida, 150 a baixada');
@@ -229,6 +236,10 @@ ok(rodizio(['a', 'b', 'c'], 4) === 'b', 'o rodízio');
   ok(Math.abs(U.v - 0.3) < 0.01, `esfria 0,04 por segundo (${U.v.toFixed(3)})`);
   U.zera(5);
   ok(U.v === 0 && U.estado === 'zera', 'a faísca zera');
+  // the game (05/12): the spark only cools it, and a shot heats it less (~30 shots; ~20 with the card)
+  const V = new Termometro(gerador(7));
+  V.esquenta(0, 0.5); V.esfria(1, HAB.gas.termoFaisca);
+  ok(Math.abs(V.v - 0.3) < 1e-9 && V.estado === 'zera' && Math.round(1 / HAB.gas.termoTiro) === 30 && Math.round(1 / (HAB.gas.termoTiro * HAB.gas.termoCarta)) === 20, 'no jogo a faísca só esfria o termômetro, e ele pede ~30 tiros (~20 com a carta)');
   const C = new Termometro(gerador(7)), est = [];
   C.acender(0);
   for (let t = 0; t < 0.5; t += 1 / 60) C.passo(t, 1 / 60, true, est);

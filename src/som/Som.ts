@@ -1,7 +1,7 @@
 import { AO_FUNDO, CHEFE_NO_VACUO, impulso, montarAcustica, type Acustica, type Lugar } from './acustica.ts';
 import { FLUXOS, SONS, type DefSom } from './catalogoSons.ts';
 import { CAUDA_DISTANCIA, meioDoLugar, perfilDaDistancia, type Meio } from './distancia.ts';
-import { ABRE, BURACO, LASTRO, LUGAR, LIMITADOR, MAKEUP_DO_LIMITADOR, MAKEUP_DO_MESTRE, MESTRE, buracoDoAmbiente, energiaDepois, ganhoAberto, ganhoDaCamada, ganhoDoLastro, realceDoLugar, type Camada, type Grupo, type Volumes } from './mixagem.ts';
+import { ABRE, ARMAS, BURACO, LASTRO, LUGAR, LIMITADOR, MAKEUP_DO_LIMITADOR, MAKEUP_DO_MESTRE, MESTRE, buracoDoAmbiente, energiaDepois, ganhoAberto, ganhoDaCamada, ganhoDoLastro, mediaDasArmas, realceDoLugar, recuoDasArmas, type Camada, type Grupo, type Volumes } from './mixagem.ts';
 import { abreEspaco } from './trilha.ts';
 import { PESO, decidir, sortearVariacao, type VozAtiva } from './vozes.ts';
 
@@ -48,6 +48,8 @@ export interface DiagnosticoSom {
   fala: { nome: string | null; aberta: number };
   /** how covered the place is (dBFS) and how much it was raised for it (dB) */
   lugarVivo: { cobertura: number; realce: number };
+  /** the weapons' running mean (dBFS) and how much they receded for it (dB, `ARMAS`) */
+  armas: { media: number; recuo: number };
   grupos: Record<Grupo, number>;
   /** Every name that started playing since the page opened, in order (the tests read it). */
   tocados: string[];
@@ -89,6 +91,8 @@ const DA_NAVE = /^(nave[.]((xaelo|charybdis)[.](tiro|ricochete)|terminus[.](rota
 const DO_LUGAR = /^(mundo[.]|fx[.]f[1-4][.])/;
 /** … but not the guns on the horizon: thirty a minute, they are a texture at the level he approved, and raised they filled the F1 by themselves */
 const TEXTURA = /^(fx[.]f1[.](artilharia|flak|explosao)|fx[.]f2[.](laser|martelo|metal)|mundo[.]f2[.]min)/;
+/** the gun, where it lands, and what the cards make of it: the weapons' own bus (`ARMAS`) */
+const ARMA = /^(nave[.]((xaelo|charybdis)[.](tiro|ricochete)|terminus[.](rotativa|chegada|ricochete)|drone)|acerto[.]|efeito[.]|explosao[.]carta$)/;
 /** the blasts the small things of the world do not start under */
 const GRANDE = /^(explosao\.(metalGrande|chefeFim|implosao|biomec)|bomba)/;
 /** the track as a cover of the place, dBFS: it sits at −24, and counts for less — the place is raised over the gun, beside the track */
@@ -184,12 +188,19 @@ export class Som {
   /** what happens in the scenery, on its own: it rises with what covers it (`LUGAR`); and where that cover is listened to — the hits, her attacks */
   private static lugarNo: GainNode | null = null;
   private static tirosNo: GainNode | null = null;
+  /** the weapons (`ARMAS`): what they sound like before their own gain, and the running mean of it */
+  private static armasNo: GainNode | null = null;
+  private static armasEscuta: AnalyserNode | null = null;
+  private static armasMedia = 0;
+  private static armasRecuo = 0;
+  private static armasFalta = 0;
   private static ouvidoNo: BiquadFilterNode | null = null;
   private static cobertura: AnalyserNode | null = null;
   private static coberturaDb = LUGAR.piso as number;
   private static realce = 0;
   private static lugarFalta = 0;
   private static readonly amostras = new Float32Array(2048);
+  private static readonly armasAmostras = new Float32Array(4096);
   /** what steps down while a boss speaks (`ABRE`): the action in two halves — her attacks, everything else —, the place, the engine, her bed */
   private static grupos = {} as Record<Grupo, GainNode>;
   private static acaoMudaNo: GainNode | null = null;
@@ -292,6 +303,10 @@ export class Som {
     Som.lugarNo.connect(Som.grupos.golpes);
     Som.tirosNo = ctx.createGain();
     Som.tirosNo.connect(Som.grupos.golpes);
+    Som.armasNo = ctx.createGain();
+    Som.armasNo.connect(Som.tirosNo);
+    Som.armasEscuta = ctx.createAnalyser();
+    Som.armasEscuta.fftSize = 4096;
     Som.cobertura = ctx.createAnalyser();
     Som.cobertura.fftSize = 2048;
     // (what listens to them does it as the place lets them through: without the rumble under ~80 Hz, that the ear hardly counts as cover)
@@ -481,7 +496,8 @@ export class Som {
     // (a contained boss may go a little past 1: its `ganhoNoVacuo` gives back what the cut took — measured, peak < −1 dB)
     const teto = chefeNoVacuo ? 1.5 : 1;
     ganho.gain.value = Math.min(teto, base * ganhoExtra);
-    ultimoNo.connect(def.camada !== 'acao' ? Som.barras[def.camada] : def.prioridade === 'chefe' ? Som.grupos.ataque : TEXTURA.test(nome) ? Som.grupos.golpes : DO_LUGAR.test(nome) ? Som.lugarNo! : Som.tirosNo!);
+    ultimoNo.connect(def.camada !== 'acao' ? Som.barras[def.camada] : def.prioridade === 'chefe' ? Som.grupos.ataque : TEXTURA.test(nome) ? Som.grupos.golpes : DO_LUGAR.test(nome) ? Som.lugarNo! : ARMA.test(nome) ? Som.armasNo! : Som.tirosNo!);
+    if (def.camada === 'acao' && def.prioridade !== 'chefe' && ARMA.test(nome)) ultimoNo.connect(Som.armasEscuta!);
     if (chefeNoVacuo && Som.salaChefe) ultimoNo.connect(Som.salaChefe);
     const voz: Voz = { id: Som.proxId++, nome, peso, inicio: agora, fim: laco ? Infinity : agora + buffer.duration / v.taxa, laco, fonte, ganho, ponte: !!def.ponte, tela: def.camada === 'interface' && !laco, base, teto, pan, largura, nivel, camada: def.camada, taxa: v.taxa, chefe: def.prioridade === 'chefe', abre: def.camada === 'voz' && !laco ? (def.abre ?? 1) : 0, dito: !laco && (def.camada === 'voz' || nome.startsWith('mundo.')) ? agora + ateDito(buffer) / v.taxa : 0 };
     fonte.onended = () => {
@@ -696,8 +712,25 @@ export class Som {
     if (Som.ctx && Som.cedeNo) rumo(Som.cedeNo.gain, k, Som.ctx.currentTime, ms);
   }
 
+  /** What is held recedes (`ARMAS`), every frame of a stage. */
+  private static seguirArmas(dt: number): void {
+    if (!Som.ctx || !Som.armasEscuta || !Som.armasNo) return;
+    Som.armasFalta -= dt;
+    if (Som.armasFalta > 0) return;
+    Som.armasFalta = ARMAS.cada;
+    Som.armasEscuta.getFloatTimeDomainData(Som.armasAmostras);
+    let e = 0;
+    for (const v of Som.armasAmostras) e += v * v;
+    Som.armasMedia = mediaDasArmas(Som.armasMedia, e / Som.armasAmostras.length, ARMAS.cada);
+    const r = recuoDasArmas(10 * Math.log10(Som.armasMedia + 1e-9));
+    if (Math.abs(r - Som.armasRecuo) < 0.15) return;
+    Som.armasRecuo = r;
+    rumo(Som.armasNo.gain, 10 ** (-r / 20), Som.ctx.currentTime, ARMAS.rampaMs);
+  }
+
   /** The place follows what covers it (`LUGAR`), every frame of a stage: the guns and the attacks as they sound now, and the track. */
   static seguirLugar(dt: number): void {
+    Som.seguirArmas(dt);
     const ctx = Som.ctx;
     if (!ctx || !Som.cobertura || !Som.lugarNo) return;
     Som.lugarFalta -= dt;
@@ -1035,6 +1068,9 @@ export class Som {
     Som.vez++;
     Som.demanda.clear();
     Som.realce = 0;
+    Som.armasMedia = 0;
+    Som.armasRecuo = 0;
+    if (Som.armasNo && Som.ctx) rumo(Som.armasNo.gain, 1, Som.ctx.currentTime, 0);
     Som.ritmoDaNave = 1;
     Som.coberturaDb = LUGAR.piso;
     if (Som.ctx && Som.lugarNo) rumo(Som.lugarNo.gain, 1, Som.ctx.currentTime, 0);
@@ -1153,6 +1189,7 @@ export class Som {
       carregados: [Object.keys(SONS).filter((n) => Som.cache?.get(chaveSom(n)) instanceof AudioBuffer).length, Object.values(SONS).filter((d) => !d.sobDemanda).length],
       fala: { nome: Som.falando(), aberta: Som.falaAberta() },
       lugarVivo: { cobertura: Som.coberturaDb, realce: Som.realce },
+      armas: { media: 10 * Math.log10(Som.armasMedia + 1e-9), recuo: Som.armasRecuo },
       grupos: Object.fromEntries(GRUPOS.map((g) => [g, Som.grupos[g]?.gain.value ?? 1])) as Record<Grupo, number>,
       tocados: [...Som.tocados],
       lastro: { energia: Som.ctx ? energiaDepois(Som.energia, Som.ctx.currentTime - Som.energiaEm) : 0, tocando: !!Som.lastroLaco },

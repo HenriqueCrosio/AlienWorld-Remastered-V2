@@ -55,6 +55,8 @@ export interface StageBoss {
    * explosões e o estouro final e só fecha. Ausente = a morte de sempre (o `damage` que devolve true).
    */
   readonly morteAcabou?: boolean;
+  /** 05/12: the breach she died in outlives her — the way down into the Leviathan (`fx/descidaRombo.ts`): its middle, the crest, and its lip (no longer the boss's to destroy) */
+  soltarRombo?(): { x: number; crista: number; labio: Phaser.GameObjects.Image | null };
   /**
    * O que o chefão põe na arena que FERE POR CONTATO mas NÃO é alvo — a serra do guardião da Fase 4.
    * A cena liga um `overlap` com a nave e mais nada: ninguém registra as balas do jogador contra este

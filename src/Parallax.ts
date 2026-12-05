@@ -2148,6 +2148,30 @@ export class Parallax {
     });
   }
 
+  /**
+   * THE CUT (05/12, the F1's climb — `scenes/subidaF1.ts`): behind the black the world is space at once — what `breakAtmosphere` and its mist do in ~5.8 s, done in one frame (no crossing: the black
+   * already separates the two).
+   */
+  saltarParaOEspaco(): void {
+    const terreno = this.layers.filter((l) => l.terreno);
+    const alvos: Phaser.GameObjects.GameObject[] = [...terreno.flatMap((l) => l.sprites), ...(this.ground ? [this.ground] : []), ...(this.groundRim ? [this.groundRim] : [])];
+    this.scene.tweens.killTweensOf(alvos);
+    for (const o of alvos) (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0);
+    this.chao?.cair(true);
+    for (const l of terreno) { l.gap = [1e9, 1e9]; l.alpha = 0; }
+    this.scene.tweens.killTweensOf([this.moon, this.leviathan]);
+    if (!this.zeroGBg) this.moon.setAlpha(1);
+    this.leviathan.setAlpha(this.leviLonge ? LEVI_LONGE.f1.alpha : 0.55);
+    if (!this.zeroGBg) return;
+    this.exiting = true;
+    const fora: Phaser.GameObjects.GameObject[] = [...this.fog.map((f) => f.ts), ...this.rays.map((r) => r.img), ...this.paintedBg, ...(this.groundFront ? [this.groundFront] : []), ...this.brumaF1.map((b) => b.ts)];
+    this.scene.tweens.killTweensOf(fora);
+    for (const o of fora) (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0);
+    if (this.horizonte) { this.scene.tweens.killTweensOf(this.horizonte.saida); this.horizonte.saida.v = 0; }
+    this.scene.tweens.killTweensOf(this.zeroGBg);
+    this.zeroGBg.setAlpha(1);
+  }
+
   /** A atmosfera rompeu: o TERRENO fica para trás. A nebulosa e o planeta continuam. */
   breakAtmosphere(): void {
     const terreno = this.layers.filter((l) => l.terreno);

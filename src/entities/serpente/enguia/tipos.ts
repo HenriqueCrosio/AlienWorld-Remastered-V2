@@ -14,7 +14,7 @@ export interface Img {
   h: number;
 }
 
-export type Hab = 'fusao' | 'canos' | 'eco' | 'presa' | 'desfaz' | 'resto' | 'fim';
+export type Hab = 'fusao' | 'canos' | 'eco' | 'suspiro' | 'presa' | 'desfaz' | 'resto' | 'fim';
 
 /** one stretch of the choreography: a pause or a move along the path (the mock's `trechos`) */
 export interface Trecho {

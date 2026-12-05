@@ -70,9 +70,9 @@ const FOLHA_1_NAVE: Record<string, DefSom> = {
   'nave.xaelo.tiro': daNave('nave/nave.xaelo.tiro', 0.2, 4, 0.04, 0.1),
   // (the engines: sheet 9, his choices 18/11 — the X-AELO's C, the TERMINUS's C, the Manta's D)
   'nave.xaelo.motor': motor('motores/nave.xaelo.motor', 0.51),
-  'nave.xaelo.atingida': daNave('nave/nave.xaelo.atingida', 0.8, 2),
-  'nave.xaelo.vida': daNave('nave/nave.xaelo.vida', 0.75),
-  'nave.xaelo.morte': daNave('nave/nave.xaelo.morte', 1),
+  'nave.xaelo.atingida': daNave('nave/nave.xaelo.atingida', 0.361, 2),
+  'nave.xaelo.vida': daNave('nave/nave.xaelo.vida', 0.422),
+  'nave.xaelo.morte': daNave('nave/nave.xaelo.morte', 0.457),
   // THE TERMINUS SHOT IS A ROTARY GUN (16/11, his idea, sheet 7): the M2 while the trigger is held (spin-up, loop,
   // spin-down — `WeaponSystem.somRotativo`), and on the RELEASE the A1 arrives (the A-10 buzz, the sound that travelled):
   // the PEAK in the atmosphere, the burst through the hull in space. No `nave.terminus.tiro` any more.
@@ -85,14 +85,14 @@ const FOLHA_1_NAVE: Record<string, DefSom> = {
   'nave.terminus.chegada.pico': daNave('terminus-rotativa/nave.terminus.chegada.pico', 0.45, 2, 0.03, 0.08),
   'nave.terminus.chegada.casco': daNave('terminus-rotativa/nave.terminus.chegada.casco', 0.3, 2, 0.03, 0.08),
   'nave.terminus.motor': motor('motores/nave.terminus.motor', 0.43),
-  'nave.terminus.atingida': daNave('nave/nave.terminus.atingida', 0.8, 2),
-  'nave.terminus.vida': daNave('nave/nave.terminus.vida', 0.75),
-  'nave.terminus.morte': daNave('nave/nave.terminus.morte', 1),
+  'nave.terminus.atingida': daNave('nave/nave.terminus.atingida', 0.379, 2),
+  'nave.terminus.vida': daNave('nave/nave.terminus.vida', 0.417),
+  'nave.terminus.morte': daNave('nave/nave.terminus.morte', 0.569),
   'nave.charybdis.tiro': daNave('nave/nave.charybdis.tiro', 0.22, 4, 0.04, 0.1),
   'nave.charybdis.motor': motor('motores/nave.charybdis.motor', 0.29),
-  'nave.charybdis.atingida': daNave('nave/nave.charybdis.atingida', 0.8, 2),
-  'nave.charybdis.vida': daNave('nave/nave.charybdis.vida', 0.75),
-  'nave.charybdis.morte': daNave('nave/nave.charybdis.morte', 1),
+  'nave.charybdis.atingida': daNave('nave/nave.charybdis.atingida', 0.405, 2),
+  'nave.charybdis.vida': daNave('nave/nave.charybdis.vida', 0.417),
+  'nave.charybdis.morte': daNave('nave/nave.charybdis.morte', 0.495),
   'nave.missil.lancar': daNave('nave/nave.missil.lancar', 0.55, 3, 0.03, 0.08),
   'nave.missil.travar': daNave('nave/nave.missil.travar', 0.4, 2),
   'nave.drone.tiro': daNave('nave/nave.drone.tiro', 0.13, 3, 0.05, 0.1),
@@ -105,10 +105,10 @@ const FOLHA_1_NAVE: Record<string, DefSom> = {
   'nave.flare.soltar': daNave('nave/nave.flare.soltar', 0.55, 2),
   // the Aurora's last blast in cutscene 1 (16/11, him: *"continua bem estilo de atmosfera, quero um bum oco e abafado"*):
   // the boss's end cut to its low body, hollowed, its open-air tail removed, a sub thump under it
-  'momento.aurora.fim': { arquivo: 'momentos/momento.aurora.fim', camada: 'acao', volume: 1, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena' },
-  'momento.f1.estrondo': { arquivo: 'nave/momento.f1.estrondo', camada: 'acao', volume: 0.9, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
+  'momento.aurora.fim': { arquivo: 'momentos/momento.aurora.fim', camada: 'acao', volume: 0.55, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena' },
+  'momento.f1.estrondo': { arquivo: 'nave/momento.f1.estrondo', camada: 'acao', volume: 0.542, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
   // (18/11, him: the boom stays with the TERMINUS, *"acrescentar aquele flyby da falcon para quem escolhe a X-aelo"*)
-  'momento.f1.estrondo.xaelo': { arquivo: 'cutscenes/fim.sobrevoo.xaelo', camada: 'acao', volume: 0.715, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
+  'momento.f1.estrondo.xaelo': { arquivo: 'cutscenes/fim.sobrevoo.xaelo', camada: 'acao', volume: 0.467, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', ponte: true },
 };
 
 /** A one-shot of the world (explosions, effects, hits): `prioridade` says who may push it out under the voice cap. */
@@ -122,15 +122,15 @@ const doMundo = (arquivo: string, volume: number, vozes: number, prioridade: Def
  * 2b) and enter when he chooses. The hits play on EVERY shot that lands: low, many voices, the widest variation.
  */
 const FOLHA_2_EXPLOSOES: Record<string, DefSom> = {
-  'explosao.perigo': doMundo('explosoes/explosao.perigo', 0.75, 4, 'inimigo'),
-  'explosao.metalGrande': doMundo('explosoes/explosao.metalGrande', 0.72, 3, 'inimigo', 0.04, 0.08),
-  'explosao.chefeFim': doMundo('explosoes/explosao.chefeFim', 1, 1, 'chefe', 0, 0),
-  'explosao.luz': doMundo('explosoes/explosao.luz', 0.6, 4, 'inimigo'),
-  'explosao.biomec': doMundo('explosoes/explosao.biomec', 0.8, 5, 'inimigo', 0.04, 0.08),
+  'explosao.perigo': doMundo('explosoes/explosao.perigo', 0.61, 4, 'inimigo'),
+  'explosao.metalGrande': doMundo('explosoes/explosao.metalGrande', 0.528, 3, 'inimigo', 0.04, 0.08),
+  'explosao.chefeFim': doMundo('explosoes/explosao.chefeFim', 0.507, 1, 'chefe', 0, 0),
+  'explosao.luz': doMundo('explosoes/explosao.luz', 0.466, 4, 'inimigo'),
+  'explosao.biomec': doMundo('explosoes/explosao.biomec', 0.586, 5, 'inimigo', 0.04, 0.08),
   'explosao.carne': doMundo('explosoes/explosao.carne', 0.65, 4, 'inimigo'),
   'explosao.rocha': doMundo('explosoes/explosao.rocha', 0.75, 4, 'inimigo'),
   'explosao.carta': doMundo('explosoes/explosao.carta', 0.6, 4, 'jogador', 0.05, 0.1),
-  'explosao.implosao': doMundo('explosoes/explosao.implosao', 1, 1, 'cena', 0, 0),
+  'explosao.implosao': doMundo('explosoes/explosao.implosao', 0.631, 1, 'cena', 0, 0),
   'efeito.incendiar': doMundo('explosoes/efeito.incendiar', 0.4, 3, 'jogador', 0.05, 0.1),
   'efeito.combustao': doMundo('explosoes/efeito.combustao', 0.55, 3, 'jogador', 0.05, 0.1),
   'efeito.sobrecarga': doMundo('explosoes/efeito.sobrecarga', 0.6, 2, 'jogador', 0.04, 0.08),
@@ -192,7 +192,7 @@ const FOLHA_3_INIMIGOS: Record<string, DefSom> = {
   'sensor.acordar': { ...doMundo('inimigos/sensor.acordar', 0.45, 2, 'inimigo', 0.03, 0.08), passaBaixa: 4500 },
   'sensor.pavio': doMundo('inimigos/sensor.pavio', 0.45, 3, 'inimigo', 0.02, 0.05),
   // under the ship's own "hit" (the rock colliding in the vacuum: only what comes through the hull)
-  'perigo.impacto': doMundo('inimigos/perigo.impacto', 0.75, 1, 'jogador', 0.04, 0.08),
+  'perigo.impacto': doMundo('inimigos/perigo.impacto', 0.355, 1, 'jogador', 0.04, 0.08),
   'porta.romper': doMundo('inimigos/porta.romper', 0.6, 1, 'cena', 0.03, 0.08),
   'esfincter.gas': { arquivo: 'inimigos/esfincter.gas', camada: 'acao', volume: 0.6, vozes: 1, variacao: { tom: 0, vol: 0 }, prioridade: 'cena', laco: true },
   'esfincter.acender': doMundo('inimigos/esfincter.acender', 0.85, 1, 'cena', 0, 0),
@@ -334,9 +334,9 @@ const FOLHA_5B_SERPENTE: Record<string, DefSom> = {
   'enguia.eco.leitura': S5B('enguia.eco.leitura', 0.45),
   'enguia.eco.estouro': S5B('enguia.eco.estouro', 0.446, 3, 0.05, 0.1),
   'enguia.anel': S5B('enguia.anel', 0.75, 2),
-  'enguia.presa': S5B('enguia.presa', 0.8, 1, 0, 0),
+  'enguia.presa': S5B('enguia.presa', 0.553, 1, 0, 0),
   'enguia.desfaz': S5B('enguia.desfaz', 0.75, 1, 0, 0, 5000),
-  'enguia.afunda': S5B('enguia.afunda', 0.75, 1, 0, 0),
+  'enguia.afunda': S5B('enguia.afunda', 0.447, 1, 0, 0),
 };
 
 /**
@@ -380,7 +380,7 @@ const FOLHA_5C_NUCLEO: Record<string, DefSom> = {
   // início ficam mais fortes" — the heart (heard only in the dark) 0.27/0.35 → 0.6/0.75 (+7 dB)
   'predador.pulso': S5C('predador.pulso', 0.6, 1, 0.02, 0.05),
   'predador.pulso2': S5C('predador.pulso2', 0.75, 1, 0.02, 0.05),
-  'predador.morte': S5C('predador.morte', 0.9, 1, 0, 0),
+  'predador.morte': S5C('predador.morte', 0.524, 1, 0, 0),
   // ROUND 2 (17/11, him: *"F para o urro, e E e D em outros momentos. Podem até entrar antes mesmo do encontro, para
   // mostrar que o jogador se aproxima de algo infernal"*): the F is his arrival; the E when he turns to phase 2, the D
   // when he leaves the screen; and the same D and E FAR AWAY on the way to the core (`StageDirector`, the `urro` event:
@@ -428,7 +428,7 @@ const FOLHA_6_INTERFACE: Record<string, DefSom> = {
   'estrela.pegar3': DA_TELA('estrela.pegar3', 0.7),
   'estrela.completa': DA_TELA('estrela.completa', 0.55),
   'vida.extra': DA_TELA('vida.extra', 0.55),
-  'ui.navePerdida': DA_TELA('ui.navePerdida', 0.6),
+  'ui.navePerdida': DA_TELA('ui.navePerdida', 0.41),
   'resultado.fase': DA_TELA('resultado.fase', 0.6),
   'resultado.conta': { ...DA_TELA('resultado.conta', 0.35), laco: true },
   'resultado.medalha': DA_TELA('resultado.medalha', 0.6),
@@ -449,48 +449,48 @@ const DA_CENA = (nome: string, volume: number, vozes = 1, tom = 0, vol = 0): Def
 // (the volumes measured in their places, 17/11 — `_medir-chefes.mjs --cena`: the beats ~-10/-13 LUFS, the big moments
 // -7/-9, the wound "almost nothing" ~-15, the ships' versions matched to each other)
 const FOLHA_7_CUTSCENES: Record<string, DefSom> = {
-  'momento.f1.saida.xaelo': DA_CENA('momento.f1.saida.xaelo', 0.738),
-  'momento.f1.saida.terminus': DA_CENA('momento.f1.saida.terminus', 0.8),
+  'momento.f1.saida.xaelo': DA_CENA('momento.f1.saida.xaelo', 0.262),
+  'momento.f1.saida.terminus': DA_CENA('momento.f1.saida.terminus', 0.353),
   'cut.piloto': DA_CENA('cut.piloto', 0.36),
-  'cut.pouso.descida.xaelo': DA_CENA('cut.pouso.descida.xaelo', 0.705),
-  'cut.pouso.descida.terminus': DA_CENA('cut.pouso.descida.terminus', 1),
-  'cut.pouso.toque.xaelo': DA_CENA('cut.pouso.toque.xaelo', 0.894),
-  'cut.pouso.toque.terminus': DA_CENA('cut.pouso.toque.terminus', 1),
-  'cut.decolagem.xaelo': DA_CENA('cut.decolagem.xaelo', 1),
-  'cut.decolagem.terminus': DA_CENA('cut.decolagem.terminus', 0.911),
-  'cut.aurora.capitania': DA_CENA('cut.aurora.capitania', 0.49),
-  'cut.doca.alarme': DA_CENA('cut.doca.alarme', 0.86),
-  'cut.doca.cabos': DA_CENA('cut.doca.cabos', 1),
-  'cut.doca.afunda': DA_CENA('cut.doca.afunda', 0.647),
-  'cut.doca.afunda2': DA_CENA('cut.doca.afunda2', 0.592),
+  'cut.pouso.descida.xaelo': DA_CENA('cut.pouso.descida.xaelo', 0.226),
+  'cut.pouso.descida.terminus': DA_CENA('cut.pouso.descida.terminus', 0.32),
+  'cut.pouso.toque.xaelo': DA_CENA('cut.pouso.toque.xaelo', 0.317),
+  'cut.pouso.toque.terminus': DA_CENA('cut.pouso.toque.terminus', 0.335),
+  'cut.decolagem.xaelo': DA_CENA('cut.decolagem.xaelo', 0.412),
+  'cut.decolagem.terminus': DA_CENA('cut.decolagem.terminus', 0.35),
+  'cut.aurora.capitania': DA_CENA('cut.aurora.capitania', 0.251),
+  'cut.doca.alarme': DA_CENA('cut.doca.alarme', 0.451),
+  'cut.doca.cabos': DA_CENA('cut.doca.cabos', 0.653),
+  'cut.doca.afunda': DA_CENA('cut.doca.afunda', 0.448),
+  'cut.doca.afunda2': DA_CENA('cut.doca.afunda2', 0.382),
   // 20/11, him: *"um som agudo altissimo [...] Um assovio alto, quero que corte isso ou abafe ele"*: the alarm carries a
   // steady 3.8 kHz whistle (+27 dB over its spectrum, harmonics at 8 and 12 kHz); its own low-pass takes the whistle
   // down ~15 dB and the body ~1 dB (measured on the file)
   'cut.leviata.alerta': { ...DA_CENA('cut.leviata.alerta', 0.42), passaBaixa: 1800 },
-  'cut.leviata.derrapagem': DA_CENA('cut.leviata.derrapagem', 0.933),
-  'cut.leviata.colapso': DA_CENA('cut.leviata.colapso', 0.615),
-  'cut.leviata.colapso2': DA_CENA('cut.leviata.colapso2', 0.692),
-  'cut.leviata.engolida': DA_CENA('cut.leviata.engolida', 0.61),
+  'cut.leviata.derrapagem': DA_CENA('cut.leviata.derrapagem', 0.531),
+  'cut.leviata.colapso': DA_CENA('cut.leviata.colapso', 0.451),
+  'cut.leviata.colapso2': DA_CENA('cut.leviata.colapso2', 0.562),
+  'cut.leviata.engolida': DA_CENA('cut.leviata.engolida', 0.394),
   'cut.leviata.selar': DA_CENA('cut.leviata.selar', 0.55, 3, 0.05, 0.1),
   // 20/11, him: the first scene (the ship sucked out) *"muito altos, diminuir um pouco apenas, não muito"*: −1.7 dB
-  'fim.rasgo': DA_CENA('fim.rasgo', 0.861),
-  'fim.descompressao': DA_CENA('fim.descompressao', 0.87),
+  'fim.rasgo': DA_CENA('fim.rasgo', 0.519),
+  'fim.descompressao': DA_CENA('fim.descompressao', 0.518),
   'fim.ferida': DA_CENA('fim.ferida', 0.235),
   'fim.ferida2': DA_CENA('fim.ferida2', 0.264),
-  'fim.queda': DA_CENA('fim.queda', 0.962),
-  'fim.sobrevoo.xaelo': DA_CENA('fim.sobrevoo.xaelo', 0.7),
-  'fim.sobrevoo.terminus': DA_CENA('fim.sobrevoo.terminus', 0.75),
+  'fim.queda': DA_CENA('fim.queda', 0.573),
+  'fim.sobrevoo.xaelo': DA_CENA('fim.sobrevoo.xaelo', 0.422),
+  'fim.sobrevoo.terminus': DA_CENA('fim.sobrevoo.terminus', 0.484),
   'fim.apaga': DA_CENA('fim.apaga', 0.34),
   'fim.apaga2': DA_CENA('fim.apaga2', 1),
   // ROUND 2 (17/11): the MANTA's own (*"falta a Manta"*) — its way out of the F1 is kept for later (him: *"ela só
   // aparece na doca da Fase 2. Mas deixe guardado"*: today it never plays) — and the fall redone (*"engine falhando"*)
   // (measured, matched to the X-AELO's and the TERMINUS's)
-  'momento.f1.saida.charybdis': DA_CENA('momento.f1.saida.charybdis', 0.69),
-  'fim.sobrevoo.charybdis': DA_CENA('fim.sobrevoo.charybdis', 0.65),
-  'cut.pouso.descida.charybdis': DA_CENA('cut.pouso.descida.charybdis', 0.802),
-  'cut.pouso.toque.charybdis': DA_CENA('cut.pouso.toque.charybdis', 0.802),
-  'cut.decolagem.charybdis': DA_CENA('cut.decolagem.charybdis', 0.855),
-  'cut.leviata.queda': DA_CENA('cut.leviata.queda', 0.773),
+  'momento.f1.saida.charybdis': DA_CENA('momento.f1.saida.charybdis', 0.397),
+  'fim.sobrevoo.charybdis': DA_CENA('fim.sobrevoo.charybdis', 0.366),
+  'cut.pouso.descida.charybdis': DA_CENA('cut.pouso.descida.charybdis', 0.25),
+  'cut.pouso.toque.charybdis': DA_CENA('cut.pouso.toque.charybdis', 0.331),
+  'cut.decolagem.charybdis': DA_CENA('cut.decolagem.charybdis', 0.373),
+  'cut.leviata.queda': DA_CENA('cut.leviata.queda', 0.482),
 };
 
 /**
@@ -627,7 +627,7 @@ const DO_FINAL = (nome: string, volume: number): DefSom => ({ ...DA_CENA(nome, v
 const FUNDO_DO_FINAL = (nome: string, volume: number): DefSom => ({ ...FUNDO(nome, volume), arquivo: `final/${nome}` });
 const FOLHA_10_FINAL: Record<string, DefSom> = {
   // 20/11, him: *"decente, um pouco alto, mas nada de mais"*: −1.4 dB
-  'fim.impacto': DO_FINAL('fim.impacto', 1),
+  'fim.impacto': DO_FINAL('fim.impacto', 0.596),
   'amb.fim.ferida': FUNDO_DO_FINAL('amb.fim.ferida', 0.27),
   'amb.fim.queda': FUNDO_DO_FINAL('amb.fim.queda', 0.26),
   // the surface, his "A e C": the colony burning from the impact, then the dawn's wind as the lava cools (the result
@@ -801,7 +801,7 @@ const FOLHA_20_VOZES: Record<string, DefSom> = {
   'voz.besta.chega': VOZ('besta.chega', 0.72),
   'voz.besta.coracao': VOZ('besta.coracao', 0.72),
   'voz.besta.fase2': VOZ('besta.fase2', 0.72),
-  'voz.besta.morte': VOZ('besta.morte', 0.72),
+  'voz.besta.morte': VOZ('besta.morte', 0.546),
   'voz.besta.olhos': VOZ('besta.olhos', 0.5, 0.6),
   'voz.besta.provoca1': VOZ('besta.provoca1', 0.72),
   'voz.besta.provoca2': VOZ('besta.provoca2', 0.72),
@@ -809,7 +809,7 @@ const FOLHA_20_VOZES: Record<string, DefSom> = {
   'voz.besta.provoca4': VOZ('besta.provoca4', 0.72),
   'voz.besta.provoca5': VOZ('besta.provoca5', 0.72),
   'voz.besta.sede': VOZ('besta.sede', 0.72),
-  'voz.enguia.morte': VOZ('enguia.morte', 0.72),
+  'voz.enguia.morte': VOZ('enguia.morte', 0.546),
   'voz.enguia.rosnado1': VOZ('enguia.rosnado1', 0.62),
   'voz.enguia.rosnado2': VOZ('enguia.rosnado2', 0.62),
   'voz.enguia.rosnado3': VOZ('enguia.rosnado3', 0.62),
@@ -840,7 +840,7 @@ const FOLHA_20_VOZES: Record<string, DefSom> = {
   'voz.torre.luta1': VOZ('torre.luta1', 0.62),
   'voz.torre.luta2': VOZ('torre.luta2', 0.62),
   'voz.torre.luta3': VOZ('torre.luta3', 0.62),
-  'voz.torre.morte': VOZ('torre.morte', 0.72),
+  'voz.torre.morte': VOZ('torre.morte', 0.559),
   'voz.torre.raiva': VOZ('torre.raiva', 0.72),
 };
 
@@ -1059,7 +1059,28 @@ const FOLHA_22_CENAS: Record<string, DefSom> = {
   'mundo.cut.fCostela': S22('fCostela', 0.2),
 };
 
-export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_21_MUNDO, ...FOLHA_22_CENAS, ...FOLHA_20_VOZES, ...FOLHA_19_PRESENCA, ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
+/**
+ * SHEET 23 — STAGE 5's PASS (04/12): the serpent dying into the eel (`serpente/cenaFusao.ts`), the blackout of the Guardian (`cenaBesta.ts`). Takes of his PixelLab account (`assets/raw/sons/passada`), put
+ * together by `scripts/_som/_montar-passada.py`.
+ */
+const S23 = (nome: string, volume: number, vozes = 1, tom = 0.02, vol = 0.05): DefSom => doChefe(`passada/${nome}`, volume, vozes, tom, vol);
+const FOLHA_23_PASSADA: Record<string, DefSom> = {
+  'serpente.morre.agonia': S23('serpente.morre.agonia', 0.358),
+  'serpente.morre.tranco1': S23('serpente.morre.tranco1', 0.600),
+  'serpente.morre.tranco2': S23('serpente.morre.tranco2', 0.638),
+  'serpente.morre.gases': S23('serpente.morre.gases', 0.291),
+  'serpente.morre.silencio': S23('serpente.morre.silencio', 0.395),
+  'serpente.morre.suga': S23('serpente.morre.suga', 0.614),
+  'enguia.irrompe': S23('enguia.irrompe', 0.675),
+  'besta.troca.apaga': S23('besta.troca.apaga', 0.607),
+  'besta.troca.sirene': S23('besta.troca.sirene', 0.183),
+  'besta.troca.giro': S23('besta.troca.giro', 0.082),
+  'besta.troca.passos': S23('besta.troca.passos', 0.344),
+  'besta.troca.osso': S23('besta.troca.osso', 0.436),
+  'besta.troca.acende': S23('besta.troca.acende', 0.493),
+};
+
+export const SONS: Record<string, DefSom> = comVacuo({ ...FOLHA_23_PASSADA, ...FOLHA_21_MUNDO, ...FOLHA_22_CENAS, ...FOLHA_20_VOZES, ...FOLHA_19_PRESENCA, ...FOLHA_8_AMBIENTE, ...FOLHA_1_NAVE, ...FOLHA_2_EXPLOSOES, ...FOLHA_3_INIMIGOS, ...FOLHA_4_ELITES, ...FOLHA_5A_MAQUINAS, ...FOLHA_5B_SERPENTE, ...FOLHA_5C_NUCLEO, ...FOLHA_15_COLEIRA, ...FOLHA_18_BESTA, ...FOLHA_6_INTERFACE, ...FOLHA_7_CUTSCENES, ...FOLHA_10_FINAL });
 
 /** Every problem of a catalogue, as text (empty = valid). `existe` receives a path under `public/sfx/`. */
 export function validarCatalogo(sons: Record<string, DefSom>, existe: (caminho: string) => boolean, creditos: string): string[] {

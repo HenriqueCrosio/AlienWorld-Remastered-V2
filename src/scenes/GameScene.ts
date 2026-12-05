@@ -61,7 +61,9 @@ import { SandboxArena } from '../systems/SandboxArena';
 import { Medidas } from '../systems/Medidas';
 import type { GanchoRegistro } from '../dev/registro/tipos.ts';
 import { PecasEmJogo, colecaoCompleta, reiniciarJogada, temUmUp } from '../pecas';
-import { resetBody, type ConduçãoId, type FlightController } from '../flight/FlightController';
+import { resetBody, type ConduçãoId, type FlightController, type InputState } from '../flight/FlightController';
+import { SUBIDA, SubidaF1 } from './subidaF1';
+import { DescidaRombo } from '../fx/descidaRombo';
 import { FlapController } from '../flight/FlapController';
 import { FreeController } from '../flight/FreeController';
 import { NUMEROS } from '../data/numerosCartas';
@@ -73,6 +75,10 @@ import { MorteDaNave, type OpcoesMorte } from '../systems/morte/MorteDaNave';
 import { MORTE, ESTILOS_MORTE, estiloDaNave, type EstiloMorte } from '../systems/morte/numerosMorte';
 import { Destrocos } from '../systems/morte/Destrocos';
 import { ENGUIA } from '../f3/enguiaCilindro';
+import { contatoNaTela, foraDaTela } from '../systems/telaVisivel';
+import { CampoDaBorda, REPULSAO, type Ima } from '../flight/repulsao';
+import { INVESTIDA } from '../data/numerosInvestida';
+import { pontaDeLanca } from '../entities/investida';
 import { PresencaDoChefe } from '../som/PresencaDoChefe';
 import { AmbienteDaFase } from '../som/AmbienteDaFase';
 import { CENA_DEPOIS, MOTOR, motorTosse, motorVivo, sonsDaCena } from '../som/regrasMundo';
@@ -375,6 +381,17 @@ export class GameScene extends Phaser.Scene {
   /** Segundos com a CAVERNA aberta (21/10): o horizonte da F1 recebe o relógio da fase menos isto. */
   private tempoNaCaverna = 0;
   private subidaAngulo0 = 0;
+  /** 05/12: the ship flown by a script (the F1's climb, the way down the breach): no key reaches it and its body is off */
+  private piloto: ((dt: number) => void) | null = null;
+  private subida: SubidaF1 | null = null;
+  private descida: DescidaRombo | null = null;
+  /** the eel is dead and her breach is the way on: the world does not move again */
+  private saidaPeloRombo = false;
+  /** what was on the scene before the Tower began to die (the climb's black hides what the fight left: `cortarParaASubida`) */
+  private antesDaMorte: Set<Phaser.GameObjects.GameObject> | null = null;
+  private static readonly SEM_COMANDO: InputState = { up: false, down: false, left: false, right: false, flapPressed: false, firing: false, bombPressed: false, dashPressed: false };
+  /** 05/12: the arrow over the breach comes this long after the eel's death is over (ms) */
+  private static readonly SETA_DEPOIS_MS = 700;
   /** A hitbox da nave do jogador — IGUAL para toda nave e todo tier (ver o `setSize` no `create`). */
   private static readonly HITBOX_NAVE = { w: 21, h: 9 } as const;
 
@@ -430,6 +447,10 @@ export class GameScene extends Phaser.Scene {
     this.barraAranha = null;
     this.waves = [];
     this.enxame = [];
+    // (04/12: the scene object is reused — what belongs to the run before must not stay)
+    this.rapidos.clear();
+    this.rastroRapido = null;
+    this.ima = null;
     this.propRate = 0;
     this.propMix = [];
     this.propTimer = 0;
@@ -445,6 +466,11 @@ export class GameScene extends Phaser.Scene {
     this.mareParesEmergindo = 0;
     this.elapsed = 0;
     this.subidaDesde = -1;
+    this.piloto = null;
+    this.subida = null;
+    this.descida = null;
+    this.saidaPeloRombo = false;
+    this.antesDaMorte = null;
     this.tempoNaCaverna = 0;
     this.clockOffset = 0;
     this.score = 0;
@@ -894,14 +920,14 @@ export class GameScene extends Phaser.Scene {
       this.weapons.bullets,
       this.terrain.props,
       (b, p) => this.bulletHitProp(b as Phaser.Physics.Arcade.Sprite, p as Phaser.Physics.Arcade.Sprite),
-      (_b, p) => TerrainSystem.solido(p as Phaser.GameObjects.GameObject),
+      (b, p) => TerrainSystem.solido(p as Phaser.GameObjects.GameObject) && this.seVe(b, p),
     );
     // (the 2nd callback: a bullet inside what the shots took off the piece flies on — see `pelaBrecha`)
     this.physics.add.overlap(
       this.weapons.bullets,
       this.debris.hazards,
       (b, h) => this.bulletHitHazard(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
-      (b, h) => !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
+      (b, h) => this.seVe(b, h) && !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
     );
 
     // O CENÁRIO É COBERTURA. Tiro inimigo bate na rocha e morre — então o pico que te
@@ -923,7 +949,7 @@ export class GameScene extends Phaser.Scene {
       this.weapons.bullets,
       this.enemies.enemies,
       (b, e) => this.bulletHitEnemy(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
-      (b, e) => !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
+      (b, e) => this.seVe(b, e) && !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
     );
     // THE SONDA's ORB IS DESTRUCTIBLE (spec 2026-11-20 §7): the player's shot pops it in a small red shockwave. Only the
     // orbs marked `destrutivel` — every other enemy shot stays solid to the player's fire.
@@ -1134,7 +1160,8 @@ export class GameScene extends Phaser.Scene {
     // "parada" é uma esteira. Mas a Fase 2 é jogada NO vácuo — lá o mundo tem que correr, ou o
     // cinturão inteiro pareceria pendurado. Só a Fase 1, que ROMPE a atmosfera no fim, freia.
     // (e o CHEFÃO pode frear o mundo: a Serpente para o casco com o rombo dela no posto — `StageBoss.mundo`, 28/10)
-    const frenagem = (this.zone === 'vacuo' && this.stage.zone === 'atmosfera' ? 0.15 : 1) * (this.boss?.mundo ?? 1);
+    // (05/12: with the breach as the way on — `abrirRombo` — the world stays stopped where she left it)
+    const frenagem = (this.zone === 'vacuo' && this.stage.zone === 'atmosfera' ? 0.15 : 1) * (this.boss?.mundo ?? (this.saidaPeloRombo ? 0 : 1));
     // O relógio da fase para o horizonte da F1 (bloco G): ele é função do relógio, não do tempo real.
     // ⚠️ MENOS o tempo dentro da CAVERNA (21/10): com o exterior escondido, a invasão pausa — a pintura segue casando com
     // o roteiro (que a caverna empurrou). Não dá para pausar os 15 s inteiros: à vista, as naves congelariam.
@@ -1193,8 +1220,9 @@ export class GameScene extends Phaser.Scene {
     this.arena?.tick(time);
 
     const body = this.ship.body as Phaser.Physics.Arcade.Body;
-    const input = this.reader.read();
-    this.controller.update(body, input);
+    const input = this.piloto ? GameScene.SEM_COMANDO : this.reader.read();
+    if (this.piloto) this.piloto(dt);
+    else this.controller.update(body, input);
     // THE SLOW MOTION REACHES WHAT THE SHIP FIRES (03/12, the Beast's slow wall: `StageBoss.ritmoDoTiro`) — never the ship
     const ritmo = this.boss && !this.boss.isDead ? (this.boss.ritmoDoTiro?.() ?? 1) : 1;
     if (ritmo !== this.weapons.ritmo) {
@@ -1204,6 +1232,7 @@ export class GameScene extends Phaser.Scene {
       // (the sounds go down with the track's tape, 0.6, not as far as the shots: lower than that the gun is only rumble)
       Som.ritmoDaNave = 1 - (1 - ritmo) * GameScene.SOM_DO_RITMO;
     }
+    this.repelir(dt, body, (input.down ? 1 : 0) - (input.up ? 1 : 0));
     // PROTÓTIPO DAS CARTAS: a mesa do meio da fase, o casco, a queima e os propulsores.
     this.cartas.tick(time, dt, this.elapsed, this.controller.id === 'free', body, input, fatorDeVelocidade(this.time.now, this.lentaAte));
     this.pecas.tick(this.elapsed);
@@ -1225,7 +1254,10 @@ export class GameScene extends Phaser.Scene {
     this.congelarTiros();
     this.bombas.tick(dt, time);
 
-    if (this.subidaDesde >= 0) {
+    if (this.descida && !this.piloto && this.descida.update(dt, this.ship)) this.entrarNoRombo();
+    if (this.piloto) {
+      // (the script holds the angle)
+    } else if (this.subidaDesde >= 0) {
       const u = Math.min(1, (this.time.now - this.subidaDesde) / GameScene.SUBIDA_ENTRA_MS);
       const e = 1 - (1 - u) * (1 - u);
       this.ship.setAngle(this.subidaAngulo0 + (GameScene.SUBIDA_ANGULO - this.subidaAngulo0) * e);
@@ -1346,6 +1378,13 @@ export class GameScene extends Phaser.Scene {
    * ENEMY SHOTS, each by its own drawing with its pose; what has no readable drawing falls back to the boxes (`tocaNave`).
    * Same handlers as the Arcade overlaps (in `create`), which keep answering DURING A FIGHT (`emLuta`).
    */
+  /** where the two touch there is at least a pixel on the screen (04/12 — `telaVisivel.ts`: the player only hits what is seen) */
+  private seVe(a: unknown, b: unknown): boolean {
+    const c = (o: unknown): Phaser.Physics.Arcade.Body | undefined => (o as { body?: Phaser.Physics.Arcade.Body }).body;
+    const x = c(a), y = c(b);
+    return !x || !y || contatoNaTela(x, y);
+  }
+
   private colisoesPeloDesenho(): void {
     if (this.emLuta()) return;
     // the terrain (the table still sliding in from the wall does not hit — `TerrainSystem.solido`, as the overlap had)
@@ -1405,7 +1444,8 @@ export class GameScene extends Phaser.Scene {
     const escala = this.escalaDoQuadro(delta);
     const dt = (delta / 1000) * escala;
     // (o mundo que o chefão parou segue parado na morte dele — a Serpente, no rombo)
-    const frenagem = (this.zone === 'vacuo' && this.stage.zone === 'atmosfera' ? 0.15 : 1) * (this.boss?.mundo ?? 1);
+    // (05/12: with the breach as the way on — `abrirRombo` — the world stays stopped where she left it)
+    const frenagem = (this.zone === 'vacuo' && this.stage.zone === 'atmosfera' ? 0.15 : 1) * (this.boss?.mundo ?? (this.saidaPeloRombo ? 0 : 1));
     this.atm.update(dt);
     this.starfield.update(dt);
     this.parallax.update(dt, SCROLL_SPEED * frenagem);
@@ -1618,6 +1658,24 @@ export class GameScene extends Phaser.Scene {
       case 'enxame':
         for (const n of nuvemDeDrones(e.count, e.dur, e.y0 ?? 22, e.y1 ?? 186)) this.enxame.push({ timer: n.dt, y: n.y });
         break;
+      case 'investida': {
+        // THE FAST PACK (04/12 — `numerosInvestida.ts`): the warning at the edge, then an arrowhead of drones thrown at where the ship is
+        const y0 = Phaser.Math.Clamp(this.ship.y + Phaser.Math.Between(-26, 26), e.y0 ?? 44, e.y1 ?? 172);
+        Som.tocar('inimigo.aviso', { x: GAME_WIDTH });
+        this.fx.hit(GAME_WIDTH - 4, y0);
+        this.time.delayedCall(INVESTIDA.avisoS * 1000, () => {
+          if (this.over) return;
+          for (const n of pontaDeLanca(e.count, { x: this.ship.x, y: this.ship.y }, y0, GAME_WIDTH + 16)) {
+            const d = this.enemies.spawn('drone', n.y, n.x);
+            d.setVelocity(n.vx, n.vy).setTint(INVESTIDA.tint);
+            d.setData({ tint: INVESTIDA.tint, rapido: true });
+            d.anims.timeScale = 2;
+            d.once('destroy', () => this.rapidos.delete(d));
+            this.rapidos.add(d);
+          }
+        });
+        break;
+      }
       case 'terrain':
         this.propRate = e.rate;
         this.propMix = e.mix;
@@ -1963,6 +2021,20 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * THE EDGES PUSH BACK (04/12 — his words and the numbers: `flight/repulsao.ts`): free flight only (the flap has its gravity and its ground). Above, what counts is the line under the HUD; in the F4's arena, its walls.
+   * `?ima=forca,alcance,coice` in dev, to calibrate playing.
+   */
+  private ima: Ima | null = null;
+  private readonly campo = new CampoDaBorda();
+  private repelir(dt: number, body: Phaser.Physics.Arcade.Body, quer: number): void {
+    if (this.controller.id !== 'free' || this.over || this.subidaDesde >= 0 || this.piloto) return;
+    if (!this.ima) { const q = import.meta.env.DEV ? (new URLSearchParams(location.search).get('ima')?.split(',').map(Number) ?? []) : []; const n = (i: number, d: number): number => (Number.isFinite(q[i]) ? q[i] : d); this.ima = { forca: n(0, REPULSAO.forca), alcance: n(1, REPULSAO.alcance), coice: n(2, REPULSAO.coice) }; }
+    const paredes = this.stage.parallax === 'interior' && !!this.boss;
+    const topo = paredes ? this.moldura.superficieTetoEm(this.ship.x) : REPULSAO.topo, base = paredes ? this.moldura.superficieChaoEm(this.ship.x) : GAME_HEIGHT;
+    this.ship.y += this.campo.passo(dt, body.top - topo, base - body.bottom, quer, this.ima) * dt;
+  }
+
   private spawnWaves(dt: number): void {
     for (const w of this.waves) {
       w.timer -= dt;
@@ -1981,7 +2053,19 @@ export class GameScene extends Phaser.Scene {
       if (n.timer <= 0) this.enemies.spawn('drone', n.y);
     }
     this.enxame = this.enxame.filter((n) => n.timer > 0);
+
+    // the fast ones burn: that is how they are told from the common drone
+    this.rapidosT -= dt;
+    if (this.rapidosT <= 0 && this.rapidos.size) {
+      this.rapidosT = 0.03;
+      this.rastroRapido ??= this.add.particles(0, 0, 'spark', { lifespan: { min: 120, max: 260 }, speed: { min: 0, max: 10 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, tint: [0xffd080, 0xff7a3c, 0xc83c2a], blendMode: 'ADD', emitting: false }).setDepth(0.4);
+      for (const d of this.rapidos) if (d.active && d.x < GAME_WIDTH + 20) this.rastroRapido.emitParticleAt(d.x + 11, d.y + Phaser.Math.Between(-2, 2), 1);
+    }
   }
+  /** the fast packs' drones (04/12): they burn while they live */
+  private readonly rapidos = new Set<Phaser.Physics.Arcade.Sprite>();
+  private rapidosT = 0;
+  private rastroRapido: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
 
   private spawnProps(dt: number): void {
     if (this.propRate <= 0 || this.propMix.length === 0) return;
@@ -2777,13 +2861,21 @@ export class GameScene extends Phaser.Scene {
 
   private killBoss(): void {
     const boss = this.boss!;
+    if (this.zone === 'atmosfera') this.antesDaMorte = new Set(this.children.list);
     this.score += 2000;
     vibrar('chefao');
 
     // A MORTE ENCENADA (a enguia, `StageBoss.morteAcabou`): ela já morreu no rombo, na frente dele — a cena só fecha
     if (boss.morteAcabou) {
+      // 05/12: the breach she died in stays open, and it is the way on (`fx/descidaRombo.ts`)
+      const rombo = this.sandbox ? undefined : boss.soltarRombo?.();
       boss.destroy();
       this.boss = null;
+      if (rombo) {
+        this.saidaPeloRombo = true;
+        this.time.delayedCall(GameScene.SETA_DEPOIS_MS, () => this.abrirRombo(rombo));
+        return;
+      }
       this.time.delayedCall(boss.pausaFinalMs ?? 1400, () => this.victory());
       return;
     }
@@ -2857,23 +2949,63 @@ export class GameScene extends Phaser.Scene {
   private breakAtmosphere(): void {
     this.zone = 'vacuo';
     this.fx.zona = 'vac';
-    this.parallax.breakAtmosphere();
     this.applyHandling(true);
-    // A nave sobe com o bico a 45° (ver `SUBIDA_ANGULO`).
+    // 05/12 (`subidaF1.ts`): from the last blast on the controls are his no more; the nose comes up to 45° where the ship is
+    const body = this.ship.body as Phaser.Physics.Arcade.Body;
+    body.setVelocity(0, 0);
+    body.enable = false;
+    this.semDanoAte = Number.POSITIVE_INFINITY;
     this.subidaDesde = this.time.now;
     this.subidaAngulo0 = this.ship.angle;
+    const a0 = this.ship.angle, t0 = this.time.now;
+    this.piloto = () => {
+      const u = Math.min(1, (this.time.now - t0) / SUBIDA.bicoMs), e = 1 - (1 - u) * (1 - u);
+      this.ship.setAngle(a0 + (GameScene.SUBIDA_ANGULO - a0) * e);
+    };
+    this.time.delayedCall(SUBIDA.travaMs, () => this.cortarParaASubida());
+  }
 
-    this.showBanner('ATMOSFERA ROMPIDA · ZERO-G', COLORS.playerBright);
-    // THE WAY OUT (block SOUND, sheet 7): the ship's own flyby (his — the X-AELO's, the TERMINUS's; the Manta's own) and
-    // the acoustics OPENING to space over the climb — the air thins, the cabin takes over (no cut: a ramp)
+  /** the F1 ends in a black cut; behind it the world is space, and the ship follows the climb's marked path (`subidaF1.ts`) */
+  private cortarParaASubida(): void {
+    if (this.over) return;
+    const preto = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000).setOrigin(0, 0).setDepth(98).setName('pretoDaSubida');
+    // nothing of the fight is left: what was born since the Tower began to die goes with the black
+    for (const o of this.children.list) if (o !== preto && o !== this.ship && !this.antesDaMorte?.has(o)) (o as unknown as Partial<Phaser.GameObjects.Components.Visible>).setVisible?.(false);
+    for (const b of [...this.enemies.enemyBullets.getChildren()] as Phaser.Physics.Arcade.Sprite[]) if (b.active) this.enemies.release(b);
+    this.pecas.esconderSoltas();
+    this.parallax.saltarParaOEspaco();
+    // THE WAY OUT (block SOUND, sheet 7): the ship's own flyby (his — the X-AELO's, the TERMINUS's; the Manta's own) starts in the dark and peaks as it shows itself; the acoustics OPEN to space over the climb
     Som.tocar(daNaveNaCena('momento.f1.saida', this.naveSom));
     Som.lugar('cabine', SAIDA_ABRE_O_ESPACO_MS);
     this.ambiente.saidaDaAtmosfera(SAIDA_ABRE_O_ESPACO_MS);
-    this.cameras.main.shake(600, 0.01);
-    claraoDe(this).largada(0xb4e6ff, 400);
+    this.subida = new SubidaF1(
+      this,
+      this.ship,
+      () => {
+        this.showBanner('ATMOSFERA ROMPIDA · ZERO-G', COLORS.playerBright);
+        this.cameras.main.shake(500, 0.008);
+        claraoDe(this).largada(0xb4e6ff, 400);
+      },
+      () => this.victory(),
+    );
+    const voa = this.time.now + SUBIDA.pretoMs;
+    this.piloto = (dt) => { if (this.time.now >= voa) this.subida?.update(dt); };
+    this.time.delayedCall(SUBIDA.pretoMs, () => this.tweens.add({ targets: preto, alpha: 0, duration: SUBIDA.clareiaMs, onComplete: () => preto.destroy() }));
+  }
 
-    // Alguns segundos de voo livre para o jogador SENTIR a diferença antes do fim da fase.
-    this.time.delayedCall(6500, () => this.victory());
+  /** 05/12 (`fx/descidaRombo.ts`): the arrow over the breach; the stage ends when the ship goes down it */
+  private abrirRombo(r: { x: number; crista: number; labio: Phaser.GameObjects.Image | null }): void {
+    if (this.over) { r.labio?.destroy(); return; }
+    this.descida = new DescidaRombo(this, r.x, r.crista, r.labio);
+  }
+
+  private entrarNoRombo(): void {
+    const body = this.ship.body as Phaser.Physics.Arcade.Body;
+    body.setVelocity(0, 0);
+    body.enable = false;
+    this.semDanoAte = Number.POSITIVE_INFINITY;
+    this.piloto = () => {};
+    this.descida?.afundar(this.ship, () => this.victory());
   }
 
   /**
@@ -3055,7 +3187,7 @@ export class GameScene extends Phaser.Scene {
 
   /** O dano numa peça do cenário — do tiro e da bomba de queda (que desde 03/10 acerta as construções de solo). */
   private ferirConstrucao(prop: Phaser.Physics.Arcade.Sprite, dano: number): void {
-    if (!prop.active) return;
+    if (!prop.active || (prop.body && foraDaTela(prop.body as Phaser.Physics.Arcade.Body))) return;
     // Rocha é indestrutível (hp = Infinity): o tiro ricocheteia, e é só isso.
     const hp = (prop.getData('hp') as number) - dano;
     if (!Number.isFinite(hp)) return;

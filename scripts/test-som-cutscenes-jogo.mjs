@@ -56,6 +56,8 @@ await page.waitForFunction(() => { const s = window.__game.scene.getScene('Game'
 await page.waitForTimeout(800);
 let n = await desde();
 await page.evaluate(() => { const s = window.__game.scene.getScene('Game'); s.invulnerableUntil = Number.MAX_SAFE_INTEGER; s.breakAtmosphere(); });
+// (05/12: the Tower's last blast takes the controls first; the ship's sound comes in at the black cut, `SUBIDA.travaMs` = 900 ms later)
+await page.waitForFunction(() => !!window.__game.scene.getScene('Game').children.getByName('pretoDaSubida'), null, { timeout: 5000 });
 await page.waitForTimeout(400);
 let t = await novos(n);
 const nave = await page.evaluate(() => window.__game.scene.getScene('Game').naveSom);

@@ -15,6 +15,7 @@ import { LARVA } from '../entities/elites/Larva';
 import { MOSCA, PUPA } from '../entities/elites/Pupa';
 import { TUBO } from '../entities/elites/Tubo';
 import { SONDA_COMPORTAMENTO, TEXTURA_SONDA } from '../entities/sonda/Sonda';
+import { foraDaTela } from './telaVisivel';
 
 export type EnemyKind =
   | 'drone'
@@ -369,6 +370,8 @@ export class EnemySystem {
 
   /** Este inimigo está INTOCÁVEL agora? (a lula escondida) — `GameScene.ferirInimigo`. */
   intocavel(e: Phaser.Physics.Arcade.Sprite): boolean {
+    // 04/12: what is not on the screen is not hit — nor by the cards, nor by the bomb (`telaVisivel.ts`)
+    if (e.body && foraDaTela(e.body as Phaser.Physics.Arcade.Body)) return true;
     const def = DEFS[e.getData('kind') as EnemyKind];
     return def?.elite?.intocavel?.(e) ?? false;
   }

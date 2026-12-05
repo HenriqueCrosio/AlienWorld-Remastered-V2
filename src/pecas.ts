@@ -176,6 +176,11 @@ export class PecasEmJogo {
     return this.ativa ? HUD_X - (PECAS_POR_FASE - 1) * HUD_PASSO - ESTRELA[0].length : null;
   }
 
+  /** 05/12: the F1's climb cuts to black — the pieces left floating go with the fight */
+  esconderSoltas(): void {
+    for (const p of this.soltas.getChildren()) (p as Phaser.Physics.Arcade.Sprite).setVisible(false);
+  }
+
   tick(elapsed: number): void {
     if (!this.ativa) return;
     // Marca o próximo portador quando o relógio passa da marca.

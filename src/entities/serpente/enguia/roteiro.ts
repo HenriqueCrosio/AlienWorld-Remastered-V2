@@ -93,6 +93,11 @@ function resolvePosto(alcance: number, dirEntrada: P2): number {
 export interface OpcoesVivo {
   /** the rings the post's coil is sized for, when the post of cycle `c` is built */
   aneisNoPosto: (ciclo: number) => number;
+  /**
+   * 04/12: how long she waits hidden before the arc (the mock: 1.6). ⚠️ ONLY the wait: her way out is the ORIGINAL one, path and speed (a first version leapt and stopped to roar; him: *"quero exatamente o movimento e
+   * comportamento da enguia do vídeo original [...] que ela saia do mesmo jeito do vídeo original através dos novos efeitos e siga normalmente"*). Shorter, so that the burst's smoke is still at the mouth when she crosses it.
+   */
+  espera?: number;
 }
 
 interface OpcMove {
@@ -179,7 +184,7 @@ export class RoteiroVivo implements Roteiro {
   chegada(): void {
     const i0 = this.trechos.length, N = this.N, V = N.vel;
     this.caminho.junta([[300, 300]]); // the prologue: the whole body hidden in the den (no time passes)
-    this.pausa('fusao', 'chegada', 1.6, { hab: 'fusao' });
+    this.pausa('fusao', 'chegada', this.opc.espera ?? 1.6, { hab: 'fusao' });
     this.move('arco', 'chegada', [[300, 150], [288, 72], [252, 38], [196, 26], [158, 30]], V.chegada, { onda: true, emerge: true });
     this.move('arco-curva', 'chegada', [[126, 44], [102, 66], [88, 96], [82, 128]], 100, { vIni: V.chegada });
     this.move('arco-desce', 'chegada', [[86, 168], [96, 214], [108, 262]], V.chegada, { vIni: 100 });
@@ -228,6 +233,13 @@ export class RoteiroVivo implements Roteiro {
     this.pausa('eco', 'erguida', duracaoEco(this.N.eco, true), { hab: 'eco', ciclo: c, final: true });
     this.depois(i0);
   }
+  /** her last breath where she stands (05/12, the game: `SUSPIRO` in `gestos.ts`), before the death */
+  suspiro(dur: number): void {
+    const i0 = this.trechos.length;
+    this.pausa('suspiro', 'morte', dur, { hab: 'suspiro' });
+    this.depois(i0);
+  }
+
   /** the death (the mock 206–216) */
   morte(): void {
     const i0 = this.trechos.length, N = this.N, cam = this.caminho;

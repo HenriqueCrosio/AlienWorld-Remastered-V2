@@ -19,8 +19,8 @@ import { bocaNaTela, pixelsDaCabeca, type Desenho, type EstadoDesenho, type Part
 import { Eco, Trilha } from './eco.ts';
 import * as Efeitos from './efeitos.ts';
 import { fissuras, geiseresDoTrecho, lombada } from './geiseres.ts';
-import { MERGULHOS, chuteCanos, chuteMordida, quadroCanos, quadroEco, quadroMergulho, quadroMordida, quadroNadar, quadroPrepara, quadroPresa, type EstadoNadar, type Gestos, type QuadroGesto } from './gestos.ts';
-import { LCG, N as NUM, type Numeros } from './numeros.ts';
+import { MERGULHOS, SUSPIRO, chuteCanos, chuteMordida, quadroCanos, quadroEco, quadroMergulho, quadroMordida, quadroNadar, quadroPrepara, quadroPresa, quadroSuspiro, type EstadoNadar, type Gestos, type QuadroGesto } from './gestos.ts';
+import { ECO_JOGO, LCG, N as NUM, type Numeros } from './numeros.ts';
 import { folga, perigos, type Mundo, type Perigo } from './perigos.ts';
 import { Respiros } from './respiros.ts';
 import { RoteiroVivo, corteCanos } from './roteiro.ts';
@@ -99,7 +99,7 @@ export class LutaEnguia {
     this.rnd = LCG(sem.rnd);
     this.sorte = LCG(sem.sorte);
     // (the posts' coil: the rings she has, less the tail bites asked and still waiting to land)
-    this.R = new RoteiroVivo(this.N, med, { aneisNoPosto: () => this.nAneis - this.N.mordida.aneis * this.pedidos.length });
+    this.R = new RoteiroVivo(this.N, med, { aneisNoPosto: () => this.nAneis - this.N.mordida.aneis * this.pedidos.length, espera: this.maquete ? undefined : 1.06 });
     this.R.chegada();
     this.respiros = new Respiros(this.R, this.N, med);
     this.pfx = { mod: Efeitos, camada: new Efeitos.Camada(this.N.tela.W, this.N.tela.H), vivos: [], estouro: null, fusao: null };
@@ -159,6 +159,7 @@ export class LutaEnguia {
     if (this.morta) return;
     this.morta = true;
     this.R.corta(t);
+    if (!this.maquete) this.R.suspiro(SUSPIRO.dur); // (05/12: her last breath, the game's)
     this.R.morte();
     for (const E of this.ecos) E.apagado = true; // (her seeds die with her: the Capitânia's rule)
     this.blocoNovo();
@@ -265,7 +266,8 @@ export class LutaEnguia {
         C.corte = t - tr.t0;
       }
     }
-    if (tr.hab === 'eco' && !this.ecoDe.has(tr)) { const E = new Eco(tr.t0, N, tr.final); this.ecoDe.set(tr, E); this.ecos.push(E); }
+    if (tr.hab === 'eco' && !this.ecoDe.has(tr)) { const E = new Eco(tr.t0, N, tr.final, this.maquete ? null : ECO_JOGO); this.ecoDe.set(tr, E); this.ecos.push(E); }
+    for (const E of this.ecos) E.segue(t, dt, nave);
     for (const C of this.canos) C.atualiza(t, nave.y);
 
     // the head: in the Echo it follows the ship (±30°) and kicks as it spits; stuck, it slumps; before leaving rest it
@@ -281,6 +283,11 @@ export class LutaEnguia {
       const lim = (N.eco.giro * Math.PI) / 180;
       alvoGiro = tr.t1 - t < 0.5 ? 0 : Math.max(-lim, Math.min(lim, d));
       rapido = 5;
+    } else if (tr.hab === 'suspiro') {
+      // she is risen to the top of the screen: the breath and the cry face the ship (a rear-up took the head out of the frame); after the cry it drops like the stuck one's
+      const cai = Math.max(0, (t - tr.t0 - SUSPIRO.grita) / (SUSPIRO.dur - SUSPIRO.grita));
+      alvoGiro = (P0.cabeca.espelho ? 1 : -1) * 0.95 * cai * cai;
+      rapido = 2.5;
     } else if (tr.hab === 'presa' || tr.hab === 'desfaz' || (tr.nome === 'afunda-morte' && e.tl > (tr.t1 - tr.t0) * 0.6)) {
       alvoGiro = (P0.cabeca.espelho ? 1 : -1) * 0.95;
       rapido = 3;
@@ -296,7 +303,7 @@ export class LutaEnguia {
     if (tr.hab === 'canos') tranco += acima * chuteCanos(t, ultimoCanos);
     tranco += acima * chuteMordida(t, cranioT);
     let treme: Ponto | null = null;
-    if (tr.hab === 'presa' || (t >= cranioT && t < cranioT + 0.45)) treme = { x: Math.round(sorte() * 2 - 1), y: Math.round(sorte() * 2 - 1) };
+    if (tr.hab === 'presa' || (t >= cranioT && t < cranioT + 0.45) || (tr.hab === 'suspiro' && t - tr.t0 < SUSPIRO.grita && sorte() < 0.6)) treme = { x: Math.round(sorte() * 2 - 1), y: Math.round(sorte() * 2 - 1) };
     else if (tr.hab === 'canos') {
       const q = ultimoCanos?.estado(t);
       if (q && q.fase === 'aviso' && sorte() < chance(q.k * 0.7, dt)) treme = { x: Math.round(sorte() * 2 - 1), y: Math.round(sorte() * 2 - 1) };
@@ -306,6 +313,7 @@ export class LutaEnguia {
     let gesto: QuadroGesto | null = null, gestoFixo = false;
     { const m = quadroMordida(t, cranioT); if (m) { gestoFixo = true; gesto = m[0] === 'eco' && !m[1] ? null : G[m[0]][m[1]]; } }
     if (!gestoFixo) { const k = quadroPresa(t, tr); if (k != null) { gestoFixo = true; gesto = G.agonia[k]; } }
+    if (!gestoFixo) { const s = quadroSuspiro(t, tr); if (s) { gestoFixo = true; gesto = G[s[0]][s[1]]; } }
     if (!gestoFixo && tr.hab === 'eco') { const k = quadroEco(t, this.ecos.flatMap((E) => E.rodadas)); if (k) gesto = G.eco[k]; }
     if (!gestoFixo && tr.hab === 'canos') { const k = quadroCanos(t, ultimoCanos); if (k) gesto = G.canos[k]; }
     if (!gesto && !gestoFixo) { const m = quadroMergulho(t, tr, R.trechos, MERGULHOS.includes(tr.nome) ? this.vistaNoTrecho(tr) : 0); if (m && m[1]) gesto = G[m[0]][m[1]]; }
@@ -313,6 +321,14 @@ export class LutaEnguia {
     if (!gesto && !gestoFixo) { const k = quadroNadar(t, this.respira, (u) => this.podeRespirar(u)); if (k) gesto = G.nadar[k]; }
     this.gesto = gesto;
     const boca = (): Ponto => (gesto?.boca ? cabecaParaTela(P.cabeca, med, gesto.boca) : bocaNaTela(P, med));
+    if (tr.hab === 'suspiro') { // the cry pours out of her: thick gas and embers, up from the open jaws; then only a thread
+      const d = t - tr.t0, forte = d >= SUSPIRO.abre * 0.7 && d < SUSPIRO.grita, b = boca(), kq = porQuadro(dt);
+      for (let i = 0, n = Math.round((forte ? 8 : d < SUSPIRO.dur ? 1 : 0) * kq); i < n; i++) {
+        const an = P.cabeca.ang + (sorte() - 0.5) * 0.9, v = forte ? 30 + sorte() * 50 : 12 + sorte() * 14;
+        this.nasce({ x: b.x, y: b.y, vx: Math.cos(an) * v * 0.8, vy: Math.sin(an) * v * 0.8 - v * 0.2, vida: 0.7 + sorte() * 1.0, cor: sorte() < 0.75 ? [52, 60, 62] : [84, 100, 92], tam: 1.4 + sorte() * 1.8, cresce: true, a: 0.5 });
+        if (forte && sorte() < 0.5) this.nasce({ x: b.x, y: b.y, vx: Math.cos(an) * v * 1.3, vy: Math.sin(an) * v * 1.3, vida: 0.4 + sorte() * 0.5, cor: sorte() < 0.5 ? [255, 160, 70] : [255, 220, 140] });
+      }
+    }
     for (const E of this.ecos) {
       const antes = E.rodadas.map((r) => !!r.sementes);
       E.atualiza(t, this.trilha, boca());

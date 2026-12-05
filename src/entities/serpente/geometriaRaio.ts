@@ -2,10 +2,10 @@
  * THE BEAM'S GEOMETRY (the mock 1436–1453, 1473–1495, 1513–1530; rounds 8–12): the beam leaves the middle of her open
  * jaws, straight, and its far end sweeps the screen's LEFT EDGE (`yL`); her head follows it, frame by frame of the
  * PixelLab sets (`poseDe`: where the beam meets the left edge picks the frame — −10 raised, 75 the approved middle, 150
- * lowered). It stops at the hull's crest and burns the plate. The salvo's slices are drawn by the rule that every slice
+ * lowered). It crosses the hull's crest (05/12) and scorches it where it crosses. The salvo's slices are drawn by the rule that every slice
  * covers the ship and leaves a way out ≤ 25 px. Pure: Node runs it (the oracle, `scripts/test-serpente-hab.mjs`).
  */
-import { HAB } from './numerosHab.ts';
+import { HAB, REGRAS_JOGO } from './numerosHab.ts';
 import { H, W } from './pixels.ts';
 import type { Ponto } from './tipos';
 
@@ -14,7 +14,9 @@ export interface Feixe {
   y0: number;
   x1: number;
   y1: number;
+  /** it crosses the hull's crest (at `xc`), and scorches it there */
   bate: boolean;
+  xc?: number;
 }
 
 /** a set's frames for the head raised, in the middle (the approved pose) and lowered */
@@ -39,15 +41,21 @@ export function angDe(p: Ponto, yL: number): number {
   return Math.atan2(yL - p.y, -p.x);
 }
 
-/** the beam from her mouth along `a`: to the left edge, or to the hull if it gets there first (it burns the plate) */
+/**
+ * The beam from her mouth along `a`, to the screen's edge: the left one, or the bottom if it gets there first. 05/12, him: *"se eu vou para baixo na direção do casco, a skill passa por trás do casco"* — it used to stop at the
+ * crest and burn the plate, and a ship down by the hull was out of its reach. The hull is the BACKGROUND (the ship flies over it to the screen's bottom): the beam crosses in front of it, and scorches the crest where it crosses.
+ */
 export function feixe(b: Ponto, a: number): Feixe {
   const c = Math.cos(a), s = Math.sin(a);
-  let L = b.x / -c, bate = false;
-  if (s > 0 && b.y + L * s > CRISTA - 1) {
-    L = (CRISTA - 1 - b.y) / s;
-    bate = true;
+  let L = b.x / -c;
+  if (!REGRAS_JOGO.feixeCruza) { // (the mock: it stops at the crest and burns the plate)
+    const bate = s > 0 && b.y + L * s > CRISTA - 1;
+    if (bate) L = (CRISTA - 1 - b.y) / s;
+    return { x0: b.x, y0: b.y, x1: b.x + c * L, y1: b.y + s * L, bate, xc: bate ? b.x + c * L : undefined };
   }
-  return { x0: b.x, y0: b.y, x1: b.x + c * L, y1: b.y + s * L, bate };
+  if (s > 0 && b.y + L * s > H) L = (H - b.y) / s;
+  const bate = s > 0 && b.y < CRISTA - 1 && b.y + L * s >= CRISTA - 1;
+  return { x0: b.x, y0: b.y, x1: b.x + c * L, y1: b.y + s * L, bate, xc: bate ? b.x + (c * (CRISTA - 1 - b.y)) / s : undefined };
 }
 
 /** which frame of a set (fractional) for a left-edge y */

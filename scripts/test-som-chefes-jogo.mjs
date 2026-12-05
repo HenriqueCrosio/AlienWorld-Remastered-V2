@@ -29,7 +29,8 @@ async function iniciar(stage) {
   }, stage);
   await page.waitForTimeout(500);
   await page.waitForFunction((st) => { const s = window.__game.scene.getScene('Game'); return window.__game.scene.isActive('Game') && s.stage?.id === st && s.ship?.active; }, stage, { timeout: 30000 });
-  await page.evaluate(() => { const s = window.__game.scene.getScene('Game'); s.invulnerableUntil = Number.MAX_SAFE_INTEGER; s.spawnBoss(); });
+  // (05/12: no card tables — the F3's supply table opens at 50 s of the stage, and since the serpent's death of 04/12 is 1.6 s longer it fell on the eel's first jet, pausing the game)
+  await page.evaluate(() => { const s = window.__game.scene.getScene('Game'); s.invulnerableUntil = Number.MAX_SAFE_INTEGER; if (s.cartas) s.cartas.h.semMesas = true; s.spawnBoss(); });
   // the boss sails in to its station
   await page.waitForFunction(() => { const b = window.__game.scene.getScene('Game').boss; return b && !b.entering; }, null, { timeout: 30000 });
 }
@@ -96,7 +97,8 @@ ok(t.includes('serpente.cabecaMorre'), 'a head DIES between the forms', t);
 ok(!(await diag()).vozes.includes('serpente.gas.sopro'), 'an aborted gas stops its breath', (await diag()).vozes);
 const nFusao = await desde();
 t = await ouvir('b.fusao();', 6000);
-ok(t.includes('serpente.fusao.afunda') && t.includes('serpente.fusao.converge'), 'the fusion: the heads sink, the lights converge', t);
+// (04/12, stage 5's pass: she dies in the open, sinks in lurches caught on the rim, and the lights converge in the smoke — `serpente/cenaFusao.ts`)
+ok(t.includes('serpente.morre.agonia') && t.includes('serpente.morre.tranco1') && t.includes('serpente.fusao.converge'), 'the fusion: she dies, sinks in lurches, the lights converge', t);
 
 // ── 5b · the eel (her worker's hazards and gestures) ──
 const temEnguia = await page.waitForFunction(() => window.__game.scene.getScene('Game').boss?.enguia?.ativa, null, { timeout: 30000 }).then(() => true, () => false);

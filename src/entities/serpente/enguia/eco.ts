@@ -4,7 +4,7 @@
  * along that trail and stick, pulsing; they blow in the order the ship passed (oldest first), 0.25 s apart, radius 15.
  * Fair: the newest point is ≥ 0.4 s old when she spits; every seed is in sight ≥ 0.6 s before it blows.
  */
-import type { Numeros } from './numeros.ts';
+import type { EcoJogo, Numeros } from './numeros.ts';
 import type { Ponto } from './tipos.ts';
 
 export interface PontoT {
@@ -54,6 +54,12 @@ export interface Semente {
   y: number;
   tPasso: number;
   tDetona: number;
+  /** 05/12, the game: drawn to the ship (`ECO_JOGO`), and how far it has come since it stuck */
+  atraida?: boolean;
+  dx?: number;
+  dy?: number;
+  vx?: number;
+  vy?: number;
 }
 export interface Rodada {
   r: number;
@@ -67,7 +73,7 @@ export interface Rodada {
 }
 export interface EstadoEco {
   lendo: Rodada | null;
-  sementes: { x: number; y: number; voo: number; i: number; falta: number }[];
+  sementes: { x: number; y: number; voo: number; i: number; falta: number; atraida?: boolean; alcance?: number; perto?: boolean }[];
   explosoes: { x: number; y: number; r: number; k: number; fere: boolean }[];
 }
 
@@ -79,7 +85,12 @@ export class Eco {
   readonly rodadas: Rodada[] = [];
   /** the death took the seeds (the game: nothing of hers stays on screen) */
   apagado = false;
-  constructor(t0: number, N: Numeros, final = false) {
+  /** the game's Echo (`ECO_JOGO`); null = the mock's */
+  readonly jogo: EcoJogo | null;
+  /** the ship, for the drawn seeds' orbit (the last `segue`) */
+  private nave: Ponto | null = null;
+  constructor(t0: number, N: Numeros, final = false, jogo: EcoJogo | null = null) {
+    this.jogo = jogo;
     const E = N.eco;
     this.N = N;
     this.t0 = t0;
@@ -99,12 +110,30 @@ export class Eco {
       if (!r.sementes && t >= r.cospe) {
         const pts = trilha.entre(r.cospe - this.leitura, r.cospe - E.minIdade);
         const alvos = espacaNoArco(pts.length ? pts : [trilha.p[trilha.p.length - 1]], E.sementes);
-        r.sementes = alvos.map((a, i) => ({ i, x0: boca.x, y0: boca.y, x: a.x, y: a.y, tPasso: a.t, tDetona: r.det0 + i * this.intervalo }));
+        r.sementes = alvos.map((a, i) => ({ i, x0: boca.x, y0: boca.y, x: a.x, y: a.y, tPasso: a.t, tDetona: r.det0 + i * this.intervalo, ...(this.jogo?.atraidas.includes(i) ? { atraida: true, dx: 0, dy: 0, vx: 0, vy: 0 } : {}) }));
         r.idadeMaisNova = r.cospe - Math.max(...alvos.map((a) => a.t));
       }
   }
+  /** the game (05/12): the drawn seeds, once stuck, come for the ship while it is in their reach, and brake when it leaves */
+  segue(t: number, dt: number, nave: Ponto): void {
+    const J = this.jogo;
+    this.nave = nave;
+    if (!J || this.apagado) return;
+    for (const r of this.rodadas) {
+      if (!r.sementes || t < r.crava) continue;
+      for (const s of r.sementes) {
+        if (!s.atraida || t >= s.tDetona) continue;
+        const x = s.x + (s.dx ?? 0), y = s.y + (s.dy ?? 0), ex = nave.x - x, ey = nave.y - y, d = Math.hypot(ex, ey);
+        let vx = s.vx ?? 0, vy = s.vy ?? 0;
+        if (d < J.alcance && d > 1) { vx += (ex / d) * J.acel * dt; vy += (ey / d) * J.acel * dt; const v = Math.hypot(vx, vy); if (v > J.vel) { vx *= J.vel / v; vy *= J.vel / v; } }
+        else { const k = Math.exp(-J.freia * dt); vx *= k; vy *= k; }
+        s.vx = vx; s.vy = vy; s.dx = (s.dx ?? 0) + vx * dt; s.dy = (s.dy ?? 0) + vy * dt;
+      }
+    }
+  }
+
   estado(t: number): EstadoEco {
-    const E = this.N.eco, out: EstadoEco = { lendo: null, sementes: [], explosoes: [] };
+    const E = this.N.eco, out: EstadoEco = { lendo: null, sementes: [], explosoes: [] }, raio = this.jogo?.raio ?? E.raio;
     if (this.apagado) return out;
     for (const r of this.rodadas) {
       if (t >= r.ini && t < r.cospe) out.lendo = r;
@@ -113,10 +142,11 @@ export class Eco {
         if (t < r.cospe) continue;
         if (t < s.tDetona) {
           const voo = Math.min(1, (t - r.cospe) / E.voo);
-          out.sementes.push({ x: s.x0 + (s.x - s.x0) * voo, y: s.y0 + (s.y - s.y0) * voo, voo, i: s.i, falta: s.tDetona - t });
+          const x = s.x0 + (s.x - s.x0) * voo + (s.dx ?? 0), y = s.y0 + (s.y - s.y0) * voo + (s.dy ?? 0);
+          out.sementes.push({ x, y, voo, i: s.i, falta: s.tDetona - t, ...(s.atraida && this.jogo ? { atraida: true, alcance: this.jogo.alcance, perto: !!this.nave && Math.hypot(this.nave.x - x, this.nave.y - y) < this.jogo.alcance } : {}) });
         } else if (t < s.tDetona + 0.35) {
           const k = (t - s.tDetona) / 0.35;
-          out.explosoes.push({ x: s.x, y: s.y, r: E.raio, k, fere: t < s.tDetona + E.fere });
+          out.explosoes.push({ x: s.x + (s.dx ?? 0), y: s.y + (s.dy ?? 0), r: raio, k, fere: t < s.tDetona + E.fere });
         }
       }
     }

@@ -15,7 +15,7 @@ const semente = (s) => () => {
 
 // ── the cloud, pure ──
 // (01/12: the medium 16 → 20; the F4's second medium, in the 112 corridor's band 74–142)
-for (const [count, dur, y0, y1, nome] of [[30, 2, 22, 186, 'a grande'], [20, 1.5, 22, 186, 'a média'], [27, 2, 22, 168, 'a grande sobre o casco'], [12, 1.5, 64, 152, 'a média da F4'], [12, 1.5, 74, 142, 'a média da F4 no corredor de 112']]) {
+for (const [count, dur, y0, y1, nome] of [[38, 2.5, 22, 186, 'a grande'], [25, 1.9, 22, 186, 'a média'], [34, 2.5, 22, 168, 'a grande sobre o casco'], [15, 1.9, 64, 152, 'a média da F4'], [15, 1.9, 74, 142, 'a média da F4 no corredor de 112']]) {
   let pior = Infinity, cheias = 0, dentro = true, emOrdem = true, noTempo = true;
   for (let s = 1; s <= 200; s++) {
     const n = nuvemDeDrones(count, dur, y0, y1, semente(s));
@@ -44,9 +44,9 @@ conferir(enxames(STAGE_1).length === 0, 'F1: sem enxame (a fase do flap fica com
 // 01/12, later (him: *"depois popule as fases com os drones"*, the spots he chose from the sheet): the F2 a new medium
 // at 62 in a +6 s stretch (everything after it +6); the F3 a new medium at 22.5 and the row of 57 → a medium; the F4 a
 // new medium at 17 in a +5 s stretch (everything after it +5)
-conferir(JSON.stringify(enxames(STAGE_2).map((e) => [e.t, e.count])) === JSON.stringify([[5, 20], [21, 20], [37, 20], [44, 30], [62, 20], [82, 30], [85.5, 30], [89, 30]]), 'F2: as médias (20) em 5, 21, 37 e 62 (nova, +6 s), a grande (30) em 44 e a SEQUÊNCIA de três grandes em 82, 85,5 e 89', enxames(STAGE_2).map((e) => [e.t, e.count]));
-conferir(JSON.stringify(enxames(STAGE_3).map((e) => [e.t, e.count, e.y1])) === JSON.stringify([[5, 20, undefined], [22.5, 20, undefined], [35, 20, undefined], [57, 20, 168], [72, 27, 168], [75.5, 27, 168], [79, 27, 168]]), 'F3: as médias (20) em 5, 22,5 (nova, sobre as águas-vivas), 35 e 57 (a fila do Ato 2, sobre o casco), a SEQUÊNCIA de três grandes (27, sobre o casco) em 72, 75,5 e 79', enxames(STAGE_3).map((e) => [e.t, e.count, e.y1]));
-conferir(JSON.stringify(enxames(STAGE_4).map((e) => [e.t, e.count, e.y0, e.y1])) === JSON.stringify([[5, 12, 64, 152], [17, 12, 74, 142], [35, 12, 74, 142]]), 'F4: a média em 5 (corredor de 126), a de 17 (nova, +5 s, com as minas sensoras) e a de 35 (corredor de 112)', enxames(STAGE_4));
+conferir(JSON.stringify(enxames(STAGE_2).map((e) => [e.t, e.count])) === JSON.stringify([[5, 25], [21, 25], [37, 25], [44, 38], [62, 25], [82, 38], [85.5, 38], [89, 38]]), 'F2 (04/12, a passada: um quarto maiores): as médias (25) em 5, 21, 37 e 62 (nova, +6 s), a grande (38) em 44 e a SEQUÊNCIA de três grandes em 82, 85,5 e 89', enxames(STAGE_2).map((e) => [e.t, e.count]));
+conferir(JSON.stringify(enxames(STAGE_3).map((e) => [e.t, e.count, e.y1])) === JSON.stringify([[5, 25, undefined], [22.5, 25, undefined], [35, 25, undefined], [57, 25, 168], [72, 34, 168], [75.5, 34, 168], [79, 34, 168]]), 'F3: as médias (25) em 5, 22,5 (nova, sobre as águas-vivas), 35 e 57 (a fila do Ato 2, sobre o casco), a SEQUÊNCIA de três grandes (34, sobre o casco) em 72, 75,5 e 79', enxames(STAGE_3).map((e) => [e.t, e.count, e.y1]));
+conferir(JSON.stringify(enxames(STAGE_4).map((e) => [e.t, e.count, e.y0, e.y1])) === JSON.stringify([[5, 15, 64, 152], [17, 15, 74, 142], [35, 15, 74, 142]]), 'F4: a média (15) em 5 (corredor de 126), a de 17 (nova, +5 s, com as minas sensoras) e a de 35 (corredor de 112)', enxames(STAGE_4));
 conferir(boss(STAGE_2) === 116 && boss(STAGE_3) === 110 && boss(STAGE_4) === 123, 'os chefões: F2 em 116 (+6 da nuvem de 62), F3 em 110 (igual), F4 em 123 (+5 da nuvem de 17)', [boss(STAGE_2), boss(STAGE_3), boss(STAGE_4)]);
 
 // the trades: the drone waves the clouds took

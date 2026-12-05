@@ -80,8 +80,11 @@ const lufs = (seek, ms) => page.evaluate(async ([seek, ms]) => {
     for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 50)); pior = Math.min(pior, window.__music.diagnostico().duckDb); }
     return pior;
   });
-  ok(estouro <= -3.5, `a boss's end pushes the track down (${estouro.toFixed(1)} dB)`, estouro);
+  // (04/12, stage 5's pass §9: the boss's end went down 5.9 dB, to the living world's scale — it was a jump of 10 dB over the scene. It still pushes the track, ~1 dB for ~3 s (it was −4).)
+  ok(estouro <= -0.7, `a boss's end pushes the track down (${estouro.toFixed(1)} dB)`, estouro);
   await page.waitForFunction(() => window.__music.diagnostico().duckDb > -0.5, null, { timeout: 15000 }).then(() => ok(true, 'and it comes back'), () => ok(false, 'and it comes back'));
+  // (its tail goes on for ~3 s under the threshold's edge: the far event is heard after it, alone)
+  await page.waitForFunction(() => !window.__som.diagnostico().vozes.includes('explosao.chefeFim') && window.__music.diagnostico().duckDb > -0.05, null, { timeout: 15000 }).catch(() => {});
   const laser = await page.evaluate(async () => {
     window.__som.tocar('fx.f2.laser'); let pior = 0;
     for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 50)); pior = Math.min(pior, window.__music.diagnostico().duckDb); }

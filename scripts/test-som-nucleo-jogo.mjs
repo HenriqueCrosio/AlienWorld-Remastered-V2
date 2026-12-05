@@ -86,6 +86,8 @@ ok(!(await vozes()).includes('guardiao.serra.giro'), 'the saw gone, its loop is 
 // (the dev one-shot that passes the step lock of 23/11: a hit ≥ his WHOLE life, read from the class — it was
 // `damage(999)`, enough with 800, and since 30/11 he has 1,000: the hit stopped on the floor and this test broke, 01/12)
 t = await ouvir('b.hpGuardiao = 1; b.damage(b.constructor.HP_GUARDIAO);', 4200);
+// (04/12, stage 5's pass: the blackout — the Beast is born in the dark at 2.2 s, roars, leaps, and the light comes back on her when she lands: listen on until she lands, 5 s at most)
+for (let i = 0; i < 10 && !t.includes('predador.pouso'); i++) t = [...t, ...(await ouvir('', 500))];
 ok(t.includes('guardiao.casca'), 'the SHELL bursts', t);
 ok(antesDe(t, 'predador.urro', 'predador.pouso'), 'the Predador comes out ROARING (his F), then LANDS', t);
 await page.waitForFunction(() => ['chao', 'teto'].includes(window.__game.scene.getScene('Game').boss.predador?.estado), null, { timeout: 8000 });

@@ -48,7 +48,8 @@ export interface ChaoF1 {
    */
   atualizar(t: number, andado: number, primeiroPlano: number): void;
   /** A saída da atmosfera: desce e apaga, em `QUEDA_CHAO_F1.ms`. */
-  cair(): void;
+  /** `imediato` (05/12, the climb's cut to black): it is already gone */
+  cair(imediato?: boolean): void;
   frente(): Phaser.GameObjects.TileSprite | null;
 }
 
@@ -111,7 +112,8 @@ export function montarChao(scene: Phaser.Scene): ChaoF1 | null {
         });
       }
     },
-    cair(): void {
+    cair(imediato = false): void {
+      if (imediato) { scene.tweens.killTweensOf(queda); queda.p = 1; return; }
       scene.tweens.add({ targets: queda, p: 1, duration: QUEDA_CHAO_F1.ms, ease: 'Quad.easeIn' });
     },
     frente(): Phaser.GameObjects.TileSprite | null {

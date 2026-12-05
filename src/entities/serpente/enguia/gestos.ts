@@ -166,6 +166,20 @@ export const chuteMordida = (t: number, tCranio: number): number => {
 };
 
 // STUCK IN THE BREACH (the death). Frames: 0 = shut, 8 = slack and dark.
+/**
+ * HER LAST BREATH (05/12, the game only; him: *"Antes da morte da enguia, ela sobe o buraco e fica ali parada até descer para sua cabeça explodir e afundar morta no buraco, essa parte eu quero que ela faça algo como
+ * o último suspiro, para dar proposito a essa parte"*): the blow that kills her does not drop her at once. Where she stands she draws the breath, rearing up, the jaws opening (`dor` 0–3); she holds them open
+ * through her death cry, gas and embers pouring out; then the ember in her mouth dies and the jaw goes slack (`agonia` 0–8), and she sinks.
+ */
+export const SUSPIRO = { dur: 2.6, abre: 0.55, grita: 1.75 };
+export function quadroSuspiro(t: number, tr: Trecho): [PastaGesto, number] | null {
+  if (tr.hab !== 'suspiro') return null;
+  const d = t - tr.t0, S = SUSPIRO;
+  if (d < S.abre) return ['dor', toca([0, 1, 2, 3], d, 0, S.abre)];
+  if (d < S.grita) return ['dor', 3];
+  return ['agonia', toca([0, 1, 2, 3, 4, 5, 6, 7, 8], Math.min(d, S.dur - 1e-6), S.grita, S.dur)];
+}
+
 export const PRESA = { cai: 0.7 };
 export function quadroPresa(t: number, tr: Trecho): number | null {
   if (tr.hab !== 'presa') return null;

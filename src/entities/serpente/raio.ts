@@ -374,15 +374,15 @@ export class Raio implements Habilidade {
     const cheio = feixe(b, angDe(b, yL)), frente = Math.min(1, (t - f.t1) / (f.salva ? 0.05 : 0.09));
     const fx: FeixeVivo = {
       x0: cheio.x0, y0: cheio.y0, x1: cheio.x0 + (cheio.x1 - cheio.x0) * frente, y1: cheio.y0 + (cheio.y1 - cheio.y0) * frente,
-      bate: cheio.bate && frente >= 1, frente, ds: t - f.t1, salva: !!f.salva, meia: t > f.t3 - 0.1 ? (m * Math.max(0, f.t3 - t)) / 0.1 : m,
+      bate: cheio.bate && frente >= 1, xc: cheio.xc, frente, ds: t - f.t1, salva: !!f.salva, meia: t > f.t3 - 0.1 ? (m * Math.max(0, f.t3 - t)) / 0.1 : m,
     };
     this.feixe = fx;
     const v = this.visual;
     if (!fx.bate) this.bateAnt = null;
     else {
-      const xb = fx.x1;
+      const xb = fx.xc ?? fx.x1;
       if (this.acaso() < chance(0.7, dt)) this.p.faiscas(xb, CRISTA - 1, 2, COR.ciano);
-      // the hull hit hard: the plate heats where it cuts — the whole stretch since the last step, so the cut is a line
+      // where it crosses the crest the plate heats (05/12: it crosses, it no longer stops there) — the whole stretch since the last step, so the cut is a line
       const xa = this.bateAnt ?? xb, lo = Math.min(xa, xb), hi = Math.max(xa, xb);
       for (let x = Math.floor(lo - 3); x <= Math.ceil(hi + 3); x++)
         if (x >= 0 && x < W) this.casco[x] = Math.max(this.casco[x], x >= lo && x <= hi ? 1 : 1 - Math.min(Math.abs(x - lo), Math.abs(x - hi)) * 0.18);
@@ -583,7 +583,7 @@ export class Raio implements Habilidade {
         else put(X, Y, [120, 215, 255], (0.72 + 0.28 * Math.sin(s * 0.16 - t * 38)) * 0.8 * (1 - (aw - m * 0.7) / (Rr - m * 0.7)));
       }
       const flares: [number, number, number][] = [[fx.x0, fx.y0, fx.meia > 4 ? 7 : 4]];
-      if (fx.bate) flares.push([fx.x1, CRISTA - 2, 4]);
+      if (fx.bate && fx.xc !== undefined) flares.push([fx.xc, CRISTA - 2, 4]);
       for (const [cx, cy, r] of flares) brilho(put, cx, cy, r, [240, 246, 255], NUCLEO.ciano, 1);
       // the front, while it runs: a bulb of energy at its tip
       if (fx.frente < 1) brilho(put, fx.x1, fx.y1, m + 2.5, [255, 255, 255], [150, 225, 255], 1);

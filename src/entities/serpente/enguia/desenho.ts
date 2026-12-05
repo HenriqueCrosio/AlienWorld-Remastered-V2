@@ -326,6 +326,21 @@ export function quadro(D: Desenho, s: EstadoDesenho, alvo: Alvo): void {
   // (the mock's disc, pixel by pixel through `put`; Task 9: the target draws it span by span — the same pixels, the same
   // blend, in the same order)
   const disco = (cx: number, cy: number, r: number, c: RGB, a = 1): void => alvo.disco(cx, cy, r, c[0], c[1], c[2], a);
+  // THE SMOKE COMES APART (04/12, him, on her scrape at the breach's left side: *"fica um aro transparente no final das faíscas, fumaça"*). It was a disc that only faded: at the end the sparks were gone and the discs'
+  // faint edges were left, rings over the dark of space. Past 0.35 of its life it is eaten by clumps of 2 px, from the rim in, at an alpha that stays visible — it ends in shreds, never in a rim. (The oracle keeps the
+  // mock's disc: the md5 of its frames is the mock's.)
+  const fumaca = (p: Particula): void => {
+    const k = p.idade / p.vida, r = p.tam * (1 + k), c = p.cor as RGB, come = Math.max(0, (k - 0.35) / 0.65), a = (p.a ?? 1) * (1 - 0.62 * k), sem = Math.floor(p.vida * 977 + p.tam * 331), r2 = r * r, ox = Math.round(p.x), oy = Math.round(p.y);
+    if (come <= 0) return disco(p.x, p.y, r, c, (p.a ?? 1) * (1 - 0.62 * k));
+    for (let y = Math.max(0, Math.floor(p.y - r)); y <= Math.min(D.H - 1, p.y + r); y++)
+      for (let x = Math.max(0, Math.floor(p.x - r)); x <= Math.min(D.W - 1, p.x + r); x++) {
+        const d2 = (x + 0.5 - p.x) ** 2 + (y + 0.5 - p.y) ** 2;
+        if (d2 > r2) continue;
+        const u = (x - ox + 64) >> 1, v = (y - oy + 64) >> 1, n = 0.55 * hash(u >> 1, v >> 1, sem) + 0.45 * hash(u, v, sem + 9);
+        if (n * (1 - 0.45 * (d2 / r2)) < come * 0.98) continue;
+        put(x, y, c, a);
+      }
+  };
   const t = s.t, P = s.pose;
 
   // ── 0 · what is in the den (the head too, when its neck is in the hole), her eye's glow down in the hole before she
@@ -532,6 +547,12 @@ export function quadro(D: Desenho, s: EstadoDesenho, alvo: Alvo): void {
       }
     for (const sm of s.eco.sementes) {
       const pisca = sm.voo < 1 ? 1 : sm.falta < 0.3 ? (Math.floor(t * 20) % 2 ? 1 : 0.4) : 0.75 + 0.25 * Math.sin(t * 12 + sm.i);
+      // (05/12, the game) a seed drawn to the ship shows its reach: a dotted ring turning round it, violet; it burns brighter while the ship is inside it
+      if (sm.atraida && sm.alcance && sm.voo >= 1) {
+        const cor: RGB = sm.perto ? [255, 150, 235] : [185, 150, 255], a = sm.perto ? 0.6 : 0.3, n = Math.round(sm.alcance * 1.2);
+        for (let i = 0; i < n; i += 2) { const an = t * (sm.perto ? 2.2 : 0.8) + (i / n) * Math.PI * 2; put(sm.x + Math.cos(an) * sm.alcance, sm.y + Math.sin(an) * sm.alcance, cor, a); }
+        disco(sm.x, sm.y, 7.5, cor, sm.perto ? 0.35 : 0.18);
+      }
       s.pfx.mod.semente(s.pfx.camada.pintor(), t, { x: sm.x, y: sm.y, r: 4.5, semente: sm.i * 17 + 3, k: pisca });
     }
     for (const x of s.eco.explosoes) {
@@ -562,7 +583,8 @@ export function quadro(D: Desenho, s: EstadoDesenho, alvo: Alvo): void {
       const r = p.tam * (1 + (p.idade / p.vida) * 3);
       const n = Math.max(24, Math.round(r * 6));
       for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2; put(p.x + Math.cos(an) * r, p.y + Math.sin(an) * r, p.cor as RGB, a); }
-    } else if (p.tam > 1) disco(p.x, p.y, p.tam * (p.cresce ? 1 + p.idade / p.vida : 1), p.cor as RGB, a);
+    } else if (p.cresce && p.tam > 1 && !s.cascoProprio) fumaca(p);
+    else if (p.tam > 1) disco(p.x, p.y, p.tam * (p.cresce ? 1 + p.idade / p.vida : 1), p.cor as RGB, a);
     else put(p.x, p.y, p.cor as RGB, a);
   }
 

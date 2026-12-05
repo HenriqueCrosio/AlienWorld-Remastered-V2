@@ -19,7 +19,7 @@
 import { CONJUNTOS, type ChaveConjunto } from './gestosHab.ts';
 import { Geleias, contorno, raioDe } from './geleia.ts';
 import type { CorpoSerpente, Habilidade } from './habilidade';
-import { HAB, chance, cruza, gerador, porQuadro } from './numerosHab.ts';
+import { HAB, REGRAS_JOGO, TERMO_MAQUETE, chance, cruza, gerador, porQuadro } from './numerosHab.ts';
 import { Particulas } from './particulas.ts';
 import { H, W } from './pixels.ts';
 import { Termometro, type Estouro } from './termometro.ts';
@@ -456,7 +456,8 @@ export class Gas implements Habilidade {
       }
       if (t < tf - 1e-6) return;
       this.feitas[i] = true;
-      this.termo.zera(t);
+      if (REGRAS_JOGO.termo) this.termo.esfria(t, G.termoFaisca);
+      else this.termo.zera(t);
       for (const gp of this.padrao(i)) this.agenda.push({ t: tf + gp.dt, gp, feito: false });
     });
     for (const ag of this.agenda) if (!ag.feito && t >= ag.t - 1e-6 && !this.engasgou) {
@@ -565,7 +566,8 @@ export class Gas implements Habilidade {
   private esquentar(t: number, s: Seguida): void {
     s.contada = true;
     if (!s.dmax || this.engasgou) return;
-    const q = G.termoTiro * Math.min(1, s.dmax / 1.2) * (this.carta ? G.termoCarta : 1);
+    const [tiro, carta] = REGRAS_JOGO.termo ? [G.termoTiro, G.termoCarta] : [TERMO_MAQUETE.tiro, TERMO_MAQUETE.carta];
+    const q = tiro * Math.min(1, s.dmax / 1.2) * (this.carta ? carta : 1);
     if (this.termo.esquenta(t, q, this.engasgou)) {
       if (this.carta) this.termo.acender(t);
       this.acende(s.ox, s.oy, t, 'nave');

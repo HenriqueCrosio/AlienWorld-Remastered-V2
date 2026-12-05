@@ -111,16 +111,21 @@ export const HAB = {
     calorTau: 3,
     /** a flame front runs this fast (px/s) */
     frente: 170,
-    /** the thermometer: a shot through the thick gas adds this much (~12 shots); it cools this much per s */
-    termoTiro: 1 / 12,
     /**
-     * INCENDIÁRIO in the hand: each shot heats it this many times as much (~6 shots). ⚠️ 30/11, night — him: *"deixar o
+     * the thermometer: a shot through the thick gas adds this much; it cools this much per s. 05/12, him: *"quero que aumente consideravelmente o tempo para explodir o termometro na skill do gas e fogo"* — measured with a
+     * strong hand it burst after 2.4 s of fire, with INCENDIÁRIO after ~1.1 s, in the first window, and cut the skill short (with no card it never did: it was zeroed at every spark at ≤ 80 %). 0.4 of the heat per shot
+     * (~30 shots), and the spark only COOLS it by `termoFaisca` (it used to zero it): the whole breath counts.
+     */
+    termoTiro: 1 / 30,
+    termoFaisca: 0.2,
+    /**
+     * INCENDIÁRIO in the hand: each shot heats it this many times as much (~20 shots; it was 2 until 05/12). ⚠️ 30/11, night — him: *"deixar o
      * queimar interromper a skill do gas e do fogo da serpente é injusto para quem nao segue essa carta"* (his option 1):
      * until then the card lit the gas at the FIRST touch (round 7: *"Caso tenha incendiar, a barrinha de termometro pega
      * fogo e explode"*) — the orange never struck, and with the lock per head one shot "ended" the gas and freed the
      * green's fall. The full thermometer still catches fire and bursts with the card (the round-7 look).
      */
-    termoCarta: 2,
+    termoCarta: 1.5,
     termoEsfria: 0.04,
     /** the breath: down from her jaws (rad: 0.87 under the horizontal), a fan of ±0.22, particles per mock frame */
     vapor: { eixo: Math.PI - 0.87, abre: 0.22, taxa: 11 },
@@ -176,6 +181,14 @@ export const HAB = {
     },
   },
 } as const;
+
+/**
+ * THE GAME'S RULES THAT LEFT THE APPROVED MOCK (05/12, his 4th round of stage 5): the cyan's beam crosses the hull's crest (`geometriaRaio.feixe`), and the thermometer heats slower and is only cooled by the spark
+ * (`HAB.gas.termoTiro`, `termoCarta`, `termoFaisca`). The oracle (`scripts/test-serpente-hab.mjs`) turns them off to compare the rest, frame by frame, with the mock; the game never does.
+ */
+export const REGRAS_JOGO = { feixeCruza: true, termo: true };
+/** the mock's thermometer (the oracle's): a shot adds 1/12, the card ×2, the spark zeroes it */
+export const TERMO_MAQUETE = { tiro: 1 / 12, carta: 2 } as const;
 
 /**
  * This step (t0, t1] reaches the instant tx: true on the first frame whose time is ≥ tx — the mock's

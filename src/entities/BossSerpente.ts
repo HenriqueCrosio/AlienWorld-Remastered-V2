@@ -15,6 +15,7 @@ import { CamadaPixels } from './serpente/camadaPixels';
 import { aditivoPuro } from './serpente/aditivo';
 import { EnguiaEmJogo } from './serpente/enguia/emJogo';
 import { VidaEnguia } from './serpente/enguia/vida';
+import { CENA_FUSAO, CenaFusao, QUEDA_S, quedaEm } from './serpente/cenaFusao';
 import { CONJUNTOS, IDLE_HAB } from './serpente/gestosHab';
 import type { CorpoSerpente, Habilidade } from './serpente/habilidade';
 import { Luzes } from './serpente/luzes';
@@ -166,8 +167,14 @@ export class BossSerpente implements StageBoss {
   /** O CASCO VIVO da arena (nasce quando o mundo para). */
   private casco: CascoVivo | null = null;
   /** A cena da fusão: o passo e o relógio. */
-  private fusaoPasso: 'afundando' | 'silencio' | 'luzes' | 'implosao' | 'surgindo' | null = null;
+  private fusaoPasso: 'agonia' | 'afundando' | 'silencio' | 'luzes' | 'implosao' | 'surgindo' | null = null;
   private fusaoT = 0;
+  /** her death in the breach, and what comes out of it (04/12): the smoke, the gases, the ash (`serpente/cenaFusao.ts`) */
+  private cenaFusao: CenaFusao | null = null;
+  private quedaT = 0;
+  private quedaY0 = 0;
+  private batidas = 0;
+  private fusaoX = 0;
   private fusaoObjs: Phaser.GameObjects.GameObject[] = [];
   /**
    * A ENGUIA COLOSSAL (08/11, a S2 — spec `2026-11-03-serpente-grande-enguia-design.md`): a fase 4 da luta, no lugar da
@@ -402,6 +409,13 @@ export class BossSerpente implements StageBoss {
       this.enguia = new EnguiaEmJogo(scene, { maquete: this.dev?.roteiro === 'maquete', taxa: this.dev?.taxa ?? 30 });
   }
 
+  /** 05/12: the breach outlives her (`StageBoss.soltarRombo`): its lip leaves the boss, so `destroy` does not take it */
+  soltarRombo(): { x: number; crista: number; labio: Phaser.GameObjects.Image | null } {
+    const labio = this.romboLabio ?? null;
+    this.romboLabio = null;
+    return { x: this.romboX(), crista: LUTA.crista, labio };
+  }
+
   /** A MORTE ENCENADA (a enguia, `StageBoss.morteAcabou`): ela já tocou a própria morte no rombo; a cena só fecha. */
   get morteAcabou(): boolean {
     return this.emEnguia && !!this.enguia?.estado?.acabou;
@@ -550,6 +564,15 @@ export class BossSerpente implements StageBoss {
     if (this.rescaldo && !this.rescaldo.restos) this.rescaldo = null;
     if (this.emEnguia) this.sincronizarEnguia();
     else this.sincronizarCabeca();
+    if (this.cenaFusao) {
+      const e = this.enguia?.estado;
+      if (this.emEnguia && e && e.trecho !== 'fusao' && e.cabeca.y < 216) this.cenaFusao.atravessa(e.cabeca.x, e.cabeca.y);
+      this.cenaFusao.update(dt);
+      if (this.emEnguia && this.cenaFusao.acabou) {
+        this.cenaFusao.destroy();
+        this.cenaFusao = null;
+      }
+    }
     this.casco?.update(dt);
     // a camada: o que elas soltam, sobre o corpo dela ou sob a nave
     this.camada.inicio();
@@ -1383,19 +1406,18 @@ export class BossSerpente implements StageBoss {
     this.imune = 99;
     this.colapso = true;
     this.abortarHab();
-    // the heads sinking, before the silence (block SOUND, sheet 5b)
-    Som.tocar('serpente.fusao.afunda', { x: this.romboX() });
     this.tiros.limpar();
     this.sprite.clearTint();
     for (const obj of [...this.enemies.enemyBullets.getChildren()]) {
       const b = obj as Phaser.Physics.Arcade.Sprite;
       if (b.active) this.enemies.release(b);
     }
+    // the chain on the head that fell, by what she is made of (04/12: it was ten loose white squares each time)
     const morta = this.posCabeca();
     for (let i = 0; i < 5; i++) {
-      this.scene.time.delayedCall(i * 110, () => {
+      this.scene.time.delayedCall(i * 130, () => {
         if (!this.sprite.active || this.dead) return;
-        this.muzzleFx.explode(10, morta.x + Phaser.Math.Between(-26, 26), morta.y + Phaser.Math.Between(-26, 26));
+        this.fx.explode(morta.x + Phaser.Math.Between(-24, 24), morta.y + Phaser.Math.Between(-20, 26), i % 2 ? 1.25 : 2, 36.3, 'biomec');
         this.scene.cameras.main.shake(70, 0.004);
       });
     }
@@ -1403,35 +1425,92 @@ export class BossSerpente implements StageBoss {
       this.casco.ponta = null;
       this.casco.lombada = null;
     }
-    this.fusaoPasso = 'afundando';
+    // 04/12: SHE DIES WHERE SHE IS before she goes down (`cenaFusao.ts`)
+    this.cenaFusao?.destroy();
+    this.cenaFusao = new CenaFusao(this.scene, this.romboX(), LUTA.crista, BossSerpente.CORES_CABECAS);
+    this.fusaoPasso = 'agonia';
+    this.fusaoT = CENA_FUSAO.agonia;
+    this.quedaT = 0;
+    this.batidas = 0;
+    this.fusaoX = this.sprite.x;
     this.definirCorpo('nada');
     this.tocarIdle();
+    this.sprite.anims.timeScale = 0.45;
+    Som.tocar('serpente.morre.agonia', { x: this.fusaoX });
+    Som.tocar('serpente.morre.gases', { x: this.fusaoX, some: { em: CENA_FUSAO.agonia + QUEDA_S + CENA_FUSAO.silencio + CENA_FUSAO.suga, ms: 220 } });
+  }
+
+  /** the gas and the ash leaving her: the head that fell and the two stumps, `porS` puffs a second */
+  private feridaSoma = 0;
+  private feridas(dt: number, porS: number): void {
+    this.feridaSoma += porS * dt;
+    const e = this.fase.escala, w = [this.posCabeca(), ...this.fase.cotos.map((c) => ({ x: this.sprite.x + c.x * e, y: this.sprite.y + c.y * e }))];
+    while (this.feridaSoma >= 1) {
+      this.feridaSoma--;
+      const i = Math.floor(Math.random() * w.length), p = w[i];
+      if (p.y < LUTA.crista + 40) this.cenaFusao?.ferida(p.x + Phaser.Math.Between(-12, 12), p.y + Phaser.Math.Between(-14, 14), i);
+    }
   }
 
   private colapsar(dt: number): void {
     const F = BossSerpente.FUSAO;
     this.fusaoT -= dt;
     switch (this.fusaoPasso) {
+      case 'agonia': {
+        const c = this.cenaFusao!;
+        this.sprite.x = this.fusaoX + (Math.floor(this.t * 34) % 2 ? 1 : -1);
+        this.feridas(dt, 16);
+        c.vazao(16);
+        if (this.fusaoT <= 0) {
+          this.sprite.x = this.fusaoX;
+          this.quedaY0 = this.sprite.y;
+          this.fusaoPasso = 'afundando';
+        }
+        break;
+      }
       case 'afundando': {
-        this.body.setVelocity(0, F.afunda);
-        const fundo = escondidaRombo(this.forma);
-        if (this.sprite.y >= fundo) {
+        // IN THREE LURCHES, caught by the rim at each one: never the slide it was
+        const c = this.cenaFusao!, fundo = escondidaRombo(this.forma);
+        this.quedaT += dt;
+        const q = quedaEm(this.quedaT);
+        this.sprite.y = this.quedaY0 + (fundo - this.quedaY0) * q.k;
+        this.sprite.x = this.fusaoX + (q.batidas % 2 ? 1 : 0);
+        this.feridas(dt, 26);
+        c.vazao(26 + 14 * q.batidas);
+        if (q.batidas > this.batidas) {
+          this.batidas = q.batidas;
+          c.batida(this.batidas);
+          Som.tocar(this.batidas === 2 ? 'serpente.morre.tranco2' : 'serpente.morre.tranco1', { x: this.fusaoX, forca: this.batidas === 3 ? 0.7 : 1 });
+          this.scene.cameras.main.shake(this.batidas === 2 ? 240 : 170, this.batidas === 2 ? 0.011 : 0.008);
+          for (let i = 0; i < 12; i++) this.poeiraFx.emitParticleAt(this.fusaoX + Phaser.Math.Between(-70, 70), LUTA.crista - Phaser.Math.Between(0, 8));
+          if (this.casco) for (const p of this.casco.cascalhoDoRasgo({ cx: this.fusaoX, meia: LUTA.rombo.meio, fundo: 18, abre: null, cura: null }, 26)) { this.cascalhoFx.setParticleTint(p.cor); this.cascalhoFx.emitParticleAt(p.x, p.y); }
+          for (const lado of [-1, 1]) this.fx.hit(this.fusaoX + lado * Phaser.Math.Between(44, 62), LUTA.crista + Phaser.Math.Between(2, 14));
+        }
+        if (q.k >= 1) {
           this.sprite.y = fundo;
-          this.body.setVelocity(0, 0);
+          this.sprite.x = this.fusaoX;
+          this.sprite.anims.timeScale = 1;
           this.sprite.setVisible(false);
           this.fusaoPasso = 'silencio';
-          this.fusaoT = F.silencio;
+          this.fusaoT = CENA_FUSAO.silencio;
+          c.vazao(34);
+          Som.tocar('serpente.morre.silencio', { x: this.fusaoX, some: { em: CENA_FUSAO.silencio + CENA_FUSAO.suga, ms: 200 } });
         }
         break;
       }
       case 'silencio':
+        // the smoke stands over the hole; three faint lights breathe in it
+        this.cenaFusao?.luzes(0, 0.38);
         // (a enguia: o silêncio espera o worker ter a arte pronta — ele começou no início da luta)
         if (this.fusaoT <= 0 && (!this.enguia || this.enguia.pronta || this.enguia.erro)) this.acenderLuzes();
         break;
       case 'luzes':
         // a enguia: o estalo da implosão do pixelfx (1,02 s no relógio dela) é a detonação
         if (this.enguia?.ativa) {
-          if (this.enguia.t >= 1.02) this.detonar();
+          const te = this.enguia.t, c = this.cenaFusao;
+          c?.luzes(Math.min(1, te / CENA_FUSAO.luzes), 0.5 + 0.7 * Math.min(1, te / CENA_FUSAO.luzes));
+          if (te >= CENA_FUSAO.suga && this.fusaoT > -90) { this.fusaoT = -99; c?.suga(true); Som.tocar('serpente.morre.suga', { x: this.romboX() }); }
+          if (te >= 1.02) this.detonar();
           break;
         }
         if (this.fusaoT <= 0) {
@@ -1479,7 +1558,8 @@ export class BossSerpente implements StageBoss {
     const nucleo = comEnguia ? null : this.scene.add.image(cx, cy, 'fusaoNucleo').setDepth(34).setScale(0).setAlpha(0).setName('nucleoDaFusao');
     if (nucleo) this.fusaoObjs.push(nucleo);
     if (nucleo && this.mascaraLabio) nucleo.setMask(this.mascaraLabio);
-    origens.forEach((o, i) => {
+    // (with the eel the lights live INSIDE the smoke, `CenaFusao.luzes`: they were three loose squares)
+    if (!comEnguia) origens.forEach((o, i) => {
       const fio = this.scene.add
         .image(o.x, o.y, 'spark')
         .setTint(BossSerpente.CORES_CABECAS[i])
@@ -1526,8 +1606,10 @@ export class BossSerpente implements StageBoss {
       }
     }
     for (let i = 0; i < 18; i++) this.poeiraFx.emitParticleAt(cx + Phaser.Math.Between(-70, 70), LUTA.crista - Phaser.Math.Between(0, 8));
-    this.fx.choque(cx, LUTA.crista, 2.2);
-    this.scene.cameras.main.shake(360, 0.014);
+    this.cenaFusao?.irrompe();
+    if (!this.enguia?.ativa) this.fx.choque(cx, LUTA.crista, 2.2);
+    this.scene.cameras.main.shake(this.enguia?.ativa ? 620 : 360, this.enguia?.ativa ? 0.019 : 0.014);
+    if (this.enguia?.ativa) Som.tocar('enguia.irrompe', { x: cx });
     // BRANCO, não rosa — rosa é dano, branco é nascimento
     claraoDe(this.scene).sinal(cx, LUTA.crista, 0xffffff, CLARAO.sinal.raioChefe);
     if (this.enguia?.ativa) {
@@ -1602,6 +1684,8 @@ export class BossSerpente implements StageBoss {
     this.luzes.destroy();
     this.enguia?.destroy();
     this.enguia = null;
+    this.cenaFusao?.destroy();
+    this.cenaFusao = null;
   }
 }
 

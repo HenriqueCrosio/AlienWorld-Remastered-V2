@@ -442,6 +442,16 @@ export class Predador {
     }
   }
   private naveDepth = 0;
+  /** 04/12: called once, when she lands on her place after surging */
+  aoPousar: (() => void) | null = null;
+  private emSilhueta = false;
+  /** a black shape (the emergency lights behind her), without her own light; `false` = herself again */
+  silhueta(on: boolean): void {
+    this.emSilhueta = on;
+    if (on) this.sprite.setTintFill(0x040206);
+    else this.sprite.clearTint();
+    this.luz.setVisible(!on);
+  }
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -450,6 +460,8 @@ export class Predador {
     private readonly sprite: Phaser.Physics.Arcade.Sprite,
     private readonly core: Phaser.Physics.Arcade.Sprite,
     private readonly aoMudarVida: () => void,
+    /** 05/12: born in the blackout (`cenaBesta.ts`), where her roar already sounded: here only its echo as she shows herself */
+    private readonly noEscuro = false,
   ) {
     this.criarAnims();
     this.criarLava();
@@ -750,7 +762,7 @@ export class Predador {
     this.posicionarCore();
     this.luz.setAlpha(0.9).setScale(1.4);
     this.tocar('besta-urro', 'besta:frente');
-    Som.tocar('predador.urro', { x: this.sprite.x });
+    Som.tocar(this.noEscuro ? 'predador.urro2' : 'predador.urro', { x: this.sprite.x, ...(this.noEscuro ? { forca: 0.6 } : {}) });
     // O tranco no PICO do urro (a mandíbula aberta, as garras no alto).
     this.scene.time.delayedCall(Predador.URRO_MS * 0.45, () => {
       if (this.dead) return;
@@ -778,6 +790,8 @@ export class Predador {
             pousou = true;
             Som.tocar('predador.pouso', { x: this.sprite.x });
             this.scene.cameras.main.shake(160, 0.008);
+            this.aoPousar?.();
+            this.aoPousar = null;
           }
           if (v > 0 && !impulsionou) {
             impulsionou = true;
@@ -2601,6 +2615,7 @@ export class Predador {
     this.luz.setAlpha(alpha);
     this.luz.setTint(this.corDoCore());
     this.luz.setScale((this.estado === 'aviso' ? 1.6 : this.breu ? 1.1 : 0.9) + 0.35 * this.pulso);
+    if (this.emSilhueta) this.luz.setVisible(false);
   }
 
   private entrarNoBreu(): void {

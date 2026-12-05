@@ -4,10 +4,12 @@ import type { StageBoss } from './Boss';
 import type { EnemySystem } from '../systems/EnemySystem';
 import type { Fx } from '../systems/Fx';
 import type { TerrainSystem } from '../systems/TerrainSystem';
+import { CENA_BESTA, CenaBesta } from './cenaBesta';
 import { Predador } from './Predador';
 import { SerraGuardiao } from './SerraGuardiao';
 import { afundarNaLava } from './fimDoPredador';
 import { explosaoSangrenta, sangueNaTela } from './sangue';
+import { Music } from '../systems/Music';
 import { Som } from '../som/Som';
 import type { VozDoChefe } from '../som/regrasPresenca';
 import { CamadaCabos } from './guardiao/camadaCabos';
@@ -87,6 +89,8 @@ export class BossNucleo implements StageBoss {
   private estouro: Phaser.GameObjects.Sprite | null = null;
   /** A arma trava desde a vida do guardião zerar — antes de o predador existir. */
   private travaTroca = false;
+  /** 04/12: the power fails with the burst, the emergency lights turn, the Beast is a shape in the dark (`cenaBesta.ts`) */
+  private cenaBesta: CenaBesta | null = null;
   private dead = false;
   private entering = true;
   private degrauDito = 0;
@@ -652,6 +656,13 @@ export class BossNucleo implements StageBoss {
     // ANTES de qualquer saída antecipada: os glóbulos no ar continuam sendo glóbulos depois que o
     // guardião morre (a salva sobrevive à troca por ~2s), e um rastro que corta no meio se denuncia.
     this.rastroGlobulos(dt);
+    if (this.cenaBesta) {
+      this.cenaBesta.update(dt, { x: target.x, y: target.y });
+      if (this.cenaBesta.acabou) {
+        this.cenaBesta.destroy();
+        this.cenaBesta = null;
+      }
+    }
     // os cabos seguem o corpo SEMPRE (na entrada, na troca, arrebentados na morte)
     this.cabos.atualizar(dt, this.sprite);
     // a lava no ar segue caindo depois da morte, como os glóbulos
@@ -1175,9 +1186,12 @@ export class BossNucleo implements StageBoss {
       explosaoSangrenta(this.scene, this.core.x, this.core.y);
       sangueNaTela(this.scene);
       this.scene.tweens.add({ targets: this.sprite, alpha: 0, duration: BossNucleo.TROCA_MS - BossNucleo.MORTE_MS });
+      this.cenaBesta = new CenaBesta(this.scene, this.core.x, this.core.y);
+      Music.escuro(Predador.ESCURO_TRILHA, 260);
     });
 
-    this.scene.time.delayedCall(BossNucleo.TROCA_MS, () => {
+    // (the Beast comes into being in the dark, behind the smoke: `CENA_BESTA.nasce` after the burst)
+    this.scene.time.delayedCall(BossNucleo.MORTE_MS + CENA_BESTA.nasce, () => {
       if (this.dead) return;
       this.forma = 'predador';
       // ⚠️ A FUMAÇA do fim do estouro ainda está no ar e caía como uma MANCHA PRETA sobre a barriga dele recém-
@@ -1186,7 +1200,14 @@ export class BossNucleo implements StageBoss {
       this.scene.tweens.killTweensOf(this.sprite);
       this.sprite.setPosition(BossNucleo.G_STATION_X, BossNucleo.G_BASE_Y);
       this.body.reset(BossNucleo.G_STATION_X, BossNucleo.G_BASE_Y);
-      this.predador = new Predador(this.scene, this.enemies, this.fx, this.sprite, this.core, () => this.atualizarBarra());
+      this.predador = new Predador(this.scene, this.enemies, this.fx, this.sprite, this.core, () => this.atualizarBarra(), !!this.cenaBesta);
+      // black against the red until it lands on its place; then the lights come back ON it
+      this.predador.silhueta(true);
+      this.predador.aoPousar = () => {
+        this.cenaBesta?.acende();
+        this.predador?.silhueta(false);
+        Music.escuro(null, 500);
+      };
       this.travaTroca = false;
       this.trocando = false;
     });
@@ -1444,6 +1465,8 @@ export class BossNucleo implements StageBoss {
   }
 
   destroy(): void {
+    this.cenaBesta?.destroy();
+    this.cenaBesta = null;
     this.serra?.destroy();
     this.cabos.destroy();
     this.serpentes.destroy();

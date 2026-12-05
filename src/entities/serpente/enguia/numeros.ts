@@ -40,6 +40,14 @@ export const N = {
 };
 export type Numeros = typeof N;
 
+/**
+ * THE ECHO IN THE GAME (05/12, him: *"quero que as orbes tenham um raio maior de explosão, além disso, algumas orbes seguem o jogador, como se elas tivesse atraidas por sua 'orbita', o jogador desvia voando para longe
+ * dessa range"*). The mock and its oracle keep `N.eco`. `raio`: the blast (it was 15); `atraidas`: which seeds of a round are drawn to the ship (2 of the 5); once stuck, while the ship is within `alcance` px
+ * they come for it, `acel` px/s² up to `vel` px/s (half the ship's 110: flying away saves you), and out of it they brake (`freia` per s) and wait.
+ */
+export const ECO_JOGO = { raio: 24, atraidas: [1, 3] as readonly number[], alcance: 60, vel: 55, acel: 170, freia: 5 } as const;
+export type EcoJogo = typeof ECO_JOGO;
+
 /** the mock's LCG (its dice: the pipes' free lane `20261107`, the looks `5`) */
 export const LCG = (semente: number): (() => number) => {
   let a = semente >>> 0;

@@ -1030,7 +1030,8 @@ export class WeaponSystem {
       const b = obj as Phaser.Physics.Arcade.Sprite;
       if (!b.active) continue;
 
-      if (b.x > GAME_WIDTH + 8 || b.x < -8 || b.y < -8 || b.y > 224) {
+      // 04/12, him: *"Quero que os tiros parem na 'parede' da tela direita"* — it was 8 px past it (and see `contatoNaTela`)
+      if (b.x >= GAME_WIDTH || b.x < -8 || b.y < -8 || b.y > 224) {
         this.release(b);
         continue;
       }

@@ -69,6 +69,14 @@ export class Termometro {
     return false;
   }
 
+  /** her spark (05/12): the fresh breath cools it by `q` — it no longer starts over (`zera`, the mock's rule, is kept for the oracle) */
+  esfria(t: number, q: number): void {
+    if (this.estado !== 'sobe') return;
+    this.estado = 'zera';
+    this.t0 = t;
+    this.v = Math.max(0, this.v - q);
+  }
+
   /** her spark: it starts over */
   zera(t: number): void {
     if (this.estado === 'sobe') {

@@ -85,6 +85,18 @@ export const realceDoLugar = (coberturaDb: number, musica: number): number =>
   Math.min(LUGAR.max, Math.max(0, (coberturaDb - LUGAR.piso) * LUGAR.inclinacao)) * (LUGAR.semTrilha + (1 - LUGAR.semTrilha) * Math.min(1, Math.max(0, musica)));
 
 /**
+ * THE HAND DOES NOT MAKE THE GAME LOUDER (04/12 — him: *"Testei a nave com tiro triplo, explosões ao acertar etc, coisas que fazem muito barulho, junto com os tiros, quase não se ouve mais nada do restante dos efeitos do ambiente"*).
+ * Measured: the gun and what it does were the loudest layer of every stage (−18.7 LUFS with no card, −17.2 with his hand, against the track at −21 and the place at −24), all the time. So the weapons have a hand on them: the first
+ * second of fire is whole — it is what makes a gun feel like one (he had missed the TERMINUS when it was simply lowered) —, and what is held recedes, more the more it fills: `inclinacao` dB back for each dB over `alvo`
+ * (dBFS, the running mean of the weapons alone), never more than `max`. Let go, it is whole again in a moment. (Measured: a gun with no card runs at −20, any ship; the loud hand at −14: −2.5 dB for the first, −7 for the other,
+ * and both end at the same place.)
+ */
+export const ARMAS = { alvo: -23, inclinacao: 0.85, max: 8, sobeS: 1.1, desceS: 0.35, cada: 0.1, rampaMs: 160 } as const;
+export const recuoDasArmas = (db: number): number => Math.min(ARMAS.max, Math.max(0, (db - ARMAS.alvo) * ARMAS.inclinacao));
+/** the running mean (power) of the weapons `dt` s later, hearing `p` now */
+export const mediaDasArmas = (antes: number, p: number, dt: number): number => antes + (p - antes) * (1 - Math.exp(-dt / (p > antes ? ARMAS.sobeS : ARMAS.desceS)));
+
+/**
  * A BOSS'S LINE WITH AND WITHOUT THE TRACK (03/12, at night), dB. They were mastered to stand over the music; with it off there is nothing to stand over —
  * the rest already steps down for her (`ABRE`) — and they were the loudest thing of the fight by 6 dB.
  * Part of it is paid by the hits, that step down 2 dB more (`ABRE.golpes` −7 → −9): lower and as clear, instead of louder.
