@@ -1,19 +1,36 @@
 import Phaser from 'phaser';
+import { vibrar } from '../entrada/controle';
+import { abrirPausa, ligarPausa, pausaAberta } from '../pausa/abrirPausa';
+import { DERROTA } from '../pausa/numerosPausa';
+import { medalhaDe, registrarRecorde } from '../placar';
+import { claraoDe } from '../systems/clarao/Clarao';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCROLL_SPEED } from '../config';
 import { Starfield } from '../Starfield';
 import { Parallax } from '../Parallax';
 import { resetVariantCache } from '../art';
 import { pixelText } from '../ui';
 import { Music } from '../systems/Music';
+import { forcaNoLugar, lugarDaCena } from '../som/acustica';
+import { Som, type Laco } from '../som/Som';
+import { ESTRONDO_MUSICA_ABAFADA, daNaveNaCena, estrondoDaNave, naveDoSom, somDaNave, type NaveSom } from '../som/somDaNave';
+import { SONS } from '../som/catalogoSons';
+import { somDaMorte, somDoAcerto } from '../som/somDaExplosao';
 import { InputReader } from '../input';
 import { Fx } from '../systems/Fx';
+import { tipoDoMaterial } from '../systems/explosoes/tipoExplosao';
 import { Atmosfera } from '../systems/atmosfera/Atmosfera';
-import { PERFIL_DA_PINTURA, type ChavePintura } from '../systems/atmosfera/perfis';
+import { MS_DA_TROCA, PERFIL_DA_PINTURA, type ChavePintura } from '../systems/atmosfera/perfis';
 import { Moldura } from '../systems/Moldura';
-import { WeaponSystem } from '../systems/WeaponSystem';
+import { PrimeiroPlanoF4 } from '../systems/PrimeiroPlanoF4';
+import { DerivaF4 } from '../systems/DerivaF4';
+import { RaizesPorta } from '../systems/RaizesPorta';
+import { WeaponSystem, type OrigemProjetil } from '../systems/WeaponSystem';
 import { EnemySystem, type EnemyKind } from '../systems/EnemySystem';
+import { nuvemDeDrones } from '../systems/enxame';
 import { PickupSystem } from '../systems/PickupSystem';
 import { TerrainSystem, GROUND_Y, type PropKind } from '../systems/TerrainSystem';
+import { Bombas } from '../systems/Bombas';
+import { JanelaDeDano, tetoPorSegundo } from '../tetoDeDano';
 import { DebrisSystem, MINE_BLAST_RADIUS, type HazardKind } from '../systems/DebrisSystem';
 import {
   StageDirector,
@@ -23,29 +40,80 @@ import {
   type Zone,
 } from '../systems/StageDirector';
 import { Boss, type StageBoss } from '../entities/Boss';
+import { explosaoDaQueda } from '../f1/chefeF1';
+import { PLANTIO_F1 } from '../f1/numerosF1';
+import { cadeiaDaMorte, estouroDaMorte, MORTE_F1, morteF1Pronta } from '../f1/morteChefeF1';
 import { BossCapitania } from '../entities/BossCapitania';
 import { BossSerpente } from '../entities/BossSerpente';
+import { LUTA as LUTA_SERPENTE } from '../entities/numerosSerpente';
 import { BossNucleo } from '../entities/BossNucleo';
 import { Golfinho, type SentidoGolfinho } from '../entities/Golfinho';
+import { BarraCurta } from '../systems/BarraCurta';
 import { Agua } from '../systems/Agua';
 import { Esfincter } from '../entities/esfincter';
-import { SHIPS, DEFAULT_SHIP } from '../ships';
-import { resetBody, type ConduçãoId, type FlightController } from '../flight/FlightController';
+import { SHIPS, DEFAULT_SHIP, naveEscolhida, visualDaNave } from '../ships';
+import { CartasEmJogo } from '../systems/CartasEmJogo';
+import { entrarNaFase } from '../cartas';
+import { definirEstoque } from '../estoqueEstrelas';
+import type { ConfigSandbox } from '../sandbox/config.ts';
+import type { DevSerpente } from '../entities/serpente/atalho';
+import { SandboxArena } from '../systems/SandboxArena';
+import { Medidas } from '../systems/Medidas';
+import type { GanchoRegistro } from '../dev/registro/tipos.ts';
+import { PecasEmJogo, colecaoCompleta, reiniciarJogada, temUmUp } from '../pecas';
+import { resetBody, type ConduçãoId, type FlightController, type InputState } from '../flight/FlightController';
+import { SUBIDA, SubidaF1 } from './subidaF1';
+import { DescidaRombo } from '../fx/descidaRombo';
 import { FlapController } from '../flight/FlapController';
 import { FreeController } from '../flight/FreeController';
+import { NUMEROS } from '../data/numerosCartas';
+import { fatorDeVelocidade, lentidaoAte } from '../elitesRegras';
+import { Esporos } from '../entities/elites/Esporos';
+import type { LugarElite } from '../entities/elites/tipos';
+import { ELITES } from '../data/numerosElites';
+import { MorteDaNave, type OpcoesMorte } from '../systems/morte/MorteDaNave';
+import { MORTE, ESTILOS_MORTE, estiloDaNave, type EstiloMorte } from '../systems/morte/numerosMorte';
+import { Destrocos } from '../systems/morte/Destrocos';
+import { ENGUIA } from '../f3/enguiaCilindro';
+import { contatoNaTela, foraDaTela } from '../systems/telaVisivel';
+import { CampoDaBorda, REPULSAO, type Ima } from '../flight/repulsao';
+import { INVESTIDA } from '../data/numerosInvestida';
+import { pontaDeLanca } from '../entities/investida';
+import { PresencaDoChefe } from '../som/PresencaDoChefe';
+import { AmbienteDaFase } from '../som/AmbienteDaFase';
+import { CENA_DEPOIS, MOTOR, motorTosse, motorVivo, sonsDaCena } from '../som/regrasMundo';
+import { IrParaFase } from '../dev/irParaFase';
+import { ehPartidaDeAtalho, maoDeEntradaDev } from '../dev/draftDevRegras';
+import { cascoMorde, quemTocaNave } from '../systems/colisao/colisaoPeloDesenho';
+import { CHEFOES, DESTROCOS, ESTILO_DA_VARIANTE, PADRAO, PADRAO_DO_TIPO, PECAS, SEPARACAO, type Classe, type Estilo, type Material, type Variante, type VarianteFerrugem, type VarianteRocha } from '../systems/morte/numerosDestrocos';
 
 /** Quem decide a condução: o mundo (`diegetico`) ou o jogador (modificadores). */
 export type HandlingMode = 'diegetico' | 'flap' | 'free';
 
 /**
- * A CARÊNCIA DO RESPIRADOURO (Fase 3), em segundos.
- *
- * ⚠️ ESTE É O BOTÃO, E A MISTURA NÃO É. Cortar respiradouro mexendo na mistura mexeria também
- * na proporção de quem ATIRA (o lança-mísseis divide o mesmo sorteio), e o volume de tiro do
- * Ato 2 está congelado até o playtest por decisão do Henrique. Quem regula quantos espiráculos
- * se vê é este número: 5 → ~3 na fase; 3 → ~4; 8 → ~2.
+ * The sonic boom that OPENS the F1 (block SOUND, his ask): it plays first and alone, the music dips under it, the
+ * engine comes in after (ms). Tuned with him playing.
  */
-const RESPIRADOURO_CARENCIA = 5;
+/** ms: the climb out of the atmosphere opens the acoustics to space over this long (sheet 7). */
+const SAIDA_ABRE_O_ESPACO_MS = 3500;
+
+/** ms after the stage starts: the 1-UP's chime (sheet 6), once the stage has come in. */
+const VIDA_EXTRA_APOS_MS = 1500;
+
+const ESTRONDO = {
+  musicaVoltaEm: 2200,
+  musicaVoltaMs: 1800,
+  motorEntraEm: 2000,
+  motorSobeMs: 1500,
+};
+
+/** Os quatro tempos de uma câmera lenta, em ms de relógio cru (ver `GameScene.camaraLenta`). */
+interface CurvaLenta {
+  impactoMs: number;
+  desceMs: number;
+  seguraMs: number;
+  voltaMs: number;
+}
 
 interface PendingWave {
   kind: EnemyKind;
@@ -75,6 +143,10 @@ export class GameScene extends Phaser.Scene {
   private parallax!: Parallax;
   /** A moldura da F4: a curva do vão e a faixa contínua. Ver `Moldura`. */
   private moldura!: Moldura;
+  /** O primeiro plano da F4: silhuetas orgânicas na faixa da borda, sem cruzar a superfície. Ver `PrimeiroPlanoF4`. */
+  private primeiroPlanoF4!: PrimeiroPlanoF4;
+  /** Os ossos e coágulos boiando atrás da borda, escuros e lentos. Ver `DerivaF4`. */
+  private derivaF4!: DerivaF4;
   /** A soleira do núcleo (F4, M4): a garganta, o gás e o estouro. Ver `Esfincter`. */
   private esfincter!: Esfincter;
   /** O overlap bala×gás, vivo só enquanto a garganta existe. Ver `spawnGarganta`. */
@@ -92,14 +164,42 @@ export class GameScene extends Phaser.Scene {
   private boss: StageBoss | null = null;
   /** O mini-chefão da câmara B da Fase 4 (spec 2026-09-11). `null` fora da arena dele. */
   private golfinho: Golfinho | null = null;
+  /** O som do lugar (folha 8): o fundo de cada lugar e os efeitos presos ao que a tela mostra. */
+  /** the boss being there: her bed, her calls, her pain (02/12) */
+  private presenca!: PresencaDoChefe;
+  private ambiente!: AmbienteDaFase;
+  /** Há elite em cena (o primeiro plano está atenuado)? Zerado no `create` — a instância da cena é reaproveitada. */
+  private eliteEmCena = false;
   /** A água da arena do golfinho. Existe em toda fase; só a Fase 4 manda encher. */
   private agua!: Agua;
   /** O `t` que o relógio da fase não passa enquanto o golfinho viver (`seguraEm` do roteiro). */
   private golfinhoSeguraEm = Infinity;
+  /**
+   * A ARANHA DO CASCO na arena do golfinho (30/11, spec 2026-11-30-aranha-arena §2.1): a do roteiro (o evento
+   * `miniboss` da F3), o `t` que o relógio não passa enquanto ela viver, e a barra curta dela.
+   */
+  private aranha: Phaser.Physics.Arcade.Sprite | null = null;
+  private aranhaSeguraEm = Infinity;
+  private barraAranha: BarraCurta | null = null;
   private golfinhoColliders: Phaser.Physics.Arcade.Collider[] = [];
+  /**
+   * O relógio do DUELO (s desde que o golfinho nasceu; bloco H): os outros da espécie passam ao fundo nele, não no da
+   * fase (preso em 49,5 enquanto ele vive). Segue depois da morte só enquanto a água drena; `null` com a câmara seca.
+   */
+  private relogioDoDuelo: number | null = null;
   private stage!: StageDef;
   /** A nave escolhida na interlude. Ela DEFINE a arma base (src/ships.ts). */
   private shipId: string = DEFAULT_SHIP;
+  /** PROTÓTIPO DAS CARTAS (feat/cartas-preview): as mesas e os efeitos em jogo. */
+  private cartas!: CartasEmJogo;
+  private bombas!: Bombas;
+  /**
+   * O TETO DE DANO do chefão em luta (29/11, spec `2026-11-29-teto-de-dano-e-bomba-design.md`): a janela de 3 s dele,
+   * presa a QUEM (`destrocos.quem`) — o Guardião que vira a Besta troca de janela; zera quando o chefão nasce.
+   */
+  private tetoChefe: { quem: string; janela: JanelaDeDano | null } | null = null;
+  /** PROTÓTIPO DAS CARTAS: as 3 peças da fase (as "moedas-estrela") — a coleção completa evolui a nave. */
+  private pecas!: PecasEmJogo;
 
   private controller!: FlightController;
   private readonly controllers: Record<ConduçãoId, FlightController> = {
@@ -111,6 +211,21 @@ export class GameScene extends Phaser.Scene {
   private zone: Zone = 'atmosfera';
   /** Treino de chefão: pula direto para a luta e reinicia nela. */
   private practice = false;
+  /** DEV (spec 2026-11-24-besta-refeita §7): walks the boss to the phase of `?fase=` or of key 8's restart. */
+  private devIrPara: IrParaFase | null = null;
+  /** DEV: the stage MOMENT this entry jumped to (`?fase=aranha` → 59; key 8 restarts there); null = none */
+  private devSalto: number | null = null;
+  /** Veio do hangar, com a decolagem já ouvida na tela preta. */
+  private decolou = false;
+  /** O SANDBOX de dev, se a fase foi aberta por ele (ver `src/sandbox/`). */
+  private sandbox: ConfigSandbox | null = null;
+  /** O ATALHO DA SERPENTE de dev (ver `entities/serpente/atalho.ts`), se a luta foi aberta por ele. */
+  private serpenteDev: DevSerpente | null = null;
+  private arena: SandboxArena | null = null;
+  /** As MEDIDAS do sandbox (dano por fonte, abates, recebidos) — só existem nele. */
+  medidas: Medidas | null = null;
+  /** DEV (`?registro`, spec 2026-11-26-medicao-das-lutas §3): the fight recorder, set by `src/dev/registro/ligar.ts`. */
+  registro: GanchoRegistro | null = null;
 
   private hud!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
@@ -124,11 +239,11 @@ export class GameScene extends Phaser.Scene {
   private spoolBar!: Phaser.GameObjects.Rectangle;
 
   private waves: PendingWave[] = [];
+  /** The drone clouds' births still to come (`enxame` events, `systems/enxame.ts`): seconds left, height. */
+  private enxame: { timer: number; y: number }[] = [];
   private propRate = 0;
-  private propMix: PropKind[] = [];
+  private propMix: (PropKind | 'vago')[] = [];
   private propTimer = 0;
-  /** Segundos desde o último RESPIRADOURO que NASCEU. Ver `RESPIRADOURO_CARENCIA`. */
-  private respiradouroTimer = RESPIRADOURO_CARENCIA;
   /** O mesmo par para os destroços flutuantes do vácuo (ver DebrisSystem). */
   private hazardRate = 0;
   private hazardMix: HazardKind[] = [];
@@ -137,6 +252,9 @@ export class GameScene extends Phaser.Scene {
   private corredorRate = 0;
   private corredorGap = 0;
   private corredorTimer = 0;
+  /** Até quando (ms de `time.now`) a nave voa LENTA — o esporo do Tubo (spec F4 §9.3). */
+  private lentaAte = 0;
+  private esporos!: Esporos;
   /**
    * A MARÉ DA CÂMARA DO GOLFINHO (14/09) — que mesa o corredor planta, e como ela entra.
    *
@@ -171,7 +289,32 @@ export class GameScene extends Phaser.Scene {
   /** Tomou dano nesta fase? O bônus de no-hit é pago na vitória (GDD §8). */
   private tookDamage = false;
   private invulnerableUntil = 0;
+  /**
+   * SEM DANO ATÉ (09/11, o cenário do casco, rodada 4): a janela do preto da virada da F3 — nada fere a nave do escurecer
+   * ao fim do clarear (ele: *"não deixar o jogador tomar dano sem saber"*). Não é a invulnerabilidade: esta não pisca.
+   */
+  private semDanoAte = 0;
+  /** A propulsão da nave (a animação do motor) — a base da versão `-azul` dos Propulsores (`tocarMotor`). */
+  private animMotor: string | null = null;
+  /** Which ship sounds (block SOUND: X-AELO / TERMINUS / CHARYBDIS) and its engine loop. */
+  private naveSom: NaveSom = 'terminus';
+  private motorSom: Laco | null = null;
+  /** the engine follows the ship (`motorVivo`): s to the next look; not while it is still coming in (the F1's entrance) */
+  private motorFalta = 0;
+  private motorLivreEm = 0;
   private over = false;
+  /**
+   * A MORTE DA NAVE (26/10): os destroços desenhados pixel a pixel (`systems/morte/`). Enquanto ela corre, `over` já é
+   * verdade (nada de comando, dano ou roteiro), mas o MUNDO continua andando por baixo — ver `atualizarMorte`.
+   */
+  private morte: MorteDaNave | null = null;
+  /** A PERDA DE CASCO (26/10): a lasca de cada vida perdida que não é a última, no estilo da morte da nave. */
+  private golpes: MorteDaNave[] = [];
+  /**
+   * OS DESTROÇOS DOS INIMIGOS (26/10, em mesa para ele decidir): a técnica da nave para comuns, elites, mini chefões
+   * e chefões — a morte nos pixels deles e as lascas por limiar de vida (`systems/morte/Destrocos.ts`). Um por cena.
+   */
+  private destrocos!: Destrocos;
   /** Fumaça da nave avariada (última vida). Criada apagada; o relógio de 240ms a liga. */
   private fumaca!: Phaser.GameObjects.Particles.ParticleEmitter;
 
@@ -212,12 +355,45 @@ export class GameScene extends Phaser.Scene {
    * (sobe ao normal: o tamanho). A 1ª versão (22/09) era só a rampa `k²` de 820ms, lenta DESDE o
    * 1º quadro — e o baque, que é o que ele quer sentir primeiro, saía amortecido.
    */
-  private static readonly LENTA_IMPACTO_MS = 200;
-  private static readonly LENTA_DESCE_MS = 120;
-  private static readonly LENTA_SEGURA_MS = 1100;
-  private static readonly LENTA_VOLTA_MS = 600;
+  private static readonly LENTA_ESFINCTER: CurvaLenta = { impactoMs: 200, desceMs: 120, seguraMs: 1100, voltaMs: 600 };
   private static readonly LENTA_PISO = 0.3;
+  /** A curva da rampa em curso: a do esfíncter, ou a da morte da nave (`MORTE.lenta`, 26/10). */
+  private lentidaoCurva: CurvaLenta = GameScene.LENTA_ESFINCTER;
+
+  /**
+   * Do centro do pilar da junta ao centro do esfíncter, em px. Medida quadro a quadro nas linhas em
+   * que o pilar invade o corredor: sobram 2px de folga, e a borda direita dela cai em +125,5, ainda
+   * na primeira placa da câmara D (que é plana). Ver `spawnGarganta`.
+   */
+  private static readonly GARGANTA_DEPOIS_DO_PILAR = 80;
   private static readonly HITSTOP_BOSS_MS = 150;
+
+  /**
+   * A SUBIDA PARA O ZERO-G (bloco G, pedido dele em 20/10): *"trave a nave num angulo de 45 graus… como se ele tivesse
+   * o bico apontado para cima"*. Entre o `breakAtmosphere` e a vitória, o ângulo deixa de seguir a velocidade vertical
+   * e fica travado com o bico para cima, entrando suave. O CONTROLE CONTINUA na mão dele (a decisão fechada nº 3: o
+   * zero-G é a recompensa com o controle na mão); o tiro sai reto, como já sai quando a nave inclina.
+   */
+  private static readonly SUBIDA_ANGULO = -45;
+  private static readonly SUBIDA_ENTRA_MS = 400;
+  /** Quando a subida começou (ms do relógio da cena), ou −1; e o ângulo de onde ela partiu. */
+  private subidaDesde = -1;
+  /** Segundos com a CAVERNA aberta (21/10): o horizonte da F1 recebe o relógio da fase menos isto. */
+  private tempoNaCaverna = 0;
+  private subidaAngulo0 = 0;
+  /** 05/12: the ship flown by a script (the F1's climb, the way down the breach): no key reaches it and its body is off */
+  private piloto: ((dt: number) => void) | null = null;
+  private subida: SubidaF1 | null = null;
+  private descida: DescidaRombo | null = null;
+  /** the eel is dead and her breach is the way on: the world does not move again */
+  private saidaPeloRombo = false;
+  /** what was on the scene before the Tower began to die (the climb's black hides what the fight left: `cortarParaASubida`) */
+  private antesDaMorte: Set<Phaser.GameObjects.GameObject> | null = null;
+  private static readonly SEM_COMANDO: InputState = { up: false, down: false, left: false, right: false, flapPressed: false, firing: false, bombPressed: false, dashPressed: false };
+  /** 05/12: the arrow over the breach comes this long after the eel's death is over (ms) */
+  private static readonly SETA_DEPOIS_MS = 700;
+  /** A hitbox da nave do jogador — IGUAL para toda nave e todo tier (ver o `setSize` no `create`). */
+  private static readonly HITBOX_NAVE = { w: 21, h: 9 } as const;
 
   constructor() {
     super('Game');
@@ -228,17 +404,37 @@ export class GameScene extends Phaser.Scene {
     handling?: HandlingMode;
     practice?: boolean;
     ship?: string;
+    /** O SANDBOX de dev (`src/sandbox/`): roteiro desligado, as ondas da montagem, teclas de dev, medidas. */
+    sandbox?: ConfigSandbox;
+    /** O ATALHO DA SERPENTE (só em dev, `?serpente=A&hab=raio`): a forma e a habilidade forçadas na luta da F3. */
+    serpente?: DevSerpente;
     /** Total acumulado das fases anteriores (a campanha soma; a fase começa do checkpoint). */
     score?: number;
+    /** Veio do hangar: a decolagem já soou inteira na tela preta, a fase entra com o próprio som. */
+    decolou?: boolean;
+    /** DEV: the boss phase to walk to as soon as the boss is up (`?fase=`, key 8's restart). */
+    devFase?: string;
+    /** DEV: the card hand of this entry (`?mao=`, key 8) — set after `entrarNaFase`, which zeroes the F1. */
+    devMao?: string[];
+    /** DEV: a stage MOMENT (`?fase=aranha`, 30/11): the clock jumps to this `t`, out of the practice. */
+    devSalto?: number;
   }): void {
+    this.decolou = data.decolou ?? false;
+    this.eliteEmCena = false;
     // Fase desconhecida cai na 1: um link velho ou um `scene.start` errado não pode
     // derrubar o jogo numa tela preta.
     this.stage = STAGES[data.stage ?? 1] ?? STAGES[1];
+    // the acoustics of the place (block SOUND): F1 in the atmosphere, F2/F3 the cabin, F4 the organic interior
+    Som.trocarDeCena(lugarDaCena('Game', this.stage.id));
     // A Fase 1 acontece ANTES da escolha, então ela é sempre a nave padrão.
     this.shipId = SHIPS[data.ship ?? ''] ? data.ship! : DEFAULT_SHIP;
 
     this.handling = data.handling ?? 'diegetico';
     this.practice = data.practice ?? false;
+    this.sandbox = data.sandbox ?? null;
+    this.serpenteDev = data.serpente ?? null;
+    this.devIrPara = import.meta.env.DEV && data.devFase ? new IrParaFase(data.devFase) : null;
+    this.devSalto = import.meta.env.DEV && data.devSalto !== undefined && !this.practice ? data.devSalto : null;
     // A ZONA VEM DA FASE. É ela que decide a condução no modo diegético — e é por isso que a
     // Fase 2 começa em voo livre sem que ninguém escolha nada.
     this.zone = this.stage.zone;
@@ -246,24 +442,36 @@ export class GameScene extends Phaser.Scene {
     this.golfinho = null;
     this.golfinhoSeguraEm = Infinity;
     this.golfinhoColliders = [];
+    this.aranha = null;
+    this.aranhaSeguraEm = Infinity;
+    this.barraAranha = null;
     this.waves = [];
+    this.enxame = [];
+    // (04/12: the scene object is reused — what belongs to the run before must not stay)
+    this.rapidos.clear();
+    this.rastroRapido = null;
+    this.ima = null;
     this.propRate = 0;
     this.propMix = [];
     this.propTimer = 0;
-    // ⚠️ COMEÇA PRONTO, não em zero: a fase tem que poder cuspir o primeiro espiráculo assim que
-    // o Ato 2 abrir. Em zero, o primeiro slot nasceria bloqueado e o ato abriria com um buraco
-    // que ninguém pediu.
-    this.respiradouroTimer = RESPIRADOURO_CARENCIA;
     this.hazardRate = 0;
     this.hazardMix = [];
     this.hazardTimer = 0;
     this.corredorRate = 0;
     this.corredorGap = 0;
     this.corredorTimer = 0;
+    this.lentaAte = 0;
     this.mare = 'aco';
     this.mareEspera = 0;
     this.mareParesEmergindo = 0;
     this.elapsed = 0;
+    this.subidaDesde = -1;
+    this.piloto = null;
+    this.subida = null;
+    this.descida = null;
+    this.saidaPeloRombo = false;
+    this.antesDaMorte = null;
+    this.tempoNaCaverna = 0;
     this.clockOffset = 0;
     this.score = 0;
     this.scoreBase = data.score ?? 0;
@@ -271,9 +479,12 @@ export class GameScene extends Phaser.Scene {
     this.bombs = 3;
     this.tookDamage = false;
     this.invulnerableUntil = 0;
+    this.semDanoAte = 0;
     this.hitstopAte = 0;
     this.tempoNormal();
     this.over = false;
+    this.morte = null;
+    this.golpes = [];
 
     // As texturas mudam entre execuções (arte entra asset por asset): o cache de variantes
     // não pode sobreviver a uma troca de cena.
@@ -286,8 +497,37 @@ export class GameScene extends Phaser.Scene {
       this,
       this.stage.parallax ?? (this.zone === 'atmosfera' ? 'superficie' : 'espaco'),
     );
+    // O CENÁRIO DO CASCO E DA ARENA (08–09/11, spec 2026-11-08-cenario-casco-arena): o padrão da F3 desde a rodada 4 (a
+    // chave `?cenario=novo` saiu). Quem liga é ESTA cena, só na fase da nebulosa: o `Parallax` nasce com ele desligado,
+    // porque a `Interlude3Scene` também monta um `Parallax('nebulosa')` e ela não muda (a pintura dela apaga e rola).
+    if (this.stage.parallax === 'nebulosa') {
+      this.parallax.cenarioNovo = true;
+      if (import.meta.env.DEV) {
+        const q = new URLSearchParams(location.search);
+        // (chaves de dev para comparar: `&casco=0` sem o casco vivo, `&batalha=0` sem a batalha ao fundo)
+        if (q.get('casco') === '0') this.parallax.cascoVivoF3 = false;
+        if (q.get('batalha') === '0') this.parallax.batalhaF3 = false;
+      }
+    }
+    // O BLOCO H (09/11): a enguia em cilindro no Ato 1 da F3 (`src/f3/enguiaCilindro.ts`) e os golfinhos ao fundo da
+    // câmara B da F4 (`src/f4/golfinhosFundo.ts`). Ligados por ESTA cena (a `Interlude3Scene` também monta um
+    // `Parallax('nebulosa')`). Chaves de dev: `?silF3=0` / `?silF4=0` desligam cada um (o ANTES).
+    {
+      const q = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
+      if (this.stage.parallax === 'nebulosa' && q?.get('silF3') !== '0') this.parallax.ligarEnguia(ENGUIA);
+      if (this.stage.parallax === 'interior' && q?.get('silF4') !== '0') this.parallax.ligarGolfinhos();
+    }
+    this.relogioDoDuelo = null;
     this.reader = new InputReader(this);
     this.fx = new Fx(this);
+    // (bloco I) na atmosfera a fumaça das explosões sobe; o `breakAtmosphere` passa ao vácuo
+    this.fx.zona = this.zone === 'atmosfera' ? 'atm' : 'vac';
+    this.destrocos = new Destrocos(
+      this,
+      this.fx,
+      () => ({ atmosfera: this.zone === 'atmosfera', chao: this.zone === 'atmosfera' ? GROUND_Y : undefined }),
+      this.registry.get('sementeMorte') as number | undefined,
+    );
     // A ATMOSFERA (Fatia 9): a HUD, o banner e as barras de vida (profundidade 99+) ficam limpos; a nave e o combate
     // ficam dentro. O perfil entra no primeiro `update` (o da pintura na tela).
     this.atm = new Atmosfera(this, { limiteLimpo: 99, profundidadePoeira: -0.5 });
@@ -303,6 +543,7 @@ export class GameScene extends Phaser.Scene {
       // ⚠️ O MEIO DAS DUAS SUPERFÍCIES, e não o `vaoEm`: o corredor é ASSIMÉTRICO em volta da linha
       // nominal (relevos diferentes nas duas bandas). Ver o `meioEm` do `Esfincter`.
       (x) => (this.moldura.superficieTetoEm(x) + this.moldura.superficieChaoEm(x)) / 2,
+      () => this.moldura.pontaDaJunta(true),
     );
     this.weapons = new WeaponSystem(this);
     this.enemies = new EnemySystem(this, this.stage.id, this.fx);
@@ -312,11 +553,24 @@ export class GameScene extends Phaser.Scene {
     // (`terrain` na superfície, `hazard` no vácuo). Um grupo vazio não custa frame nenhum, e
     // assim a montagem das colisões não precisa saber em que fase está.
     this.terrain = new TerrainSystem(this, this.enemies.enemyBullets);
+    // A F1 planta as estruturas ENTRE as camadas do chão (rodada 5 do bloco G): o pé sorteado, escondido atrás do entulho.
+    if (this.zone === 'atmosfera') this.terrain.plantarNaSuperficie(PLANTIO_F1);
     // A MOLDURA é construída sempre — a curva é matemática pura e não custa nada nas outras fases.
     // Os SPRITES dela só nascem na Fase 4 (segundo argumento): a `BootScene` carrega `f4Faixa`
     // GLOBALMENTE, então `scene.textures.exists` sozinho não bastava como guarda — os 8 segmentos
     // nasciam nas Fases 1, 2 e 3 também, e vazavam uma tira acesa no rodapé (a peça é opaca).
     this.moldura = new Moldura(this, this.stage.id === 4);
+    // ⚠️ NÃO NO SANDBOX: lá a borda é a margem cravada de 16px, e nenhuma silhueta cabe em 55% disso sem virar mancha.
+    this.primeiroPlanoF4 = new PrimeiroPlanoF4(this, this.moldura, this.stage.id === 4 && !this.sandbox);
+    this.derivaF4 = new DerivaF4(this, this.moldura, this.stage.id === 4 && !this.sandbox);
+    // As raízes da base e do topo de cada porta do duto (e da lasca, depois do estouro). Elas se prendem sozinhas no
+    // `POST_UPDATE` da cena, então ninguém mais precisa segurá-las. Ver `RaizesPorta`.
+    new RaizesPorta(this, this.moldura, this.terrain.props, this.stage.id === 4);
+    // O SANDBOX da F4 não roda o roteiro, e sem ele a borda fica com espessura 0 (a superfície quase fora da tela). O
+    // Tubo Pulsante (frente B) vive preso a ela: a borda de margem da fase (16px) nasce cravada.
+    if (this.sandbox && this.stage.id === 4) this.moldura.setEspessura(16);
+    // Os ESPOROS do Tubo da F4 (spec F4 §9.3) andam com a parede, à velocidade do cenário.
+    this.esporos = new Esporos(this, () => SCROLL_SPEED);
     // A ÁGUA é construída sempre e nasce SECA: ela só existe quando alguém chama `encher()`, e
     // quem chama é o nascimento do golfinho. Um pool parado não custa frame — e construí-la só na
     // Fase 4 espalharia um `if (stage === 4)` por três pontos do ciclo de vida.
@@ -324,9 +578,41 @@ export class GameScene extends Phaser.Scene {
     // A mina sensora estilhaça em TIROS INIMIGOS — daí o pool. Ela é a única coisa do cenário
     // que revida, e o estilhaço dela obedece às mesmas regras de qualquer tiro do inimigo
     // (acerta o jogador, morre na rocha).
-    this.debris = new DebrisSystem(this, this.enemies.enemyBullets, (x, y) =>
-      this.fx.explode(x, y, 1.6),
+    this.debris = new DebrisSystem(
+      this,
+      this.enemies.enemyBullets,
+      (x, y) => this.fx.explode(x, y, 1.6),
+      this.stage.id,
     );
+
+    // Os ELITES (frente B): a rocha do drone nasce no DebrisSystem (herda tiro, bomba e colisão) e a explosão dele
+    // fere como a da mina.
+    this.enemies.ligarElites({
+      criarRocha: (x, y) => this.debris.spawnEm('mineravel', x, y),
+      explodir: (x, y, raio) => {
+        this.fx.explode(x, y, 1.8);
+        this.cameras.main.shake(120, 0.006);
+        if (Phaser.Math.Distance.Between(x, y, this.ship.x, this.ship.y) <= raio) this.damageShip(undefined, undefined, 'perigo');
+      },
+      // A F4: o VÃO do corredor (a Larva nunca sai dele), a PAREDE (o Tubo vive preso a ela), os LUGARES do buraco
+      // da Larva (a borda e as mesas) e os ESPOROS do Tubo.
+      vao: (x) => {
+        const meio = this.corredorGap / 2;
+        if (meio <= 0) return { teto: this.moldura.superficieTetoEm(x), chao: this.moldura.superficieChaoEm(x) };
+        const centro = this.moldura.vaoEm(x);
+        return { teto: centro - meio, chao: centro + meio };
+      },
+      parede: {
+        mundoDe: (x) => this.moldura.mundoDe(x),
+        telaDe: (x) => this.moldura.telaDe(x),
+        superficie: (x, teto) => (teto ? this.moldura.superficieTetoEm(x) : this.moldura.superficieChaoEm(x)),
+        faixa: (x, teto) => this.moldura.faixaEm(x, teto),
+        // No duto não nasce mesa (`spawnCorredores`): para o Tubo, é como não haver plantio.
+        mesas: () => ({ timer: this.corredorTimer, rate: this.moldura.duto ? 0 : this.corredorRate, vel: SCROLL_SPEED }),
+      },
+      lugaresDeBuraco: () => this.lugaresDeBuraco(),
+      soltarEsporo: (x, y, solta) => this.esporos.soltar(x, y, solta),
+    });
 
     this.director = new StageDirector(this.stage.script);
 
@@ -339,21 +625,119 @@ export class GameScene extends Phaser.Scene {
       this.clockOffset = this.elapsed;
       this.director.skipTo(this.elapsed);
       this.aplicaCorredorEMoldura(this.elapsed);
+      // O CASCO DO LEVIATÃ (28/10, S1 — ele: *"o cenário do boss não condiz com a fase"*): o `skipTo` descarta o mergulho
+      // do rabo, que é quem revela o casco, e o treino da Serpente lutava no espaço vazio. Se o roteiro tinha o `rabo`
+      // antes do salto, o casco chega pronto, na PROA (onde a luta acontece na fase de verdade).
+      if (this.stage.script.some((e) => e.type === 'rabo' && e.t < this.elapsed)) {
+        this.parallax.cascoNaProa();
+        // (o treino salta o preto e o silêncio: o céu do casco já nasce no regime da arena — 08/11)
+        this.parallax.ligarCeuDoCasco();
+        this.parallax.regimeDoCeu('arena', 0);
+      }
+    }
+    // DEV — A STAGE MOMENT (`?fase=aranha`, 30/11, spec 2026-11-30-aranha-arena §2.5): the stage itself, the clock jumped
+    // (out of the practice: no boss phase), with the state the skipped events would leave — the corridor and frame, and in
+    // the F3 the hull already in view where a live run has it (revealed ~10.1 s after the `rabo` event: its crossing,
+    // 9.6 s, and the 0.5 s of darkening; the route counted from there) and the hull's sky in its Act-2 regime.
+    if (this.devSalto !== null) {
+      this.elapsed = this.devSalto;
+      this.clockOffset = this.elapsed;
+      this.director.skipTo(this.elapsed);
+      this.aplicaCorredorEMoldura(this.elapsed);
+      const rabo = this.stage.script.find((e) => e.type === 'rabo');
+      if (rabo && rabo.t < this.elapsed) {
+        this.parallax.cascoJaAVista(Math.max(0, this.elapsed - rabo.t - 10.1) * SCROLL_SPEED);
+        this.parallax.ligarCeuDoCasco();
+      }
     }
 
     const nave = SHIPS[this.shipId];
 
     // A textura da nave escolhida — e a `ship` padrão enquanto a arte dela não existir. Uma
     // nave sem PNG cai na do Interceptor em vez de virar o quadrado verde do Phaser.
-    const tex = this.textures.exists(nave.texture) ? nave.texture : 'ship';
+    // UMA NAVE POR LINHAGEM (25/10, os tiers saíram): a humana no modelo e na pintura escolhidos no hangar.
+    // A F1 é sempre jogada nova (ou o retry dela): sem 1-UP pendente.
+    if (this.stage.id === 1 && !this.sandbox) reiniciarJogada(this.registry);
+    const visual = visualDaNave(this.shipId, naveEscolhida(this.registry));
+    const tex = this.textures.exists(visual.texture) ? visual.texture : 'ship';
     this.ship = this.physics.add.sprite(70, GAME_HEIGHT / 2, tex);
+    // Depth 1 (07/10), com os tiros: a TINTA da lula (0,5) cobre os inimigos e nunca a nave (spec F3 §2.3).
+    this.ship.setDepth(1);
 
     // A ANIMAÇÃO É DA NAVE (róster v2): cada uma declara a sua em `ShipDef.anim`. Tocar a
     // animação de OUTRA nave substituiria a textura pelos quadros errados (a armadilha das
     // variantes de arte: ver src/art.ts) — por isso só toca se a textura equipada é a da nave.
-    const anim = nave.anim ?? (tex === 'ship' ? 'ship-thrust' : undefined);
-    if (anim && tex === nave.texture && this.anims.exists(anim)) this.ship.play(anim);
-    else if (tex === 'ship' && this.anims.exists('ship-thrust')) this.ship.play('ship-thrust');
+    const anim = visual.anim ?? (tex === 'ship' ? 'ship-thrust' : undefined);
+    this.animMotor = null;
+    if (anim && tex === visual.texture && this.anims.exists(anim)) this.animMotor = anim;
+    else if (tex === 'ship' && this.anims.exists('ship-thrust')) this.animMotor = 'ship-thrust';
+    if (this.animMotor) this.ship.play(this.animMotor);
+
+    // THE SHIP'S SOUND (block SOUND, sheet 1): its own shot and its engine loop (the engine sits low under the music and
+    // comes up without it — `mixagem.ts`). The loop stops with the scene and with the death.
+    this.naveSom = naveDoSom(this.shipId, naveEscolhida(this.registry).modelo);
+    this.weapons.somDoTiro = somDaNave(this.naveSom, 'tiro');
+    // THE TERMINUS IS A ROTARY GUN (16/11, his idea): the M2 while held, the A1 arriving on the release — the peak in the
+    // air, the burst through the hull in space (the place is read on each release)
+    this.weapons.somRotativo =
+      this.naveSom === 'terminus'
+        ? {
+            arranque: 'nave.terminus.rotativa.arranque',
+            laco: 'nave.terminus.rotativa.laco',
+            parada: 'nave.terminus.rotativa.parada',
+            chegada: () => (Som.lugarAgora() === 'cabine' ? 'nave.terminus.chegada.casco' : 'nave.terminus.chegada.pico'),
+          }
+        : null;
+    // the pause freezes the stage: the held fire goes quiet (no arrival — nothing was released)
+    const aoPausar = (): void => this.weapons.pararRotativa(false);
+    this.events.on(Phaser.Scenes.Events.PAUSE, aoPausar);
+    // whatever stops the stage stops its sounds: the pause, the card table (02/12, his call)
+    const gela = (): void => Som.congelar(true);
+    const solta = (): void => Som.congelar(false);
+    this.events.on(Phaser.Scenes.Events.PAUSE, gela);
+    this.events.on(Phaser.Scenes.Events.RESUME, solta);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, aoPausar);
+      this.events.off(Phaser.Scenes.Events.PAUSE, gela);
+      this.events.off(Phaser.Scenes.Events.RESUME, solta);
+    });
+    this.presenca = new PresencaDoChefe();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.presenca.calar());
+    this.motorSom?.parar(0);
+    this.motorSom = null;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.motorSom?.parar(250);
+      this.motorSom = null;
+    });
+    // HIS MOMENT, THE STAGE'S SOUND ENTRANCE (15/11, him: *"pode ser antes de começar tudo... ela dá a entrada sonora para
+    // a fase, depois começa os outros sons"*): the sonic boom first and alone — the music coming from the hangar dips
+    // under it and comes back slowly — and only then the engine fades in. Other stages: the engine at once.
+    // (18/11, him: *"quando começar a fase 1 já comece com o som da fase"*: from the hangar the take-off already ended on the
+    // black, so the stage comes in with its engine and its bed at once.)
+    const abertura = this.stage.id === 1 && !this.sandbox && !this.practice && !this.decolou;
+    // THE SOUND OF THE PLACE (sheet 8): the bed enters with the engine, after the boom; the F3 practice starts on the hull
+    this.ambiente = new AmbienteDaFase(this, this.stage.id, this.parallax, this.stage.id === 3 && this.stage.script.some((e) => e.type === 'rabo' && e.t < this.elapsed), this.naveSom);
+    // Any way into the F1 other than the hangar (the retry, the dev keys) plays the entrance whole, here.
+    const entrada = estrondoDaNave(this.naveSom);
+    if (abertura) {
+      Som.tocar(entrada);
+      Music.abafar(this, ESTRONDO_MUSICA_ABAFADA, 150);
+    }
+    // (the X-AELO's flyby is longer than the boom these times were set by: the stage waits for what it has more)
+    const aMais = Math.max(0, Som.duracao(entrada) - Som.duracao('momento.f1.estrondo')) * 1000;
+    if (abertura) {
+      // (a pause opened in between owns the duck: it restores the music itself when it closes)
+      this.time.delayedCall(ESTRONDO.musicaVoltaEm + aMais, () => {
+        if (!pausaAberta()) Music.abafar(this, 1, ESTRONDO.musicaVoltaMs);
+      });
+    }
+    this.time.delayedCall(abertura ? ESTRONDO.motorEntraEm + aMais : 0, () => {
+      if (this.over) return;
+      this.motorSom = Som.laco(somDaNave(this.naveSom, 'motor'), abertura ? 0 : 1);
+      if (abertura) this.motorSom?.volume(1, ESTRONDO.motorSobeMs);
+      this.motorLivreEm = this.time.now + (abertura ? ESTRONDO.motorSobeMs : 0);
+      if (!this.sandbox) this.ambiente.ligar(abertura ? ESTRONDO.motorSobeMs : undefined);
+    });
 
     // A NAVE AVARIADA (última vida) — dano por CÓDIGO, a técnica da Interlude3: fumaça
     // escura seguindo o casco + o motor TOSSINDO (timeScale da propulsão sorteado a cada
@@ -385,7 +769,12 @@ export class GameScene extends Phaser.Scene {
         }
         // O motor FALHA: cada batida sorteia um ritmo — e às vezes ele cospe.
         this.ship.anims.timeScale = Phaser.Math.FloatBetween(0.35, 1.6);
-        if (Math.random() < 0.3) {
+        const cuspiu = Math.random() < 0.3;
+        // (and it is heard: the same cough, 03/12)
+        const tosse = motorTosse(this.ship.anims.timeScale, cuspiu);
+        this.motorSom?.tom(tosse.taxa, 190);
+        this.motorSom?.volume(tosse.volume, cuspiu ? 60 : 190);
+        if (cuspiu) {
           this.fx.hit(this.ship.x - 11, this.ship.y - 1);
           this.fumaca.explode(3, this.ship.x - 10, this.ship.y - 3);
         }
@@ -394,32 +783,151 @@ export class GameScene extends Phaser.Scene {
 
     // A NAVE É A ARMA. É aqui que a escolha da interlude vira jogo — e é `setBase`, não `equip`:
     // ao morrer, o jogador tem que voltar para a arma DELE, não para a Pulse.
-    this.weapons.setBase(nave.weapon);
+    //
+    // PROTÓTIPO DAS CARTAS: a base da linhagem + as cartas de armamento da mão. O checkpoint da mão é da ENTRADA
+    // da fase (`entrarNaFase`): um retry devolve as cartas com que se entrou, não as ganhas antes de morrer.
+    // (No sandbox a mão é a da montagem: o checkpoint da F1 a zeraria.)
+    if (!this.sandbox) entrarNaFase(this.registry, this.stage.id);
+    // DEV (key 8, `?mao=`, the dev draft): the chosen hand IS this stage's entry hand — a death-retry gives it back too
+    // (in a shortcut run even in the F1, which zeroes the hand at every entry — spec 2026-12-01-draft-de-dev §2.5)
+    const devMao = import.meta.env.DEV ? maoDeEntradaDev(this.registry, this.stage.id, data.devMao) : undefined;
+    if (devMao) {
+      const cps = (this.registry.get('cartasCheckpoint') as Record<number, string[]> | undefined) ?? {};
+      this.registry.set('cartas', [...devMao]);
+      this.registry.set('cartasCheckpoint', { ...cps, [this.stage.id]: [...devMao] });
+    }
+    // DEV (`?estrelas=N`, spec 2026-11-29 §4.3): N stars in the stock at every stage entry, to test the table's reroll
+    if (import.meta.env.DEV && !this.sandbox) {
+      const n = Number(new URLSearchParams(location.search).get('estrelas'));
+      if (Number.isInteger(n) && n > 0) definirEstoque(this.registry, n, this.stage.id);
+    }
+    this.cartas = new CartasEmJogo({
+      scene: this,
+      fx: this.fx,
+      weapons: this.weapons,
+      inimigos: () => this.enemies.enemies.getChildren() as Phaser.Physics.Arcade.Sprite[],
+      tirosInimigos: () => this.enemies.enemyBullets.getChildren() as Phaser.Physics.Arcade.Sprite[],
+      alvos: () => this.homingTargets(),
+      nave: () => this.ship,
+      matar: (e) => this.matarInimigo(e),
+      // O dano das cartas pelo caminho único (com o bloqueio), sem o pisca do tiro.
+      ferir: (e, dano, fonte, de) => {
+        this.ferirInimigo(e, dano, fonte, de, false);
+      },
+      travar: (e, ms) => this.enemies.travar(e, ms),
+      empurrar: (e, dx) => this.enemies.empurrar(e, dx),
+      baseDaNave: nave.weapon,
+      fase: this.stage.id,
+      linhagem: this.shipId === 'alienigena' ? 'alien' : 'humana',
+      ganharVida: () => this.lives++,
+      ganharBomba: () => this.bombs++,
+      // O sandbox não abre mesa no meio da fase: a build é a da montagem (o C de dev ainda abre).
+      semMesas: !!this.sandbox,
+      medir: (fonte, dano) => this.medidas?.dano(fonte, dano),
+    });
+    // (the dev jump past the mid-stage table: the dev hand is already the one after it)
+    if (this.devSalto !== null) this.cartas.saltouPara(this.devSalto);
+    // DEV (spec 2026-12-01-draft-de-dev §2.6): a shortcut's practice — the mid-stage table is among the draft's (and in
+    // `?mao=real`): it does not open on the first frame
+    else if (import.meta.env.DEV && this.practice && ehPartidaDeAtalho(this.registry)) this.cartas.saltouPara(this.elapsed);
+    this.tocarMotor();
+    // A BOMBA DE QUEDA (03/10): cai na atmosfera, é arremessada no vácuo, explode no solo, no pavio ou perto de alguém.
+    this.bombas = new Bombas({
+      scene: this,
+      nave: () => {
+        const b = this.ship.body as Phaser.Physics.Arcade.Body;
+        return { x: this.ship.x, y: this.ship.y, vx: b.velocity.x, vy: b.velocity.y };
+      },
+      zona: () => this.zone,
+      inimigos: () => this.enemies.enemies.getChildren() as Phaser.Physics.Arcade.Sprite[],
+      construcoes: () =>
+        (this.terrain.props.getChildren() as Phaser.Physics.Arcade.Sprite[]).filter(
+          (p) => p.active && TerrainSystem.solido(p),
+        ),
+      alvosDoChefe: () => {
+        const b = this.boss;
+        if (!b || b.isDead) return [];
+        // (03/11: o chefão cujo corpo inteiro leva dano — a Serpente — leva a bomba também no corpo)
+        return b.targets ? (b.acertoNoCorpo ? [...b.targets, b.sprite] : b.targets) : [b.sprite];
+      },
+      ferirInimigo: (e, dano, de) => {
+        this.ferirInimigo(e, dano, 'bomba', de);
+      },
+      ferirConstrucao: (p, dano) => this.ferirConstrucao(p, dano),
+      ferirChefe: (dano, de) => {
+        if (!this.boss || this.boss.isDead) return;
+        // A BOMBA NO TETO (A′, 29/11): entra sempre inteira, e OCUPA a janela — o tiro logo depois é que é cortado
+        this.janelaDoChefe()?.bomba(dano, this.time.now);
+        this.medidas?.dano('bomba (chefão)', dano);
+        this.marcarChefe('bomba', de ?? { x: this.ship.x, y: this.ship.y });
+        if (this.boss.damage(dano)) this.killBoss();
+      },
+      ferirGolfinho: (x, y, raio, dano) => {
+        const g = this.golfinho;
+        if (!g?.vulneravel) return;
+        const alcance = raio + g.sprite.displayWidth / 2;
+        if ((g.sprite.x - x) ** 2 + (g.sprite.y - y) ** 2 > alcance * alcance) return;
+        this.marcarGolfinho('bomba', { x, y });
+        if (g.damage(dano)) this.matarGolfinho();
+      },
+      explosao: (x, y) => {
+        this.fx.explodeBig(x, y, 1);
+        this.cameras.main.shake(160, 0.006);
+      },
+    });
+    this.pecas = new PecasEmJogo({
+      scene: this,
+      fx: this.fx,
+      // No sandbox, sem peças (fase 0 não tem): o portador e a peça seriam ruído no teste.
+      fase: this.sandbox ? 0 : this.stage.id,
+      bossTime: this.director.bossTime,
+      nave: () => this.ship,
+      inimigos: () => this.enemies.enemies.getChildren() as Phaser.Physics.Arcade.Sprite[],
+      aviso: (t) => this.showBanner(t, COLORS.hotBright),
+    });
+    // O 1-UP da coleção completa da fase ANTERIOR vale só nesta fase (e no retry dela) — não acumula.
+    this.lives = 3 + this.cartas.vidasExtras() + (temUmUp(this.registry, this.stage.id) ? 1 : 0);
+    // THE EXTRA LIFE lands with the stage (sheet 6): its chime once the stage has come in (the F1's sonic boom and the
+    // cutscene's tail first), never at the very first frame
+    if (temUmUp(this.registry, this.stage.id)) this.time.delayedCall(VIDA_EXTRA_APOS_MS, () => Som.tocar('vida.extra'));
+    // BOMBA EXTRA: 3 por vida (GDD §5) + as da mão.
+    this.bombs = 3 + this.cartas.bombasExtras();
+    this.weapons.setBase(this.cartas.arma());
     this.ship.setCollideWorldBounds(true);
     // Hitbox menor que o sprite: perdoar é o que faz um shmup parecer justo.
-    // Derivada da textura — a arte real (32×32) entra sem recalibrar.
-    this.ship.body!.setSize(this.ship.width * 0.55, this.ship.height * 0.42);
+    // ⚠️ FIXA, não derivada da textura (protótipo das cartas, 28/09): com as linhagens, a nave troca de desenho a
+    // cada fase, e uma hitbox derivada cresceria junto com o tier — a evolução visual mudaria a dificuldade. 21×9 é
+    // a do jato (38×22 × 0.55/0.42), a medida com que a F1 e a F2 foram validadas. Todas as naves têm quadro 44×26
+    // com o desenho centrado, então a hitbox centrada cai no mesmo lugar do casco em todas.
+    this.ship.body!.setSize(GameScene.HITBOX_NAVE.w, GameScene.HITBOX_NAVE.h, true);
 
     // ⚠️ O `TerrainSystem.solido` NOS TRÊS OVERLAPS DE PROP: a mesa que entra ou sai da parede (a
     // maré da câmara do golfinho) não está onde a hitbox estaria — ela não mata, não para tiro e
     // não cobre bala até chegar. Ver a nota da maré no `TerrainSystem`.
-    this.physics.add.overlap(this.ship, this.terrain.props, () => this.damageShip(), (_s, p) =>
-      TerrainSystem.solido(p as Phaser.GameObjects.GameObject),
+    // ⚠️ 27/11 (the rebalance, step 2): OUTSIDE a fight these four go by the DRAWING, every frame, in
+    // `colisoesPeloDesenho` (`src/systems/colisao/`); these Arcade overlaps (the boxes, the rule before) answer only
+    // DURING a boss fight or the dolphin's arena (`emLuta` — his call: the fights stay as they were built).
+    this.physics.add.overlap(this.ship, this.terrain.props, (_s, p) => this.tocouProp(p as Phaser.GameObjects.GameObject), (_s, p) =>
+      this.emLuta() && TerrainSystem.solido(p as Phaser.GameObjects.GameObject),
     );
-    this.physics.add.overlap(this.ship, this.debris.hazards, () => this.damageShip());
-    this.physics.add.overlap(this.ship, this.enemies.enemies, () => this.damageShip());
-    this.physics.add.overlap(this.ship, this.enemies.enemyBullets, (_s, b) => {
-      this.enemies.release(b as Phaser.Physics.Arcade.Sprite);
-      this.damageShip();
-    });
+    this.physics.add.overlap(this.ship, this.debris.hazards, (_s, h) => this.tocouPerigo(h as Phaser.GameObjects.GameObject), () => this.emLuta());
+    this.physics.add.overlap(this.ship, this.enemies.enemies, (_s, e) => this.damageShip(undefined, undefined, 'inimigo', e as Phaser.GameObjects.GameObject), () => this.emLuta());
+    this.physics.add.overlap(this.ship, this.enemies.enemyBullets, (_s, b) => this.tocouTiro(b as Phaser.Physics.Arcade.Sprite), () => this.emLuta());
+    // O ESPORO NÃO FERE (spec F4 §9.3): encostar deixa a nave lenta. Nenhum overlap com os tiros do jogador — o tiro
+    // atravessa.
+    this.physics.add.overlap(this.ship, this.esporos.grupo, (_s, e) => this.tocarEsporo(e as Phaser.Physics.Arcade.Sprite));
     this.physics.add.overlap(
       this.weapons.bullets,
       this.terrain.props,
       (b, p) => this.bulletHitProp(b as Phaser.Physics.Arcade.Sprite, p as Phaser.Physics.Arcade.Sprite),
-      (_b, p) => TerrainSystem.solido(p as Phaser.GameObjects.GameObject),
+      (b, p) => TerrainSystem.solido(p as Phaser.GameObjects.GameObject) && this.seVe(b, p),
     );
-    this.physics.add.overlap(this.weapons.bullets, this.debris.hazards, (b, h) =>
-      this.bulletHitHazard(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
+    // (the 2nd callback: a bullet inside what the shots took off the piece flies on — see `pelaBrecha`)
+    this.physics.add.overlap(
+      this.weapons.bullets,
+      this.debris.hazards,
+      (b, h) => this.bulletHitHazard(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
+      (b, h) => this.seVe(b, h) && !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
     );
 
     // O CENÁRIO É COBERTURA. Tiro inimigo bate na rocha e morre — então o pico que te
@@ -437,8 +945,19 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.enemies.enemyBullets, this.debris.hazards, (b, h) =>
       this.enemyBulletHitCover(b as Phaser.Physics.Arcade.Sprite, h as Phaser.Physics.Arcade.Sprite),
     );
-    this.physics.add.overlap(this.weapons.bullets, this.enemies.enemies, (b, e) =>
-      this.bulletHitEnemy(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
+    this.physics.add.overlap(
+      this.weapons.bullets,
+      this.enemies.enemies,
+      (b, e) => this.bulletHitEnemy(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
+      (b, e) => this.seVe(b, e) && !this.pelaBrecha(b as Phaser.Physics.Arcade.Sprite, e as Phaser.Physics.Arcade.Sprite),
+    );
+    // THE SONDA's ORB IS DESTRUCTIBLE (spec 2026-11-20 §7): the player's shot pops it in a small red shockwave. Only the
+    // orbs marked `destrutivel` — every other enemy shot stays solid to the player's fire.
+    this.physics.add.overlap(
+      this.weapons.bullets,
+      this.enemies.enemyBullets,
+      (b, t) => this.tiroAcertaTiro(b as Phaser.Physics.Arcade.Sprite, t as Phaser.Physics.Arcade.Sprite),
+      (_b, t) => (t as Phaser.Physics.Arcade.Sprite).getData('destrutivel') === true,
     );
     this.physics.add.overlap(this.ship, this.pickups.pickups, (_s, p) =>
       this.collectPickup(p as Phaser.Physics.Arcade.Sprite),
@@ -450,7 +969,9 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(99);
 
-    this.hud = pixelText(this, 4, 7, '', {
+    // y=6, não 7: a Chivo Mono (camada HD, por cima do mundo) desce mais que a fonte antiga — o Ç e os
+    // parênteses iam até y≈12 e o contorno cortava a faixa de progresso logo abaixo (30/09).
+    this.hud = pixelText(this, 4, 6, '', {
       size: 9,
       color: COLORS.metalLight,
       align: 'left',
@@ -475,12 +996,14 @@ export class GameScene extends Phaser.Scene {
     // informação só — o quanto falta para o chefão. Esguia de propósito: é leitura de
     // relance, não ornamento; quando a luta começa ela completa e pulsa em vermelho.
     // O trilho é estático (alpha baixo, quase some na faixa): vive na display list, sem campo.
+    // Na ÚLTIMA linha da faixa (13): o texto da HUD desenha por cima, na camada HD, e colado nele
+    // a faixa lia como sublinhado (probe-vozes cobra ≥1px de folga).
     this.add
-      .rectangle(4, 12, GAME_WIDTH - 8, 1, COLORS.metalMid, 0.25)
+      .rectangle(4, 13, GAME_WIDTH - 8, 1, COLORS.metalMid, 0.25)
       .setOrigin(0, 0)
       .setDepth(100);
     this.progressFill = this.add
-      .rectangle(4, 12, 1, 1, COLORS.player, 0.55)
+      .rectangle(4, 13, 1, 1, COLORS.player, 0.55)
       .setOrigin(0, 0)
       .setDepth(101);
 
@@ -493,44 +1016,63 @@ export class GameScene extends Phaser.Scene {
     //
     // São RETÂNGULOS, não texto: a fonte do jogo não tem os glifos de bloco do Unicode, e a
     // primeira tentativa de barra em texto (na ficha das naves) saiu como caixas vazias.
+    // 25/10: com as 3 estrelas das peças no canto (src/pecas.ts), o medidor encosta à esquerda delas.
+    const medidorX = (this.pecas.hudEsquerda ?? GAME_WIDTH) - 4 - 56;
     this.heatBg = this.add
-      .rectangle(GAME_WIDTH - 60, 5, 56, 3, COLORS.metalDark)
+      .rectangle(medidorX, 5, 56, 3, COLORS.metalDark)
       .setOrigin(0, 0.5)
       .setDepth(100)
       .setVisible(false);
 
     this.heatBar = this.add
-      .rectangle(GAME_WIDTH - 60, 5, 56, 3, COLORS.hot)
+      .rectangle(medidorX, 5, 56, 3, COLORS.hot)
       .setOrigin(0, 0.5)
       .setDepth(101)
       .setVisible(false);
 
     this.spoolBar = this.add
-      .rectangle(GAME_WIDTH - 60, 10, 56, 2, COLORS.player)
+      .rectangle(medidorX, 10, 56, 2, COLORS.player)
       .setOrigin(0, 0.5)
       .setDepth(101)
       .setVisible(false);
 
     this.applyHandling(false);
 
-    // No treino do chefão, a trilha certa é a dele — a fase nem chega a existir.
-    Music.play(this, this.practice ? 'boss' : 'stage1');
+    // Cada fase tem a sua trilha; o chefão luta sobre ela.
+    Music.play(this, this.stage.music);
 
     const kb = this.input.keyboard!;
-    kb.on('keydown-ESC', () => this.scene.start('Menu'));
+    // No sandbox, ESC volta à MONTAGEM (com tudo como estava) — não ao menu.
+    if (this.sandbox) kb.on('keydown-ESC', () => this.voltarMontagem());
+    else {
+      // A PAUSA (14/11, bloco M1): o ESC não derruba mais a partida. REINICIAR é o retry da `GameOverScene`: a mesma
+      // fase, do placar de entrada, e `entrarNaFase` devolve a mão de cartas do checkpoint.
+      ligarPausa(this, {
+        tipo: 'fase',
+        reiniciar: () =>
+          this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: this.practice, ship: this.shipId, score: this.scoreBase }),
+        sair: () => this.scene.start('Menu'),
+        podeAbrir: () => !this.over,
+      });
+    }
+    if (this.sandbox) {
+      this.medidas = new Medidas(() => this.time.now);
+      this.arena = new SandboxArena(this, this.sandbox, this.enemies, this.medidas);
+    }
 
     if (import.meta.env.DEV) {
-      // Pula da fase direto para o chefão, sem reiniciar.
-      kb.on('keydown-G', () => {
+      // 5: pula da fase direto para o chefão, sem reiniciar (era o G até 03/10 — as teclas de dev foram para 1–6).
+      kb.on('keydown-FIVE', () => {
         if (this.boss || this.over) return;
         // ⚠️ A ARENA NUNCA PRENDE A FASE: pular para o chefão encerra o golfinho primeiro, senão o
         // teto do relógio seguraria o `elapsed` que a linha abaixo acabou de escrever. Sem reacender
         // o primeiro plano: o chefão o apaga de novo em 1s.
         this.encerrarGolfinho(false);
+        this.encerrarAranha();
         this.elapsed = this.director.bossTime - 1;
         this.director.skipTo(this.elapsed);
         // ⚠️ E O ESTADO QUE OS EVENTOS DESCARTADOS DEIXARIAM, À MÃO — a mesma linha que o modo
-        // treino já tinha e que o `G` não tinha. `skipTo` DESCARTA sem executar: sem isto, apertar
+        // treino já tinha e que o `G` (hoje o 5) não tinha. `skipTo` DESCARTA sem executar: sem isto, apertar
         // `G` em t=10 chegava ao chefão com a parede que valia em t=10 (espessura 16) em vez dos
         // 54 que o roteiro já teria mandado, e sem o `duto`.
         //
@@ -545,20 +1087,35 @@ export class GameScene extends Phaser.Scene {
         this.corredorRate = 0;
       });
 
-      // Troca de arma. No treino você chega só com a PULSE (não passou pelos pickups),
-      // e balancear o chefão contra a arma base mede o pior caso, não o caso real.
-      kb.on('keydown-ONE', () => this.weapons.equip('pulse'));
-      kb.on('keydown-TWO', () => this.weapons.equip('hmg'));
-      kb.on('keydown-THREE', () => this.weapons.equip('shotgun'));
-      // O ENXAME (a arma da nave alienígena). Sem este atalho, testá-la exige jogar a Fase 2
-      // inteira e a cutscene da Doca a cada tentativa — e ela é a arma que MAIS precisa de
-      // playtest: a curva de 150°/s é a única coisa que a separa de um "modo fácil".
-      kb.on('keydown-FOUR', () => this.weapons.equip('enxame'));
+      // PROTÓTIPO DAS CARTAS: o 6 abre uma mesa a qualquer hora (era o C — que hoje é o dash do perfil clássico).
+      let mesasDev = 0;
+      kb.on('keydown-SIX', () => {
+        if (!this.over) this.cartas.abrirMesa(`dev${mesasDev++}`, 'MESA DE TESTE (DEV)');
+      });
+
+      // 7: the boss's next phase (spec 2026-11-24-besta-refeita §7) — the Guardian's steps, then the Beast's phases
+      kb.on('keydown-SEVEN', () => {
+        if (this.over || !this.boss?.devProximaFase) return;
+        const f = this.boss.devProximaFase();
+        console.info(`[dev] 7 → ${f ?? `fica em ${this.boss.devFaseAtual} (sem próxima, ou numa transição)`}`);
+      });
+
+      // 8: choose the card hand — the stage restarts at the same boss phase with it (spec 2026-11-24-besta-refeita §7).
+      // (a DYNAMIC import: the panel pulls `sandbox/config.ts`, dev-only code, and this scene is in the player's build)
+      kb.on('keydown-EIGHT', () => {
+        if (this.over) return;
+        void import('../dev/painelMao').then((m) =>
+          m.abrirPainelMao(this, (cartas) => this.devTrocarMao(cartas), this.stage.id as 1 | 2 | 3 | 4, this.devSalto !== null && this.stage.id === 3),
+        );
+      });
     }
   }
 
   override update(time: number, delta: number): void {
-    if (this.over) return;
+    if (this.over) {
+      if (this.morte) this.atualizarMorte(delta);
+      return;
+    }
 
     // HITSTOP: o mundo está pregado (física/tweens/anims pausados no hitstop()). O relógio
     // NÃO está — `time` continua correndo, e é ele quem destrava. Enquanto não passa, nada
@@ -571,25 +1128,10 @@ export class GameScene extends Phaser.Scene {
       this.anims.resumeAll();
     }
 
-    // A CÂMERA LENTA: a escala do quadro, e a rampa que a devolve a 1. ⚠️ Comandada pelo `delta`
-    // CRU — é o mesmo cuidado do hitstop logo acima, e aqui ele é ainda mais obrigatório: uma rampa
-    // que se medisse no tempo já escalado se arrastaria muito além dos tempos pedidos.
-    let escala = 1;
-    if (this.lentidaoRestante > 0) {
-      this.lentidaoRestante = Math.max(0, this.lentidaoRestante - delta);
-      if (this.lentidaoRestante === 0) {
-        this.tempoNormal();
-      } else {
-        escala = this.escalaDaLentidao(this.lentidaoTotal - this.lentidaoRestante);
-        this.tweens.timeScale = escala;
-        this.time.timeScale = escala;
-        this.anims.globalTimeScale = escala;
-        // ⚠️ INVERSO. O Arcade conta `msPerFrame = _frameTimeMS * timeScale`: 2 é METADE da
-        // velocidade, não o dobro.
-        this.physics.world.timeScale = 1 / escala;
-      }
-    }
+    // DEV: walking to the phase of `?fase=` / key 8 (one jump per frame; the boss refuses during its transitions)
+    if (import.meta.env.DEV && this.devIrPara?.passo(this.boss, delta / 1000)) this.devIrPara = null;
 
+    const escala = this.escalaDoQuadro(delta);
     // ⚠️ O `dt` DA CENA TAMBÉM ENTRA NA ESCALA, e é ele que carrega o mundo: o `elapsed`, o
     // starfield, o parallax e o avanço da `Moldura` não passam por tween nem por física. Sem esta
     // linha o estouro ficaria lento e o corredor continuaria correndo por baixo dele.
@@ -598,55 +1140,136 @@ export class GameScene extends Phaser.Scene {
     // faz 1,5s de transição. Depois do hitstop: o freeze-frame congela a névoa junto.
     const pintura = this.parallax.pinturaNaTela();
     if (pintura !== this.pinturaAtm) {
-      this.atm.perfil(PERFIL_DA_PINTURA[pintura], this.pinturaAtm ? 1500 : 0);
+      this.atm.perfil(PERFIL_DA_PINTURA[pintura], this.pinturaAtm ? (MS_DA_TROCA[pintura] ?? 1500) : 0);
       this.pinturaAtm = pintura;
     }
     this.atm.update(dt);
     // A ARENA DO GOLFINHO: enquanto ele viver, o relógio da fase não passa do `seguraEm` do roteiro.
     // O mundo continua rolando (fundo, parede, física, armas) — só o roteiro, a aproximação, a barra
     // de progresso e os pontos por tempo esperam. `Math.max` porque o teto nunca faz o relógio VOLTAR.
-    this.elapsed = this.golfinho?.vivo
-      ? Math.min(this.elapsed + dt, Math.max(this.elapsed, this.golfinhoSeguraEm))
-      : this.elapsed + dt;
+    // (30/11: a ARANHA DO CASCO também — spec 2026-11-30-aranha-arena §2.1; e a barra curta dela segue a vida.)
+    const segura = this.golfinho?.vivo ? this.golfinhoSeguraEm : this.aranha?.active ? this.aranhaSeguraEm : null;
+    this.elapsed = segura !== null ? Math.min(this.elapsed + dt, Math.max(this.elapsed, segura)) : this.elapsed + dt;
+    if (this.aranha) {
+      if (this.aranha.active) this.barraAranha?.fracao((this.aranha.getData('hp') as number) / (this.aranha.getData('hpMax') as number));
+      else this.encerrarAranha();
+    }
 
     this.starfield.update(dt);
     // No vácuo o fundo quase para: sem chão passando, uma nebulosa correndo denunciaria que a
     // "parada" é uma esteira. Mas a Fase 2 é jogada NO vácuo — lá o mundo tem que correr, ou o
     // cinturão inteiro pareceria pendurado. Só a Fase 1, que ROMPE a atmosfera no fim, freia.
-    const frenagem = this.zone === 'vacuo' && this.stage.zone === 'atmosfera' ? 0.15 : 1;
+    // (e o CHEFÃO pode frear o mundo: a Serpente para o casco com o rombo dela no posto — `StageBoss.mundo`, 28/10)
+    // (05/12: with the breach as the way on — `abrirRombo` — the world stays stopped where she left it)
+    const frenagem = (this.zone === 'vacuo' && this.stage.zone === 'atmosfera' ? 0.15 : 1) * (this.boss?.mundo ?? (this.saidaPeloRombo ? 0 : 1));
+    // O relógio da fase para o horizonte da F1 (bloco G): ele é função do relógio, não do tempo real.
+    // ⚠️ MENOS o tempo dentro da CAVERNA (21/10): com o exterior escondido, a invasão pausa — a pintura segue casando com
+    // o roteiro (que a caverna empurrou). Não dá para pausar os 15 s inteiros: à vista, as naves congelariam.
+    if (this.parallax.cavernaAberta()) this.tempoNaCaverna += dt;
+    this.parallax.setRelogio(this.elapsed - this.tempoNaCaverna);
+    // A caverna abre e fecha quando a NAVE cruza (no flap ela anda de lado).
+    this.parallax.setNave(this.ship);
+    // (a batalha ao fundo da F3 só passa nos momentos calmos da luta — só leitura do chefão, 08/11)
+    this.parallax.momentoCalmo = this.boss?.momentoCalmo ?? false;
+    // O bloco H: a enguia só no Ato 1 da F3 (antes do `hazard rate 0` de 44,5, nunca com chefão — o atalho da Serpente
+    // abre nela); os golfinhos no relógio do duelo, com o alpha da água (ela drena na morte dele).
+    if (this.stage.parallax === 'nebulosa') {
+      this.parallax.enguiaNoRelogio(!this.boss && this.elapsed < 44.5 ? this.elapsed : null);
+    } else if (this.stage.parallax === 'interior') {
+      const nivel = this.agua.estadoAtual.nivel;
+      if (this.relogioDoDuelo !== null) this.relogioDoDuelo = this.golfinho || nivel > 0 ? this.relogioDoDuelo + dt : null;
+      this.parallax.golfinhosNoRelogio(this.relogioDoDuelo, dt, nivel);
+    }
     this.parallax.update(dt, SCROLL_SPEED * frenagem);
+    this.motorFalta -= dt;
+    if (this.motorFalta <= 0 && this.motorSom && this.lives !== 1 && this.time.now > this.motorLivreEm) {
+      this.motorFalta = MOTOR.cada;
+      const b = this.ship.body as Phaser.Physics.Arcade.Body | null;
+      const m = motorVivo(b ? Math.hypot(b.velocity.x, b.velocity.y) : 0);
+      this.motorSom.tom(m.taxa, MOTOR.ms);
+      this.motorSom.volume(m.volume, MOTOR.ms);
+    }
+    if (!this.sandbox) {
+      this.ambiente.quadro(dt, {
+        t: this.elapsed,
+        chefe: !!this.boss,
+        caverna: this.parallax.cavernaAberta(),
+        agua: this.stage.parallax === 'interior' ? this.agua.estadoAtual.estado : 'seco',
+        duelo: this.relogioDoDuelo,
+        nave: this.ship,
+        perigos: this.debris.hazards.getChildren(),
+        avariada: this.lives === 1 && !this.over,
+        golpeEm: (this.ship.getData('golpeEm') as number | undefined) ?? 0,
+      });
+    }
     // ⚠️ ANTES dos spawns. O corredor que nasce neste frame pergunta à curva onde está o vão, e ela
     // tem de estar já avançada — senão o obstáculo nasce uma placa atrás do desenho.
     this.moldura.avanca(dt, SCROLL_SPEED * frenagem);
+    // Depois da borda: o primeiro plano mede a faixa que ela acabou de posicionar.
+    this.primeiroPlanoF4.atualiza(dt, SCROLL_SPEED * frenagem);
+    this.derivaF4.atualiza(dt, SCROLL_SPEED * frenagem);
 
     // A APROXIMAÇÃO: a lua encolhe, o Leviatã cresce. Medida até o chefão — depois dele a fase
     // acabou, e o fundo não deve continuar "andando" durante a luta.
     this.parallax.setApproach(this.elapsed / this.director.bossTime);
 
-    for (const e of this.director.update(this.elapsed)) this.runEvent(e);
+    // O SANDBOX desliga o roteiro (a arena é limpa; as ondas são as da montagem) — menos quando começa no chefão.
+    if (!this.sandbox || this.sandbox.chefe) {
+      for (const e of this.director.update(this.elapsed)) this.runEvent(e);
+    }
+    this.arena?.tick(time);
 
     const body = this.ship.body as Phaser.Physics.Arcade.Body;
-    const input = this.reader.read();
-    this.controller.update(body, input);
+    const input = this.piloto ? GameScene.SEM_COMANDO : this.reader.read();
+    if (this.piloto) this.piloto(dt);
+    else this.controller.update(body, input);
+    // THE SLOW MOTION REACHES WHAT THE SHIP FIRES (03/12, the Beast's slow wall: `StageBoss.ritmoDoTiro`) — never the ship
+    const ritmo = this.boss && !this.boss.isDead ? (this.boss.ritmoDoTiro?.() ?? 1) : 1;
+    if (ritmo !== this.weapons.ritmo) {
+      this.weapons.ritmo = ritmo;
+      this.bombas.ritmo = ritmo;
+      this.fx.ritmo = ritmo;
+      // (the sounds go down with the track's tape, 0.6, not as far as the shots: lower than that the gun is only rumble)
+      Som.ritmoDaNave = 1 - (1 - ritmo) * GameScene.SOM_DO_RITMO;
+    }
+    this.repelir(dt, body, (input.down ? 1 : 0) - (input.up ? 1 : 0));
+    // PROTÓTIPO DAS CARTAS: a mesa do meio da fase, o casco, a queima e os propulsores.
+    this.cartas.tick(time, dt, this.elapsed, this.controller.id === 'free', body, input, fatorDeVelocidade(this.time.now, this.lentaAte));
+    this.pecas.tick(this.elapsed);
 
-    // A condução decide se o gatilho é manual ou automático. A arma não sabe a diferença.
+    // O gatilho é manual nas duas conduções (03/10 — o tiro automático da F1 saiu com o mapa de teclas).
     //
     // Os ALVOS da perseguição (a nave alienígena) saem daqui: inimigos vivos + o chefão. Rocha
     // NÃO entra — um projétil teleguiado que se joga no primeiro asteroide da frente seria uma
     // arma que se sabota sozinha, e o cinturão inteiro é feito de asteroides.
+    // 25/11: in the Beast's dark the shots fly OVER the black layer (depth 5) — tracers, his call
+    this.weapons.profundidadeTiro = this.boss?.escuro?.() && !this.boss.isDead ? 6 : 1;
     this.weapons.update(
       dt,
-      (this.controller.autoFire || input.firing) && this.boss?.armaTravada !== true,
+      input.firing && this.boss?.armaTravada !== true,
       this.ship.x + 10,
       this.ship.y,
       this.homingTargets(),
     );
+    this.congelarTiros();
+    this.bombas.tick(dt, time);
 
-    this.ship.setAngle(Phaser.Math.Clamp(body.velocity.y * 0.06, -25, 25));
+    if (this.descida && !this.piloto && this.descida.update(dt, this.ship)) this.entrarNoRombo();
+    if (this.piloto) {
+      // (the script holds the angle)
+    } else if (this.subidaDesde >= 0) {
+      const u = Math.min(1, (this.time.now - this.subidaDesde) / GameScene.SUBIDA_ENTRA_MS);
+      const e = 1 - (1 - u) * (1 - u);
+      this.ship.setAngle(this.subidaAngulo0 + (GameScene.SUBIDA_ANGULO - this.subidaAngulo0) * e);
+    } else {
+      this.ship.setAngle(Phaser.Math.Clamp(body.velocity.y * 0.06, -25, 25));
+    }
     this.ship.setVisible(time > this.invulnerableUntil || Math.floor(time / 60) % 2 === 0);
+    // Depois da nave (posição, inclinação e pisca do quadro): a cicatriz da lasca anda em cima dela.
+    this.atualizarGolpes(dt);
+    this.atualizarDestrocos(dt);
 
-    // A BOMBA é da cena, não da arma: funciona nas duas conduções (no flap o K está livre,
-    // já que o gatilho é automático) e independe da arma equipada.
+    // A BOMBA é da cena, não da arma: funciona nas duas conduções e independe da arma equipada.
     if (input.bombPressed) this.useBomb();
 
     // O CHÃO MACHUCA. Sem isto, a estratégia ótima no flap é raspar no solo — o que
@@ -654,7 +1277,7 @@ export class GameScene extends Phaser.Scene {
     if (this.zone === 'atmosfera' && this.ship.y > GROUND_Y - 6) {
       this.ship.y = GROUND_Y - 7;
       body.setVelocityY(-120);
-      this.damageShip();
+      this.damageShip(undefined, undefined, 'chao');
     }
 
     // A PAREDE DO DUTO MORDE (Fase 4, t=68→79). Mesma lei que o chão acima: raspar não pode ser a
@@ -670,7 +1293,22 @@ export class GameScene extends Phaser.Scene {
     // porque lá o piso é o mundo inteiro; aqui há teto E chão a menos de 84px um do outro, e um
     // empurrão cuspiria a nave direto na parede oposta — dois danos por um encosto. Quem separa
     // os dois toques são os 1400ms de i-frames que o `damageShip` já dá.
-    if (this.moldura.morde(body.left, body.right, body.top, body.bottom)) this.damageShip();
+    // (27/11: the wall measures the ship's HULL, strip by strip, not its 21×9 box — him: "quero que o jogador entenda que
+    // encostar dá dano, fica feio se ele começar a perceber que pode 'afundar' a asa no cenário sem tomar")
+    // (in a fight — the F4 arenas — the wall bites the ship's BOX, as the fights were built; `naveMorde`)
+    if (this.naveMorde((e, d, t, b) => this.moldura.morde(e, d, t, b), body)) this.damageShip(undefined, undefined, 'borda');
+    // O TETO E O CHÃO DA CAVERNA MORDEM (F1, 21/10 — "o flap num corredor perigoso já é punitivo o bastante", ele): a
+    // mesma lei da parede do duto acima — uma medição contra os contornos das faixas, sem corpo e SEM empurrão (teto e
+    // chão perto um do outro: um empurrão cuspiria a nave na parede oposta; os i-frames separam os toques).
+    if (this.naveMorde((e, d, t, b) => this.parallax.cavernaMorde(e, d, t, b), body)) this.damageShip(undefined, undefined, 'borda');
+    // O QUE O CHEFÃO FERE POR MEDIÇÃO (02/11, a Serpente: o raio e a geleia de fogo) — a mesma lei acima, sem corpo e
+    // sem empurrão; os i-frames do `damageShip` separam os toques.
+    // (the boss's bite is a fight's figure: always the ship's box, as it was built — 27/11)
+    if (this.boss?.morde && !this.boss.isDead && this.boss.morde(body.left, body.right, body.top, body.bottom)) this.damageShip(undefined, undefined, 'morde');
+    // O CORPO INTEIRO LEVA DANO (03/11, a Serpente): os tiros do jogador contra o DESENHO dela, por medição.
+    if (this.boss?.acertoNoCorpo && !this.boss.isDead) this.tirosNoCorpo();
+    // 25/11, THE THIRST (the Beast): the ring drinks the shots inside it, even those that touch no body
+    if (this.boss?.beber && !this.boss.isDead) this.beberTiros();
 
     this.spawnWaves(dt);
     this.spawnProps(dt);
@@ -680,8 +1318,20 @@ export class GameScene extends Phaser.Scene {
     // A mina sensora precisa saber ONDE o jogador está: é a proximidade dele que a acorda.
     this.debris.update(dt, this.ship);
     this.enemies.update(dt, this.ship);
+    this.colisoesPeloDesenho();
+    this.esporos.atualizar(dt, this.ship, this.time.now < this.lentaAte);
+    // Com ELITE em cena, o primeiro plano atenua (frente B): as silhuetas que passam na frente tapavam o elite.
+    const elite = this.enemies.temElite();
+    if (elite !== this.eliteEmCena) {
+      this.eliteEmCena = elite;
+      this.parallax.setForegroundElite(elite);
+      this.primeiroPlanoF4.setElite(elite);
+    }
     this.pickups.update();
     this.boss?.update(dt, this.ship);
+    // (a morte encenada — a enguia — acaba sozinha, sem um golpe que a mate: a cena fecha quando ela pede)
+    if (this.boss?.morteAcabou && !this.boss.isDead) this.killBoss();
+    this.presenca.quadro(dt, this.boss && !this.boss.isDead && !this.over ? (this.boss.voz ?? null) : null);
     this.golfinho?.update(dt, this.ship);
     // ⚠️ A ÁGUA ANDA COM `dt` CRU, e não com o relógio da fase. A arena SEGURA o relógio em t=49,5
     // (`golfinhoSeguraEm`), então amarrar o enchimento ao `elapsed` congelaria a água no meio do
@@ -700,6 +1350,199 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
+   * A CÂMERA LENTA: a escala do quadro, e a rampa que a devolve a 1. ⚠️ Comandada pelo `delta`
+   * CRU — é o mesmo cuidado do hitstop, e aqui ele é ainda mais obrigatório: uma rampa
+   * que se medisse no tempo já escalado se arrastaria muito além dos tempos pedidos.
+   */
+  private static readonly SOM_DO_RITMO = 0.72;
+  private escalaDoQuadro(delta: number): number {
+    if (this.lentidaoRestante <= 0) return 1;
+    this.lentidaoRestante = Math.max(0, this.lentidaoRestante - delta);
+    if (this.lentidaoRestante === 0) {
+      this.tempoNormal();
+      return 1;
+    }
+    const escala = this.escalaDaLentidao(this.lentidaoTotal - this.lentidaoRestante);
+    this.tweens.timeScale = escala;
+    this.time.timeScale = escala;
+    this.anims.globalTimeScale = escala;
+    // ⚠️ INVERSO. O Arcade conta `msPerFrame = _frameTimeMS * timeScale`: 2 é METADE da
+    // velocidade, não o dobro.
+    this.physics.world.timeScale = 1 / escala;
+    return escala;
+  }
+
+  /**
+   * 27/11 — THE SHIP IS TOUCHED WHERE IT IS DRAWN (the rebalance, step 2; him: *"às vezes relam e não tomam dano ou não
+   * relam e tomam dano"*), with 2 px of forgiveness on the hull. The TERRAIN, the WRECKS/ASTEROIDS, the ENEMIES and the
+   * ENEMY SHOTS, each by its own drawing with its pose; what has no readable drawing falls back to the boxes (`tocaNave`).
+   * Same handlers as the Arcade overlaps (in `create`), which keep answering DURING A FIGHT (`emLuta`).
+   */
+  /** where the two touch there is at least a pixel on the screen (04/12 — `telaVisivel.ts`: the player only hits what is seen) */
+  private seVe(a: unknown, b: unknown): boolean {
+    const c = (o: unknown): Phaser.Physics.Arcade.Body | undefined => (o as { body?: Phaser.Physics.Arcade.Body }).body;
+    const x = c(a), y = c(b);
+    return !x || !y || contatoNaTela(x, y);
+  }
+
+  private colisoesPeloDesenho(): void {
+    if (this.emLuta()) return;
+    // the terrain (the table still sliding in from the wall does not hit — `TerrainSystem.solido`, as the overlap had)
+    for (const p of quemTocaNave(this.ship, this.terrain.props, (o) => TerrainSystem.solido(o))) this.tocouProp(p);
+    for (const h of quemTocaNave(this.ship, this.debris.hazards)) this.tocouPerigo(h);
+    for (const e of quemTocaNave(this.ship, this.enemies.enemies)) this.damageShip(undefined, undefined, 'inimigo', e);
+    for (const b of quemTocaNave(this.ship, this.enemies.enemyBullets)) this.tocouTiro(b);
+  }
+
+  /**
+   * A BOSS FIGHT (or the dolphin's arena) is on: every collision of the ship goes by TODAY'S rule, the Arcade boxes (him,
+   * 27/11: *"precisamos manter então os chefões como estão, para manter a experiência que já construímos. Aplicar apenas
+   * onde a dificuldade vai ser de destreza, não de mecânica de luta"*). The fights' figures were drawn and proven with the
+   * 21×9 ship (the Beast's slow wall: *"~6 px of free x for a 21 px ship"*), and they include what comes through the
+   * common pools (the Captain's kamikazes and flak, the Guardian's lava). The aranha (F3) is no fight: it is in the flow.
+   */
+  /** A box query against the ship: its HULL outside a fight (`cascoMorde`), its 21×9 box during one (`emLuta`). */
+  private naveMorde(morde: (esq: number, dir: number, topo: number, base: number) => boolean, body: Phaser.Physics.Arcade.Body): boolean {
+    return this.emLuta() ? morde(body.left, body.right, body.top, body.bottom) : cascoMorde(this.ship, morde);
+  }
+
+  private emLuta(): boolean {
+    // ⚠️ THE TOWER (F1) IS THE EXCEPTION (him, playing, 27/11: *"eu quero o 2px no boss da fase 1 (torre), sempre me
+    // incomodou eu poder 'relar' parte da nave nas bolas de fogo que ela solta em leque"*): its fight goes by the hull,
+    // and its comets wound by the ball's circle, now on the ball (`Boss.shoot`, `feresoCorpo`).
+    const lutaComCaixa = !!this.boss && !this.boss.isDead && this.stage.id !== 1;
+    return lutaComCaixa || !!this.golfinho;
+  }
+
+  private tocouProp(p: Phaser.GameObjects.GameObject): void {
+    this.damageShip(undefined, undefined, 'cenario', p);
+  }
+
+  /**
+   * a MASS hitting the ship (the rock, the wreck) adds the collision under the ship's "hit" — in the vacuum, only what
+   * comes through the hull (block SOUND, sheet 3); the mines keep their own blast (sheet 8, him: the gravel only when the
+   * ship really HITS the rock; passing close has its own sound)
+   */
+  private tocouPerigo(perigo: Phaser.GameObjects.GameObject): void {
+    const kind = perigo.getData('kind') as string;
+    perigo.setData('bateu', true);
+    this.damageShip(GameScene.MASSA.has(kind) ? 'perigo.impacto' : undefined, kind === 'asteroid' || kind === 'mineravel' ? 'fx.f2.cascalho' : undefined, 'cenario', perigo);
+  }
+
+  private tocouTiro(b: Phaser.Physics.Arcade.Sprite): void {
+    // (the blow first, while the shot still carries its data: the dev recorder reads what hit — 26/11)
+    this.damageShip(undefined, undefined, 'tiro', b);
+    this.enemies.release(b);
+  }
+
+  /**
+   * O MUNDO ENQUANTO A NAVE MORRE (26/10). Antes o `update` parava inteiro no `over` — com a morte de 900ms ninguém
+   * via; com os destroços (~2s, e a câmera lenta) o fundo congelado leria como jogo travado. Aqui só o que é CENÁRIO e
+   * os bichos seguem (na escala da câmera lenta): nada de comando, roteiro, tiro, dano ou pontos.
+   */
+  private atualizarMorte(delta: number): void {
+    const escala = this.escalaDoQuadro(delta);
+    const dt = (delta / 1000) * escala;
+    // (o mundo que o chefão parou segue parado na morte dele — a Serpente, no rombo)
+    // (05/12: with the breach as the way on — `abrirRombo` — the world stays stopped where she left it)
+    const frenagem = (this.zone === 'vacuo' && this.stage.zone === 'atmosfera' ? 0.15 : 1) * (this.boss?.mundo ?? (this.saidaPeloRombo ? 0 : 1));
+    this.atm.update(dt);
+    this.starfield.update(dt);
+    this.parallax.update(dt, SCROLL_SPEED * frenagem);
+    this.moldura.avanca(dt, SCROLL_SPEED * frenagem);
+    this.primeiroPlanoF4.atualiza(dt, SCROLL_SPEED * frenagem);
+    this.derivaF4.atualiza(dt, SCROLL_SPEED * frenagem);
+    this.terrain.update(dt, this.ship);
+    this.debris.update(dt, this.ship);
+    this.enemies.update(dt, this.ship);
+    this.boss?.update(dt, this.ship);
+    this.agua.update(dt, SCROLL_SPEED * frenagem);
+    this.esfincter.update(dt, SCROLL_SPEED * frenagem);
+    this.atualizarGolpes(dt);
+    this.destrocos.update(dt);
+    this.morte?.update(dt);
+  }
+
+  /**
+   * OS DESTROÇOS DOS INIMIGOS a cada quadro, e a vida do chefão e do golfinho vigiada (eles levam dano por muitos
+   * caminhos: o tiro, a bomba, as cartas): cruzou um limiar, perdem um pedaço do lado da nave (ou da cabeça viva da
+   * serpente). A arte que vira outra (`forma`) leva as cicatrizes junto; o chefão desenhado no alto (a serpente, a 30)
+   * puxa as camadas dos destroços para cima dele.
+   */
+  private atualizarDestrocos(dt: number): void {
+    this.destrocos.update(dt);
+    const nave = { x: this.ship.x, y: this.ship.y };
+    const b = this.boss;
+    const d = b && !b.isDead ? b.destrocos : undefined;
+    const c = d ? CHEFOES[d.quem] : undefined;
+    if (b && d && c && this.varianteDe(c.classe) !== 'hoje') {
+      if (d.forma !== this.formaDoChefe) {
+        this.destrocos.esquecer(b.sprite);
+        this.formaDoChefe = d.forma;
+      }
+      this.destrocos.acima(b.sprite.depth);
+      this.destrocos.vigiar(b.sprite, d.vida, c.classe, c.material, nave, { mira: d.mira, furo: c.furo, limiares: c.limiares, estilo: c.mordida });
+    }
+    const g = this.golfinho;
+    const cg = CHEFOES.golfinho;
+    if (g?.vivo && this.varianteDe(cg.classe) !== 'hoje') {
+      this.destrocos.vigiar(g.sprite, g.hp / Golfinho.HP, cg.classe, cg.material, nave, { furo: cg.furo });
+    }
+  }
+
+  /** A arte do chefão em que as cicatrizes estão (ver `atualizarDestrocos`). */
+  private formaDoChefe: number | string | undefined;
+
+  /**
+   * A variação de morte (escolhida 27/10): a do sprite (os filmes), a do registry (dev), a do TIPO (o misto dos comuns:
+   * canhoneira e cargueiro em A3) ou a da classe.
+   */
+  private varianteDe(classe: Classe, e?: Phaser.GameObjects.GameObject): Variante {
+    const doSprite = e?.getData('variante') as Variante | undefined;
+    if (doSprite) return doSprite;
+    const reg = this.registry.get('destrocosVariantes') as Partial<Record<Classe, Variante>> | undefined;
+    const doTipo = PADRAO_DO_TIPO[e?.getData('kind') as string];
+    return reg?.[classe] ?? doTipo ?? PADRAO[classe];
+  }
+
+  /** A câmera lenta da morte da nave, emprestada ao momento grande de um mini chefão ou de um chefão. */
+  private lentaDeMorte(): void {
+    const L = MORTE.lenta;
+    this.camaraLenta(L.piso, { impactoMs: L.impactoMs, desceMs: L.desceMs, seguraMs: L.seguraMs, voltaMs: L.voltaMs });
+  }
+
+  /** As lascas das vidas perdidas: correm no `dt` da cena (a câmera lenta e o hitstop pegam nelas) e se desfazem ao fim. */
+  private atualizarGolpes(dt: number): void {
+    if (!this.golpes.length) return;
+    for (const g of this.golpes) g.update(dt);
+    this.golpes = this.golpes.filter((g) => {
+      if (!g.terminou) return true;
+      g.destroy();
+      return false;
+    });
+  }
+
+  /**
+   * COMO ESTA NAVE MORRE (26/10, ele: *"quero fazer com que cada tipo de nave tenha uma"*): a X-Aelo se rompe, a
+   * Terminus se estilhaça, a Charybdis se desintegra (`estiloDaNave`). O registry `estiloMorte` passa por cima (dev e os
+   * filmes da folha). Serve à morte e às lascas das vidas do meio, que a antecipam.
+   */
+  private opcoesDaMorte(): Omit<OpcoesMorte, 'aoClimax' | 'golpe'> {
+    const pedido = this.registry.get('estiloMorte') as EstiloMorte | undefined;
+    return {
+      estilo: pedido && ESTILOS_MORTE.includes(pedido) ? pedido : estiloDaNave(this.shipId, naveEscolhida(this.registry).modelo),
+      // a manta não pega fogo: ela se apaga na bioluminescência dela
+      material: this.shipId === 'alienigena' ? 'bio' : 'metal',
+      atmosfera: this.zone === 'atmosfera',
+      chao: this.zone === 'atmosfera' ? GROUND_Y : undefined,
+      fx: this.fx,
+      semente: this.registry.get('sementeMorte') as number | undefined,
+      // a assinatura do jogador (27/10): o registry `assinaturaMorte` = false a desliga (dev e os filmes de comparação)
+      assinatura: this.registry.get('assinaturaMorte') !== false,
+    };
+  }
+
+  /**
    * Em quem o tiro teleguiado pode se agarrar.
    *
    * Só o que é ABATÍVEL E VIVO: inimigos e o chefão. Se a rocha entrasse aqui, a nave alienígena
@@ -710,11 +1553,13 @@ export class GameScene extends Phaser.Scene {
    * um array descartado por frame, para nada.
    */
   private homingTargets(): Phaser.Physics.Arcade.Sprite[] {
-    if (!this.weapons.current.homing) return [];
+    if (!this.weapons.current.homing && !this.cartas.temGuiado) return [];
 
-    const alvos = this.enemies.enemies
-      .getChildren()
-      .filter((e) => (e as Phaser.Physics.Arcade.Sprite).active) as Phaser.Physics.Arcade.Sprite[];
+    // Sem os INTOCÁVEIS (a lula escondida, a Larva ainda no buraco, o Tubo esperando fora da tela): o teleguiado voava
+    // para um alvo que não existe.
+    const alvos = (this.enemies.enemies.getChildren() as Phaser.Physics.Arcade.Sprite[]).filter(
+      (e) => e.active && !this.enemies.intocavel(e),
+    );
 
     // Chefão multi-parte (a serpente): o teleguiado caça as CABEÇAS, não o corpo — mirar no
     // casco que absorve tiro faria o Enxame se sabotar sozinho na única luta multi-alvo.
@@ -783,7 +1628,11 @@ export class GameScene extends Phaser.Scene {
       this.parallax.setPintura(cenario.key, 0);
       // `imediato`: chega-se na câmara, não se atravessa a passagem — ver `Moldura.setFaixa`.
       if (faixa) this.moldura.setFaixa(faixa, true);
-      if (cenario.soFundo) this.parallax.limpaCenario(0);
+      if (cenario.soFundo) {
+        this.parallax.limpaCenario(0);
+        this.primeiroPlanoF4.limpa(0);
+        this.derivaF4.limpa(0);
+      }
     }
     if (corredor) {
       this.corredorRate = corredor.rate;
@@ -806,6 +1655,27 @@ export class GameScene extends Phaser.Scene {
       case 'wave':
         this.waves.push({ kind: e.kind, left: e.count, spacing: e.spacing, timer: 0, y: e.y });
         break;
+      case 'enxame':
+        for (const n of nuvemDeDrones(e.count, e.dur, e.y0 ?? 22, e.y1 ?? 186)) this.enxame.push({ timer: n.dt, y: n.y });
+        break;
+      case 'investida': {
+        // THE FAST PACK (04/12 — `numerosInvestida.ts`): the warning at the edge, then an arrowhead of drones thrown at where the ship is
+        const y0 = Phaser.Math.Clamp(this.ship.y + Phaser.Math.Between(-26, 26), e.y0 ?? 44, e.y1 ?? 172);
+        Som.tocar('inimigo.aviso', { x: GAME_WIDTH });
+        this.fx.hit(GAME_WIDTH - 4, y0);
+        this.time.delayedCall(INVESTIDA.avisoS * 1000, () => {
+          if (this.over) return;
+          for (const n of pontaDeLanca(e.count, { x: this.ship.x, y: this.ship.y }, y0, GAME_WIDTH + 16)) {
+            const d = this.enemies.spawn('drone', n.y, n.x);
+            d.setVelocity(n.vx, n.vy).setTint(INVESTIDA.tint);
+            d.setData({ tint: INVESTIDA.tint, rapido: true });
+            d.anims.timeScale = 2;
+            d.once('destroy', () => this.rapidos.delete(d));
+            this.rapidos.add(d);
+          }
+        });
+        break;
+      }
       case 'terrain':
         this.propRate = e.rate;
         this.propMix = e.mix;
@@ -839,6 +1709,9 @@ export class GameScene extends Phaser.Scene {
         // ⚠️ NÃO VOLTA DEPOIS, e é de propósito: o que vem depois do duto é o silêncio e o
         // chefão, e o chefão apaga o primeiro plano de novo (`spawnBoss`). Reacender por 7
         // segundos de silêncio seria pisca-pisca de estado, não dramaturgia.
+        //
+        // ⚠️ E ISTO NÃO TOCA O `PrimeiroPlanoF4` (17/10), de propósito: ele mora só na faixa da borda, então não cobre
+        // passagem nenhuma — e o duto, com a faixa grossa e a lava clara, é justo onde ele lê melhor.
         if (e.duto) this.parallax.setForegroundDimmed(true);
         break;
       case 'porta':
@@ -852,15 +1725,27 @@ export class GameScene extends Phaser.Scene {
         // SAIR é um fade longo: é a virada de ato, e ela tem que ser vista acontecendo.
         this.parallax.setNebulaDensity(e.density, e.density >= 1 ? 0 : 6000);
         break;
+      case 'ceu':
+        this.parallax.regimeDoCeu(e.regime);
+        break;
       case 'miniboss':
         // O mini-chefão da fase. Sem `kind`, a ARANHA do casco (Fase 3, Ato 2): um inimigo do
         // roteiro, não um StageBoss — a fase continua correndo por baixo dela. O GOLFINHO (Fase 4)
         // é outra coisa: ele traz a ARENA, e o relógio segura em `seguraEm` enquanto ele viver.
         if (e.kind === 'golfinho') this.spawnGolfinho(undefined, e.seguraEm);
-        else this.enemies.spawn('aranha', 0);
+        else {
+          // (30/11: a arena do golfinho — o relógio espera por ela, e a barra curta diz isso; spec 2026-11-30-aranha-arena)
+          this.encerrarAranha();
+          this.aranha = this.enemies.spawn('aranha', 0);
+          this.aranhaSeguraEm = e.seguraEm ?? Infinity;
+          this.barraAranha = new BarraCurta(this);
+        }
         break;
       case 'rabo':
+        // O quadro tem de estar VAZIO quando o rabo entra: o Caçador vivo some de vez (spec F3 §2.2).
+        this.enemies.aoRabo();
         this.raboDoLeviata();
+        this.ambiente.rabo();
         break;
       case 'agua':
         // ⚠️ QUEM ENCHE É O ROTEIRO, e não o nascimento do golfinho — foi assim até o teste jogado
@@ -881,7 +1766,7 @@ export class GameScene extends Phaser.Scene {
         // A JUNTA: o pilar que tapa a costura entre as duas bordas, pedido dele (14/09).
         //
         // ⚠️ A BORDA ANTES DA PINTURA: é o `setFaixa` que cria a emenda que a entrada pela emenda segue.
-        if (e.faixa) this.moldura.setFaixa(e.faixa, false, e.junta);
+        if (e.faixa) this.moldura.setFaixa(e.faixa, false, e.junta, e.juntaVestida);
         if (e.entrada === 'emenda' && e.faixa) {
           this.parallax.setPinturaPelaEmenda(e.key, () => this.moldura.xDaEmenda());
         } else {
@@ -890,10 +1775,23 @@ export class GameScene extends Phaser.Scene {
         // A ARENA: as peças de cenário apagam. No mergulho, na metade descendente dele (somem com a
         // tela escurecendo); na entrada pela emenda não há escuro para esconder nada, então elas se
         // dissolvem devagar, no tempo de a emenda chegar à tela.
-        if (e.soFundo) this.parallax.limpaCenario(e.entrada === 'emenda' ? 1400 : (e.fadeMs ?? 600) / 2);
+        if (e.soFundo) {
+          const ms = e.entrada === 'emenda' ? 1400 : (e.fadeMs ?? 600) / 2;
+          this.parallax.limpaCenario(ms);
+          this.primeiroPlanoF4.limpa(ms);
+          this.derivaF4.limpa(ms);
+        }
         break;
       case 'garganta':
         this.spawnGarganta();
+        break;
+      case 'caverna':
+        // A montanha entra pela direita (F1, 21/10). Quem anda, abre e fecha é o `Parallax` (`src/f1/cavernaF1.ts`).
+        this.parallax.iniciarCaverna();
+        break;
+      case 'urro':
+        // the Predador heard from deep inside, before the core (block SOUND, sheet 5c): a background sound
+        Som.tocar(e.som, { forca: e.forca });
         break;
       case 'boss':
         this.spawnBoss();
@@ -955,26 +1853,15 @@ export class GameScene extends Phaser.Scene {
     // asset do projeto (ausente = a cena continua, ver BootScene).
     if (!this.textures.exists('raboLeviata')) return;
 
-    // ⚠️ ESCALA 3,4 — COLOSSAL PORQUE NÃO CABE. A arte é 107×73 e vira 364×248 numa tela de
-    // 384×216: ela sangra ~20px pelo topo e ~12px pelo rodapé.
+    // ⚠️ ESCALA 1 — COLOSSAL PORQUE NÃO CABE, MAS NASCIDO NO TAMANHO (16/10). A arte é 368×248
+    // numa tela de 384×216: sangra pelo topo e pelo rodapé, como o pedido de 27/08 ("precisa ser
+    // maior, talvez fazer com que ele saia do frame da tela"). Até 15/10 isso era um 107×73
+    // esticado a 3,4 — pixel gordo, contra a lei da arte (reduzir pode, aumentar nunca). Não volte
+    // a escalar este sprite: o tamanho mora na arte.
     //
-    // ⚠️ A REGRA ANTERIOR ERA A OPOSTA, E FOI DERRUBADA JOGANDO (2026-08-27). A sessão de 26/08
-    // travou em 2,4 com a justificativa "é o maior tamanho em que o ARCO INTEIRO da batida ainda
-    // cabe na tela" — e a regra existia porque sair do quadro era tratado como defeito. O
-    // Henrique jogou e pediu o contrário: "precisa ser maior, talvez fazer com que ele saia do
-    // frame da tela, para dar a impressão de colossal". Sem o teto, a escala sobe.
-    //
-    // 3,0 é o degrau abaixo, se um dia 3,4 ficar opressivo — a coreografia não muda com ele.
-    // A régua é `scripts/_medir-rabo.mjs`.
-    //
-    // ⚠️ A ORIGEM VAI PARA A DIREITA (0,92 / 0,5) — E ELA É O PIVÔ DA BATIDA. Numa baleia o
-    // rabo gira em torno do pedúnculo, lá onde ele encontra o corpo; a nadadeira é a ponta do
-    // braço, não o eixo. Com a origem no centro, qualquer rotação faria a peça inteira rodar
-    // em volta de si mesma — que foi exatamente o defeito da animação gerada (ela virou HÉLICE).
-    //
-    // Com origem em 0,92 e escala 3,4 o sprite ocupa de `x − 341` a `x + 23`. Em x=374 isso é
-    // 33..397 (`scripts/_medir-rabo.mjs`): o corpo sangra para fora da borda direita e a
-    // nadadeira varre o miolo da tela. Esse `x + 23` é a conta da SAÍDA — ver o tween 3.
+    // ⚠️ A ORIGEM FICA NA DIREITA (0,92 / 0,5): com ela o sprite ocupa de `x − 339` a `x + 29`,
+    // e em x=374 isso é 35..403 — o corte reto da direita da arte fica FORA da tela e o corpo
+    // continua para lá. Ela não é mais pivô de rotação nenhum: o `angle` fica em 0 (ver a batida).
     //
     // ⚠️ `depth −70` DO INÍCIO AO FIM, sem troca. Ver o cabeçalho: o casco não existe enquanto
     // ele está em cena, então não há profundidade nenhuma para negociar.
@@ -982,7 +1869,6 @@ export class GameScene extends Phaser.Scene {
       .sprite(GAME_WIDTH + 200, 158, 'raboLeviata')
       .setOrigin(0.92, 0.5)
       .setDepth(-70)
-      .setScale(3.4)
       .setAlpha(0);
 
     // 1. A CHEGADA (2,5s): entra pela direita e DESACELERA até parar. O `easeOut` é o que
@@ -990,32 +1876,22 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: rabo, x: 374, duration: 2500, ease: 'Sine.easeOut' });
     this.tweens.add({ targets: rabo, alpha: 1, duration: 1100, ease: 'Sine.easeOut' });
 
-    // 2. A BATIDA, EM CÓDIGO E NÃO EM QUADROS.
+    // 2. A BATIDA, AGORA EM QUADROS (16/10) — e NÃO em `angle`.
     //
-    //    ⚠️ A animação do PixelLab foi DESCARTADA. O v3 leu "bater para cima e para baixo" como
-    //    "girar": os quadros 4 a 8 rodavam a nadadeira em torno do próprio eixo e o bicho virava
-    //    uma hélice. Rotação em torno do pedúnculo é o movimento certo, é uma linha de tween, e
-    //    não tem como sair errado — então é onde ele mora.
+    //    ⚠️ A NADADEIRA É DE TUBARÃO, E ISSO MUDA O MOVIMENTO. A antiga era de baleia, que bate
+    //    para cima e para baixo — de perfil, uma rotação no plano da tela, e por isso a batida era
+    //    um tween de ±6° em torno do pedúnculo. A de agora (a M2) varre de LADO: de perfil isso é
+    //    escorço, a lâmina estreitando e alargando, e rotação nenhuma desenha isso. O gesto é a
+    //    tomada 2 do PixMiniMax ("movimento natural e fluido"), e o corpo aparente INTEIRO enverga
+    //    junto com a luz recalculada por mapa de normais — tudo assado nos 16 quadros. Ver o
+    //    comentário de `raboLeviata` no `BootScene`.
     //
-    //    ⚠️ A BATIDA É ASSIMÉTRICA, e isso é a diferença entre "peixe de aquário" e "propulsão".
-    //    Sobe DEVAGAR (1,5s, easeInOut: o braço carregando) e desce COM TUDO (0,55s, easeIn: a
-    //    remada). Um yoyo simples daria as duas metades com a mesma pressa, e o peso sumiria.
+    //    ⚠️ NÃO SOME UM `angle` POR CIMA. Girar a peça inteira descola o corte da direita da
+    //    borda e quebra a ilusão de que o corpo continua fora da tela.
     //
-    //    ⚠️ ±6°, E O ÂNGULO CAIU PARA O MOVIMENTO NÃO MUDAR. Com a escala em 3,4 a ponta da
-    //    nadadeira passou a ficar a ~335px do pedúnculo, contra 236 antes — a mesma alavanca
-    //    ficou mais longa. ±8° agora varreria 93px e a batida viraria outra coisa; ±6° varre
-    //    ~70px, que é praticamente a varredura que o Henrique aprovou (~66px). Reduzir o ângulo
-    //    aqui é o que PRESERVA a remada, não o que a enfraquece.
-    rabo.setAngle(-6);
-    const batida = this.tweens.chain({
-      targets: rabo,
-      loop: -1,
-      tweens: [
-        { angle: 6, duration: 1500, ease: 'Sine.easeInOut' },
-        { angle: -6, duration: 550, ease: 'Sine.easeIn' },
-        { angle: -6, duration: 250 },
-      ],
-    });
+    //    ⚠️ O CICLO DE IDA E VOLTA FOI TENTADO E REPROVADO (16/10): uma 2ª tomada com a nadadeira
+    //    vindo para perto da tela, emendada nesta. Ficou esta, a de um lado só.
+    if (this.anims.exists('rabo-leviata')) rabo.play('rabo-leviata');
 
     // 3. A SAÍDA — ELE ATRAVESSA E VAI EMBORA. É o plano inteiro num verbo só.
     //
@@ -1027,10 +1903,8 @@ export class GameScene extends Phaser.Scene {
     // ponto em que ela deixaria de ser subordinada: acima de ~80px o gesto vira mergulho de
     // novo e a reclamação volta.
     //
-    // ⚠️ O `−40` É MEDIDO, NÃO CHUTADO. Com origem 0.92 e escala 3,4 o sprite vai até `x + 23`
-    // (`_medir-rabo.mjs`: x 33..397 quando x=374), então ele limpa a borda esquerda em x=−23.
-    // O −40 dá 17px de folga. ⚠️ Se a ESCALA mudar, este número muda junto: é `−(0,08 × 107 ×
-    // escala) − 17`.
+    // ⚠️ O `740` LIMPA A TELA: com origem 0,92 o sprite começa em `x − 339`, então em x=740 a
+    // ponta da nadadeira está em 401, fora da borda direita (384).
     //
     // ⚠️ `Sine.easeIn` É O ESPELHO DA CHEGADA. Ela era `easeOut` — desacelera até parar. A saída
     // ACELERA: arranca devagar e se afasta. Entrou nadando, sai nadando. Um `easeOut` aqui daria
@@ -1040,7 +1914,7 @@ export class GameScene extends Phaser.Scene {
     // `batida.stop()` aqui com a justificativa "um rabo que continua remando enquanto AFUNDA lê
     // como peça solta caindo" — o que estava certo para um mergulho. Para uma travessia é o
     // oposto exato: a remada é o que CAUSA a viagem. Parar de bater e continuar se movendo é
-    // que leria como peça sendo arrastada. Ela só para no `destroy`.
+    // que leria como peça sendo arrastada. Ela só para no `destroy` (a animação morre com o sprite).
     //
     // ⚠️ E NÃO HÁ `alpha` NENHUM NESTE TWEEN, NEM `y`, NEM `angle`. A saída é UMA linha: o `x`.
     //
@@ -1052,6 +1926,9 @@ export class GameScene extends Phaser.Scene {
     //   tela preta em 47,95 ←  fade de 350ms começando no destroy
     //   destroy em 47,6     ←  saída começa em 45,8 (1800ms)  →  delay 7800 sobre o t=38
     //
+    // ⚠️ DESDE 17/10 O RABO ENTRA EM t=45, e os props em t=55: o roteiro andou tudo +7s junto (ver o fim do ato 1 no
+    // `STAGE_3`). A conta é RELATIVA ao evento `rabo`, então os 7800 seguem certos; só os horários acima são os antigos.
+    //
     // O hold subiu de 3,5s para 5,3s: ele segura mais tempo grande demais para caber, que é o
     // que o momento sempre pediu.
     this.tweens.add({
@@ -1061,7 +1938,6 @@ export class GameScene extends Phaser.Scene {
       duration: 1800,
       ease: 'Sine.easeIn',
       onComplete: () => {
-        batida.stop();
         rabo.destroy();
         this.escurecerParaOCasco();
       },
@@ -1090,11 +1966,18 @@ export class GameScene extends Phaser.Scene {
    * a um instante VISUAL não pode morar no relógio do roteiro, senão os dois derivam na primeira
    * vez que alguém mexer numa duração.
    *
-   * ⚠️ A ONDA DE DRONES DO `t=48` NASCE COM A TELA AINDA ESCURA, e isso foi conferido em vez de
-   * assumido: eles entram em x=414 e a tela clareia em 48,7, quando ainda estão além da metade
-   * direita. Se alguém adiantar essa onda, é aqui que o jogador começa a levar tiro no escuro.
+   * ⚠️ 09/11 (o cenário do casco, rodada 4 — ele escolheu "B", ~2,5 s: *"com esse cuidado de não deixar o jogador tomar
+   * dano sem saber"*): 500 escurecendo, 1.500 de preto cheio com o nome, 500 clareando. O céu do casco liga no escuro
+   * total. E as GARANTIAS: nada fere a nave do início do escurecer ao fim do clarear (`semDanoAte`, sem piscar); no preto
+   * cheio todo tiro inimigo some; e o Ato 2 do `STAGE_3` andou +2 s (de t=55 em diante), então o primeiro inimigo dele
+   * nasce fora da tela quando o preto já está acabando (o rabo sai em ~54,6 → preto cheio 55,1 → claro 57,1).
    */
   private escurecerParaOCasco(): void {
+    const ESCURECE = 500, CHEIO = 1500, CLAREIA = 500;
+    // + 1 s de RESPIRO depois de clarear: o que já estava na tela antes do preto (um kamikaze do Ato 1) anda no escuro,
+    // e sem isto ele acertava a nave 0,03 s depois do clarear (a sonda da virada pegou) — dano sem tempo de ver.
+    const RESPIRO = 1000;
+    this.semDanoAte = Math.max(this.semDanoAte, this.time.now + ESCURECE + CHEIO + CLAREIA + RESPIRO);
     const preto = this.add
       .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000)
       .setOrigin(0, 0)
@@ -1107,27 +1990,49 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({
       targets: preto,
       alpha: 1,
-      duration: 350,
+      duration: ESCURECE,
       ease: 'Sine.easeIn',
       onComplete: () => {
         // No escuro TOTAL: o chão nasce inteiro e o nome entra. Os 60ms não são um fade — são o
         // mínimo que o `addCounter` precisa para rodar o `onUpdate` que acende as camadas.
         this.parallax.revealCasco(1, 60);
+        // O céu do casco liga aqui, no escuro total, inteiro (08/11).
+        this.parallax.ligarCeuDoCasco();
+        // the nebula gives way to the hull behind the black (sheet 8)
+        this.ambiente.paraOCasco();
         this.showBanner('O CASCO DO LEVIATÃ', COLORS.hotBright);
+        // Todo tiro inimigo some no preto cheio: nada que o jogador não viu chega até ele.
+        for (const b of [...this.enemies.enemyBullets.getChildren()] as Phaser.Physics.Arcade.Sprite[]) {
+          if (b.active) this.enemies.release(b);
+        }
 
-        // 420ms de preto cheio: tempo de o nome se firmar antes de a imagem voltar. É o número
-        // para mexer se a virada ficar apressada ou arrastada — os outros três são conta.
-        this.time.delayedCall(420, () => {
+        // O preto cheio: tempo de o nome se firmar antes de a imagem voltar. É o número para mexer se a virada ficar
+        // apressada ou arrastada (e o `STAGE_3` anda junto: ver o comentário acima).
+        this.time.delayedCall(CHEIO, () => {
           this.tweens.add({
             targets: preto,
             alpha: 0,
-            duration: 350,
+            duration: CLAREIA,
             ease: 'Sine.easeOut',
             onComplete: () => preto.destroy(),
           });
         });
       },
     });
+  }
+
+  /**
+   * THE EDGES PUSH BACK (04/12 — his words and the numbers: `flight/repulsao.ts`): free flight only (the flap has its gravity and its ground). Above, what counts is the line under the HUD; in the F4's arena, its walls.
+   * `?ima=forca,alcance,coice` in dev, to calibrate playing.
+   */
+  private ima: Ima | null = null;
+  private readonly campo = new CampoDaBorda();
+  private repelir(dt: number, body: Phaser.Physics.Arcade.Body, quer: number): void {
+    if (this.controller.id !== 'free' || this.over || this.subidaDesde >= 0 || this.piloto) return;
+    if (!this.ima) { const q = import.meta.env.DEV ? (new URLSearchParams(location.search).get('ima')?.split(',').map(Number) ?? []) : []; const n = (i: number, d: number): number => (Number.isFinite(q[i]) ? q[i] : d); this.ima = { forca: n(0, REPULSAO.forca), alcance: n(1, REPULSAO.alcance), coice: n(2, REPULSAO.coice) }; }
+    const paredes = this.stage.parallax === 'interior' && !!this.boss;
+    const topo = paredes ? this.moldura.superficieTetoEm(this.ship.x) : REPULSAO.topo, base = paredes ? this.moldura.superficieChaoEm(this.ship.x) : GAME_HEIGHT;
+    this.ship.y += this.campo.passo(dt, body.top - topo, base - body.bottom, quer, this.ima) * dt;
   }
 
   private spawnWaves(dt: number): void {
@@ -1141,14 +2046,28 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.waves = this.waves.filter((w) => w.left > 0);
+
+    // the drone clouds: each birth at its own height, exactly (the cloud's spacing is the shape — no wave jitter)
+    for (const n of this.enxame) {
+      n.timer -= dt;
+      if (n.timer <= 0) this.enemies.spawn('drone', n.y);
+    }
+    this.enxame = this.enxame.filter((n) => n.timer > 0);
+
+    // the fast ones burn: that is how they are told from the common drone
+    this.rapidosT -= dt;
+    if (this.rapidosT <= 0 && this.rapidos.size) {
+      this.rapidosT = 0.03;
+      this.rastroRapido ??= this.add.particles(0, 0, 'spark', { lifespan: { min: 120, max: 260 }, speed: { min: 0, max: 10 }, scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.9, end: 0 }, tint: [0xffd080, 0xff7a3c, 0xc83c2a], blendMode: 'ADD', emitting: false }).setDepth(0.4);
+      for (const d of this.rapidos) if (d.active && d.x < GAME_WIDTH + 20) this.rastroRapido.emitParticleAt(d.x + 11, d.y + Phaser.Math.Between(-2, 2), 1);
+    }
   }
+  /** the fast packs' drones (04/12): they burn while they live */
+  private readonly rapidos = new Set<Phaser.Physics.Arcade.Sprite>();
+  private rapidosT = 0;
+  private rastroRapido: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
 
   private spawnProps(dt: number): void {
-    // ⚠️ O RELÓGIO DA CARÊNCIA CORRE SEMPRE, inclusive nas janelas em que `propRate` é 0. Aquilo
-    // é casco liso passando na tela, e casco liso É espaçamento — não contá-lo faria o primeiro
-    // prop depois do respiro da aranha nascer bloqueado sem motivo.
-    this.respiradouroTimer += dt;
-
     if (this.propRate <= 0 || this.propMix.length === 0) return;
 
     this.propTimer -= dt;
@@ -1158,19 +2077,11 @@ export class GameScene extends Phaser.Scene {
 
     const escolhido = Phaser.Utils.Array.GetRandom(this.propMix);
 
-    // ⚠️ A CARÊNCIA DO RESPIRADOURO, E POR QUE A VAGA MORRE EM VEZ DE SER SUBSTITUÍDA.
-    //
-    // Uma baleia tem UM espiráculo. Doze deles ao longo do Ato 2 (o que a mistura antiga dava)
-    // lia como tileset, não como anatomia — o Henrique jogou e pediu "bemmm espaçados, aparecer
-    // poucas vezes".
-    //
-    // Substituir por lança-mísseis manteria a densidade e DOBRARIA os atiradores. O slot morre,
-    // e é justamente isso que preserva o volume de tiro: o lança continua sorteando os 50% dele
-    // sobre o mesmo número de slots. Casco liso é o que "bem espaçado" significa.
-    if (escolhido === 'respiradouro') {
-      if (this.respiradouroTimer < RESPIRADOURO_CARENCIA) return;
-      this.respiradouroTimer = 0;
-    }
+    // ⚠️ A VAGA QUE MORRE (F3, Ato 2). As chaminés saíram do jogo em 10/11 e o lugar delas no sorteio ficou como
+    // `'vago'`: nada nasce, casco liso. Substituir por lança-mísseis manteria a densidade e DOBRARIA os atiradores; a
+    // vaga vazia é o que preserva o volume de tiro — o lança continua com os 50% dele sobre o mesmo número de slots.
+    // (Antes a vaga era o `respiradouro`, com uma carência de 5 s que já matava a maioria delas.)
+    if (escolhido === 'vago') return;
 
     this.terrain.spawn(escolhido);
   }
@@ -1279,7 +2190,7 @@ export class GameScene extends Phaser.Scene {
   private saiDaMare(anima: boolean): void {
     if (this.mare === 'aco') return;
     if (anima) {
-      this.terrain.afundar('mesaMar', this.superficieDaMoldura, (x, y) => this.fx.explode(x, y, 1.1, -0.4));
+      this.terrain.afundar('mesaMar', this.superficieDaMoldura, (x, y) => this.fx.explode(x, y, 1.1, -0.4, 'rocha'));
       this.mare = 'voltando';
       this.mareEspera = GameScene.MARE_ESPERA;
       this.mareParesEmergindo = GameScene.MARE_PARES_EMERGINDO;
@@ -1325,7 +2236,14 @@ export class GameScene extends Phaser.Scene {
    */
   private spawnGarganta(): void {
     if (!this.textures.exists('garganta')) return;
-    this.terrain.spawn('garganta', { centroVao: this.moldura.vaoEm(GAME_WIDTH + 30) });
+    // ⚠️ ELA NASCE A `GARGANTA_DEPOIS_DO_PILAR` DO PILAR DA JUNTA, E NÃO NA BORDA DA TELA (15/10,
+    // polimento bloco B). Nascendo em GAME_WIDTH + 30, ela caía 56px depois do centro do pilar, que
+    // tem 37,6 de meia largura. Ela mora ATRÁS da borda (−0,65) e o pilar na FRENTE (−0,54), então
+    // os 18px que o pilar avança corredor adentro cortavam o corpo dela numa linha reta (ele viu).
+    // Sem pilar na tela, o mesmo lugar contado da borda.
+    const pilar = this.moldura.pontaDaJunta(true);
+    const x = pilar ? pilar.x + GameScene.GARGANTA_DEPOIS_DO_PILAR : GAME_WIDTH + 54;
+    this.terrain.spawn('garganta', { centroVao: this.moldura.vaoEm(x), x });
 
     const criatura = this.terrain.props
       .getChildren()
@@ -1418,12 +2336,11 @@ export class GameScene extends Phaser.Scene {
   // ─── Chefão ─────────────────────────────────────────────────────────────────
 
   private spawnBoss(): void {
+    // (the cutscene after him is made of sounds that only it uses: fetched while he is fought)
+    if (CENA_DEPOIS[this.stage.id]) Som.aquecer(sonsDaCena(CENA_DEPOIS[this.stage.id], this.naveSom));
     this.propRate = 0;
     this.hazardRate = 0;
     this.corredorRate = 0;
-
-    // A trilha vira ANTES de o chefão aparecer na tela: a música é o primeiro aviso.
-    Music.play(this, 'boss', 1200);
 
     // O PRIMEIRO PLANO SAI DE CENA no mesmo aviso. Durante a fase as silhuetas na frente da
     // nave são dificuldade; durante o chefão elas tapam a leitura dos padrões. Não volta
@@ -1446,18 +2363,48 @@ export class GameScene extends Phaser.Scene {
 
     this.boss =
       this.stage.id === 4
-        ? new BossNucleo(this, this.enemies, this.terrain, this.fx)
+        ? new BossNucleo(this, this.enemies, this.terrain, this.fx, this.moldura)
         : this.stage.id === 3
-          ? new BossSerpente(this, this.enemies, this.fx)
+          ? // O ROMBO (28/10, S1): a faixa do casco entra como a próxima peça do casco, e ela sai dele. 29/10 (S1b — ele:
+            // *"o casco explode e o buraco se abre"*): a faixa entra INTEIRA e estoura de dentro para fora; o chefão
+            // recebe as peças da faixa (o casco vivo da arena as copia) e o motor de destroços (os estouros nos próprios
+            // pixels: a faixa, o rasgo do bote, o lábio na fusão).
+            new BossSerpente(
+              this,
+              this.enemies,
+              this.fx,
+              this.parallax.inserirNoCasco(
+                this.textures.exists('serpenteRomboInteiro') ? 'serpenteRomboInteiro' : 'serpenteRombo',
+                LUTA_SERPENTE.faixa.largura,
+              ),
+              {
+                pecas: () => this.parallax.pecasDoCasco(),
+                // (biomec: o casco do Leviatã; o metal pisca branco no estouro e a peça inteira virava uma placa branca)
+                estourar: (s, de, material) => this.destrocos.morrer(s, { estilo: 'estilhacos', material, classe: 'chefe', de }),
+                // (o gás, 02/11: as balas ativas do jogador aquecem o que atravessam; a carta acende na hora — spec §5.4)
+                balas: () => this.weapons.bullets.getChildren().filter((b) => b.active) as Phaser.Physics.Arcade.Sprite[],
+                incendiario: () => this.cartas.temIncendiario,
+              },
+              this.serpenteDev,
+            )
           : this.stage.id === 2
             ? new BossCapitania(this, this.enemies, 150)
             : new Boss(this, this.enemies.enemyBullets, this.fx, 150);
+    // o chefão que nasce começa com a janela do teto vazia (a tentativa nova, o treino)
+    this.tetoChefe = null;
 
-    this.physics.add.overlap(this.ship, this.boss.sprite, () => this.damageShip());
+    // 25/11: the narrow phase (the Beast is touched where she is DRAWN — `StageBoss.tocaDesenho`)
+    const noDesenho = (o: Phaser.GameObjects.GameObject, nave = false): boolean => {
+      const c = (o as Phaser.Physics.Arcade.Sprite).body as Phaser.Physics.Arcade.Body | null;
+      return !this.boss?.tocaDesenho || !c || this.boss.tocaDesenho(c.left, c.top, c.right, c.bottom, nave);
+    };
+    // (27/11: the boss's collisions with the ship stay as they were built — the boxes, and the Beast by her drawing
+    // against the ship's box; the collision by the ship's HULL is only outside the fights, `emLuta`)
+    this.physics.add.overlap(this.ship, this.boss.sprite, () => this.damageShip(undefined, undefined, 'corpo'), (s) => noDesenho(s as Phaser.GameObjects.GameObject, true));
     // O que o chefão põe na arena e FERE sem ser alvo (a serra do guardião). ⚠️ Só este overlap: não
     // registrar as balas do jogador contra `perigos` é o que faz o tiro ATRAVESSAR a serra, e é isso
     // que mantém a linha de tiro limpa na cravada — a janela de dano daquela luta.
-    if (this.boss.perigos) this.physics.add.overlap(this.ship, this.boss.perigos, () => this.damageShip());
+    if (this.boss.perigos) this.physics.add.overlap(this.ship, this.boss.perigos, (_s, p) => this.damageShip(undefined, undefined, 'perigo', p as Phaser.GameObjects.GameObject));
 
     // ATENÇÃO À ORDEM. `overlap(grupo, sprite)` entrega os argumentos INVERTIDOS: o Phaser
     // roteia para spriteVsGroup, e o primeiro parâmetro do callback vira o SPRITE.
@@ -1465,17 +2412,26 @@ export class GameScene extends Phaser.Scene {
     // projéteis (inativo, invisível, corpo desligado) — o boss sumia e nunca se movia.
     // Com o sprite PRIMEIRO, a ordem é determinística: (boss, projétil).
     if (this.boss.targets) {
-      // CHEFÃO MULTI-PARTE (a serpente): o dano entra pelas HITBOXES da lista, e o CORPO
-      // vira cobertura dele mesmo — absorve o tiro sem dano (invulnerável é telégrafo; o
-      // jogador vê a fagulha morrer no casco e aprende a mirar na cabeça que brilha).
+      // CHEFÃO MULTI-PARTE: o dano entra pelas HITBOXES da lista, valendo `valeAlvo` (a Serpente, 03/11: a cabeça que vai
+      // cair vale mais, não o dobro).
+      const vale = this.boss.valeAlvo ?? 1;
       for (const alvo of this.boss.targets) {
         this.physics.add.overlap(alvo, this.weapons.bullets, (_a, b) =>
-          this.bulletHitBoss(b as Phaser.Physics.Arcade.Sprite),
+          this.bulletHitBoss(b as Phaser.Physics.Arcade.Sprite, vale),
         );
       }
-      this.physics.add.overlap(this.boss.sprite, this.weapons.bullets, (_boss, b) =>
-        this.bulletAbsorvedByBoss(b as Phaser.Physics.Arcade.Sprite),
-      );
+      // O CORPO: na Serpente (03/11 — ele: *"basta acertar o corpo e as cabeças vão caindo conforme a vida desce"*) ele
+      // leva dano onde é DESENHADO, por medição a cada quadro (`tirosNoCorpo`): a caixa de arcade dela é a do toque na
+      // nave, não o desenho. Nos outros (o Núcleo) ele vira cobertura — absorve o tiro sem dano (invulnerável é
+      // telégrafo; o jogador vê a fagulha morrer no casco e aprende a mirar no que brilha).
+      if (!this.boss.acertoNoCorpo)
+        this.physics.add.overlap(
+          this.boss.sprite,
+          this.weapons.bullets,
+          (_boss, b) => this.bulletAbsorvedByBoss(b as Phaser.Physics.Arcade.Sprite),
+          // (26/11, his "A": a shot on the row of the LIT weak point goes through the drawing to it — the Beast's core)
+          (_boss, b) => noDesenho(b as Phaser.GameObjects.GameObject) && !this.boss?.naLinhaDoAlvo?.(b as Phaser.Physics.Arcade.Sprite),
+        );
     } else {
       this.physics.add.overlap(this.boss.sprite, this.weapons.bullets, (_boss, b) =>
         this.bulletHitBoss(b as Phaser.Physics.Arcade.Sprite),
@@ -1507,6 +2463,7 @@ export class GameScene extends Phaser.Scene {
     const g = new Golfinho(this, this.enemies, this.moldura, sentido ?? (Math.random() < 0.5 ? 'sobe' : 'desce'));
     this.golfinho = g;
     this.golfinhoSeguraEm = seguraEm;
+    this.relogioDoDuelo = 0;
 
     // ⚠️ O PRIMEIRO PLANO SAI DE CENA NA ARENA, pela mesma lei do chefão e do duto: *"durante a fase
     // as silhuetas na frente da nave são dificuldade; durante o chefão elas tapam a leitura dos
@@ -1524,7 +2481,7 @@ export class GameScene extends Phaser.Scene {
     // ⚠️ SPRITE PRIMEIRO: `overlap(sprite, grupo)` entrega (sprite, projétil) — ver `spawnBoss`.
     this.golfinhoColliders = [
       this.physics.add.overlap(g.sprite, this.ship, () => {
-        if (g.vulneravel) this.damageShip();
+        if (g.vulneravel) this.damageShip(undefined, undefined, 'corpo');
       }),
       this.physics.add.overlap(g.sprite, this.weapons.bullets, (_g, b) =>
         this.bulletHitGolfinho(b as Phaser.Physics.Arcade.Sprite),
@@ -1538,19 +2495,38 @@ export class GameScene extends Phaser.Scene {
     // No aviso ele é intocável: a bala ATRAVESSA (não é devolvida ao pool).
     if (!bullet.active || !g || !g.vulneravel) return;
 
+    const origem = bullet.getData('origem') as OrigemProjetil | null;
+    const de = this.deOndeVeio(bullet);
+    const dano = bullet.getData('damage') as number;
     this.weapons.release(bullet);
-    // A fagulha sai mesmo no PISO: o jogador vê que acertou, e só a barra para.
-    this.fx.hit(bullet.x, bullet.y);
-    if (g.damage(bullet.getData('damage') as number)) this.matarGolfinho();
+    // A fagulha sai mesmo no PISO: o jogador vê que acertou, e só a barra para. Ela acende no pixel da borda que o
+    // tiro tocou (27/10, ver `bulletHitBoss`).
+    const onde = this.marcarGolfinho(origem ?? 'tiro', de, dano);
+    this.fx.hit(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
+    this.medidas?.dano(`${origem ?? 'tiro'} (chefão)`, dano);
+    if (g.damage(dano)) this.matarGolfinho();
   }
 
-  /** A morte: explosão grande, 500 pontos, SEM hitstop (a pausa dramática é dos chefões). */
+  /**
+   * A morte: 500 pontos, SEM hitstop (a pausa dramática é dos chefões). Desde 27/10 ele se parte nos próprios pixels
+   * (a C1 dos mini chefões, com a câmera lenta no momento grande); `hoje` = a explosão grande de antes.
+   */
   private matarGolfinho(): void {
     const g = this.golfinho;
     if (!g) return;
-    this.fx.explodeBig(g.sprite.x, g.sprite.y, 0.8);
+    const v = this.varianteDe(CHEFOES.golfinho.classe, g.sprite);
+    if (v !== 'hoje') {
+      this.destrocos.morrer(g.sprite, {
+        estilo: ESTILO_DA_VARIANTE[v],
+        material: CHEFOES.golfinho.material,
+        classe: CHEFOES.golfinho.classe,
+        de: { x: this.ship.x, y: this.ship.y },
+        aoClimax: () => this.lentaDeMorte(),
+      });
+    } else this.fx.explodeBig(g.sprite.x, g.sprite.y, 0.8, 50, 'biomec');
     this.score += Golfinho.SCORE;
     this.encerrarGolfinho();
+    this.cartas.aoMorrerGuardiao();
   }
 
   /**
@@ -1581,19 +2557,87 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
+   * 25/11, THE HEART STOPS (the Beast, spec §4.4): while her heart is stopped, every player shot in the air freezes where
+   * it is; the shots fired in the freeze fly to just in front of the ship and PILE there, following it; when the heart
+   * beats again they all resume their own velocities — the pile leaves at once. (`gelo` = the velocity it will get back;
+   * `pilha` = its place in front of the ship.)
+   */
+  private congelarTiros(): void {
+    const cong = !!this.boss?.congelado?.() && !this.boss.isDead;
+    if (!cong && !this.weapons.congelado) return;
+    const tiros = this.weapons.bullets.getChildren() as Phaser.Physics.Arcade.Sprite[];
+    if (cong) {
+      const novo = !this.weapons.congelado;
+      this.weapons.congelado = true;
+      let n = 0;
+      for (const b of tiros) {
+        if (!b.active) continue;
+        const body = b.body as Phaser.Physics.Arcade.Body;
+        const pilha = b.getData('pilha') as { dx: number; dy: number } | null;
+        if (pilha) {
+          b.setPosition(this.ship.x + pilha.dx, this.ship.y + pilha.dy);
+          body.reset(b.x, b.y);
+          n++;
+          continue;
+        }
+        if (b.getData('gelo')) continue;
+        // in the air when the heart stopped: frozen where it is
+        if (novo) {
+          b.setData('gelo', { x: body.velocity.x, y: body.velocity.y });
+          body.setVelocity(0, 0);
+          continue;
+        }
+        // fired in the freeze: it flies to the pile, then stays in front of the ship
+        if (b.x - this.ship.x >= 12) {
+          b.setData('gelo', { x: body.velocity.x, y: body.velocity.y });
+          b.setData('pilha', { dx: 12 + (n % 5) * 2, dy: b.y - this.ship.y });
+          body.setVelocity(0, 0);
+          n++;
+        }
+      }
+      return;
+    }
+    // the heart beats again: everything resumes together
+    this.weapons.congelado = false;
+    for (const b of tiros) {
+      const v = b.getData('gelo') as { x: number; y: number } | null;
+      if (!b.active || !v) continue;
+      (b.body as Phaser.Physics.Arcade.Body).setVelocity(v.x, v.y);
+      b.setData('ox', b.x);
+      b.setData('oy', b.y);
+      b.setData('gelo', null);
+      b.setData('pilha', null);
+    }
+  }
+
+  /** 25/11, THE THIRST: every live player shot inside the Beast's open ring is drunk — gone, no damage, no card effect. */
+  private beberTiros(): void {
+    for (const o of [...this.weapons.bullets.getChildren()]) {
+      const bala = o as Phaser.Physics.Arcade.Sprite;
+      if (bala.active && this.boss?.beber?.(bala)) this.weapons.release(bala);
+    }
+  }
+
+  /**
    * O CORPO do chefão multi-parte absorve o tiro: sem dano, só a fagulha. O perfurante também
    * morre aqui — atravessar o chefão inteiro de graça faria da cabeça um alvo opcional.
    */
   private bulletAbsorvedByBoss(bullet: Phaser.Physics.Arcade.Sprite): void {
     if (!this.weapons.bullets.contains(bullet)) return;
     if (!bullet.active || !this.boss || this.boss.isDead) return;
+    // the physics overlaps run BEFORE the scene update: the ring asks first (the thirst)
+    if (this.boss.beber?.(bullet)) {
+      this.weapons.release(bullet);
+      return;
+    }
 
     // Se a bala está na ZONA da cabeça, deixa o overlap da cabeça cobrar o dano — os dois
     // corpos se sobrepõem, e a ordem dos callbacks no mesmo frame não é garantida.
     for (const alvo of this.boss.targets ?? []) {
       if (
         alvo.active &&
-        Phaser.Math.Distance.Between(bullet.x, bullet.y, alvo.x, alvo.y) < 22
+        // (o raio do PRÓPRIO alvo — 28/10, S1: o círculo da cabeça da serpente ficou do tamanho da cabeça; eram 22 fixos)
+        Phaser.Math.Distance.Between(bullet.x, bullet.y, alvo.x, alvo.y) < (alvo.body as Phaser.Physics.Arcade.Body).halfWidth
       ) {
         return;
       }
@@ -1601,18 +2645,138 @@ export class GameScene extends Phaser.Scene {
 
     this.weapons.release(bullet);
     this.fx.hit(bullet.x, bullet.y);
+    Som.tocar(somDoAcerto(this.materialDoChefe()), { x: bullet.x });
   }
 
-  private bulletHitBoss(bullet: Phaser.Physics.Arcade.Sprite): void {
+  /** The material of the boss in the scene (its hits sound like it — block SOUND); `undefined` = metal. */
+  private materialDoChefe(): string | undefined {
+    const quem = this.boss?.destrocos ? CHEFOES[this.boss.destrocos.quem] : undefined;
+    return quem?.material;
+  }
+
+  /**
+   * O tiro que acertou o chefão. `vale` multiplica o dano (a cabeça da Serpente que vai cair: `valeAlvo`); `noAlvo` diz se
+   * entrou por um dos `targets` (a cabeça: a marca na zona dela e o respingo) ou pelo corpo desenhado (03/11: a marca onde
+   * tocou e a fagulha).
+   */
+  private bulletHitBoss(bullet: Phaser.Physics.Arcade.Sprite, vale = 1, noAlvo = true): void {
     // Rede de segurança contra a inversão de argumentos do Phaser: só devolve ao pool o
     // que REALMENTE saiu dele. Sem isto, um erro de ordem volta a "reciclar" o chefão.
     if (!this.weapons.bullets.contains(bullet)) return;
     if (!bullet.active || !this.boss || this.boss.isDead) return;
+    if (this.boss.beber?.(bullet)) {
+      this.weapons.release(bullet);
+      return;
+    }
 
+    const origem = bullet.getData('origem') as OrigemProjetil | null;
+    const de = this.deOndeVeio(bullet);
+    const dano = (bullet.getData('damage') as number) * vale;
+    // O TETO DE DANO (29/11): só o que cabe na janela de 3 s desce a vida. Invisível — a marca, a fagulha e o som abaixo
+    // seguem com o golpe CHEIO.
+    const janela = this.janelaDoChefe();
+    const cabe = janela ? janela.tiro(dano, this.time.now) : dano;
     this.weapons.release(bullet);
-    this.fx.hit(bullet.x, bullet.y);
+    // A fagulha vai para o pixel da BORDA que o tiro comeu (27/10): a hitbox do chefão não é o desenho — o círculo da
+    // cabeça da serpente tem 33 px de raio, e a fagulha acendia no toco da cabeça morta, na frente da viva.
+    const onde = this.marcarChefe(origem ?? 'tiro', de, dano, noAlvo);
+    // O ACERTO QUE SANGRA (28/10, S1 — ele, no lugar da estrela: o jogador aprende pelo retorno do tiro; *"podem ser
+    // pixels pequenos, apenas para informar"*): no chefão de partes (a serpente), a bala que entrou pela cabeça viva solta
+    // 2–4 gotas pequenas de carne e fluido em vez da fagulha. O corpo (03/11, ferido também) e a blindagem do Núcleo
+    // seguem com a fagulha: o respingo é o que diz "a cabeça vale mais".
+    if (this.boss.targets && noAlvo) this.destrocos.respingo(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
+    else this.fx.hit(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
+    Som.tocar(somDoAcerto(this.materialDoChefe()), { x: bullet.x });
 
-    if (this.boss.damage(bullet.getData('damage') as number)) this.killBoss();
+    this.medidas?.dano(`${origem ?? 'tiro'} (chefão)`, cabe);
+    if (cabe < dano) this.medidas?.dano('cortado pelo teto', dano - cabe);
+    // o golpe que não cabe NADA não chega ao chefão: o Guardião acenderia o brilho frio da TRAVA, que diz outra coisa
+    if (cabe > 0 && this.boss.damage(cabe, noAlvo ? 'alvo' : 'corpo')) {
+      this.killBoss();
+      return;
+    }
+
+    // O EXPLOSIVO NO CHEFÃO (01/12, spec `2026-12-01-explosivo-no-chefao`): só o tiro da NAVE, só com o Explosivo — a
+    // explosão no ponto do acerto, e o chefão a leva UMA vez, reduzida, na zona do tiro, pela MESMA janela do teto.
+    if (origem || this.boss.isDead) return;
+    // (the factor is the boss's own — the Guardian and the Beast take less: `NUMEROS.explosivoNoChefe.porChefe`)
+    const quem = this.boss.quemTeto ?? this.boss.destrocos?.quem;
+    const explosao = this.cartas.aoAcertarChefe(onde?.x ?? bullet.x, onde?.y ?? bullet.y, Math.atan2(de.rumo.y, de.rumo.x), quem);
+    if (explosao <= 0) return;
+    const cabeExplosao = janela ? janela.tiro(explosao, this.time.now) : explosao;
+    this.medidas?.dano('explosão (chefão)', cabeExplosao);
+    if (cabeExplosao < explosao) this.medidas?.dano('cortado pelo teto', explosao - cabeExplosao);
+    if (cabeExplosao > 0 && this.boss.damage(cabeExplosao, noAlvo ? 'alvo' : 'corpo')) this.killBoss();
+  }
+
+  /**
+   * A janela do teto do chefão em luta (`tetoDeDano.ts`), presa a QUEM ele é agora: o Guardião que vira a Besta troca
+   * de janela. `null` = sem teto (o golfinho não passa por aqui; um chefão sem `destrocos` também não).
+   */
+  private janelaDoChefe(): JanelaDeDano | null {
+    // (30/11: `quemTeto` first — the eel has no `destrocos`, and fights under the Serpent's ceiling)
+    const quem = this.boss && !this.boss.isDead ? (this.boss.quemTeto ?? this.boss.destrocos?.quem) : undefined;
+    if (!quem) return null;
+    if (this.tetoChefe?.quem !== quem) {
+      const porSegundo = tetoPorSegundo(quem);
+      this.tetoChefe = { quem, janela: porSegundo ? new JanelaDeDano(porSegundo) : null };
+    }
+    return this.tetoChefe.janela;
+  }
+
+  /**
+   * De onde o projétil VEIO: um pouco atrás dele, no rumo do voo (e o rumo, para a marca). Lido antes do `release`,
+   * que zera a velocidade.
+   */
+  private deOndeVeio(bullet: Phaser.Physics.Arcade.Sprite): { x: number; y: number; rumo: { x: number; y: number } } {
+    const v = (bullet.body as Phaser.Physics.Arcade.Body).velocity;
+    const n = Math.hypot(v.x, v.y) || 1;
+    return { x: bullet.x - (v.x / n) * 16, y: bullet.y - (v.y / n) * 16, rumo: { x: v.x / n, y: v.y / n } };
+  }
+
+  /**
+   * A MARCA DO GOLPE no chefão (27/10, ele: *"um tiro tira 1 px e explosões pequenas 3 px e maiores 4 px"*; e depois:
+   * *"cada tiro tira 1 px da borda do asset"*): o primeiro pixel do casco na linha do golpe sai voando — na cabeça viva
+   * da serpente, só nela (`zona`). Devolve onde: a fagulha acende ali. Os inimigos marcam no `ferirInimigo`.
+   */
+  /** A marca do golpe no chefão; `naZona` falso (o corpo da Serpente, 03/11) solta a marca de onde a zona a prende. */
+  private marcarChefe(fonte: string, de: { x: number; y: number; rumo?: { x: number; y: number } }, dano = 1, naZona = true): { x: number; y: number } | null {
+    const b = this.boss;
+    const d = b && !b.isDead ? b.destrocos : undefined;
+    const c = d ? CHEFOES[d.quem] : undefined;
+    if (!b || !d || !c || this.varianteDe(c.classe) === 'hoje') return null;
+    return this.destrocos.marcar(b.sprite, DESTROCOS.marca.px(fonte, dano), de, c.classe, c.material, c.furo, { zona: naZona ? d.zona : undefined, rumo: de.rumo });
+  }
+
+  /**
+   * OS TIROS NO CORPO DESENHADO (03/11, a Serpente — `StageBoss.acertoNoCorpo`): a cada quadro, a caixa de cada tiro do
+   * jogador contra os pixels dela. A cabeça que vai cair (o focinho inclusive) → ×`valeAlvo`, o respingo; o corpo → ×1,
+   * a fagulha; o lábio do rombo cobrindo as roscas → o casco absorve; fora do desenho → passa. O círculo da cabeça (os
+   * `targets`) pega antes, na física, o tiro que entra nele.
+   */
+  private tirosNoCorpo(): void {
+    const b = this.boss;
+    if (!b?.acertoNoCorpo) return;
+    for (const o of [...this.weapons.bullets.getChildren()]) {
+      const bala = o as Phaser.Physics.Arcade.Sprite;
+      const c = bala.body as Phaser.Physics.Arcade.Body | null;
+      if (!bala.active || !c) continue;
+      const onde = b.acertoNoCorpo(c.left, c.top, c.right, c.bottom);
+      if (onde === 'cabeca') this.bulletHitBoss(bala, b.valeAlvo ?? 1, true);
+      else if (onde === 'corpo') this.bulletHitBoss(bala, 1, false);
+      else if (onde === 'casco') {
+        this.weapons.release(bala);
+        this.fx.hit(bala.x, bala.y);
+      }
+      if (b.isDead) return;
+    }
+  }
+
+  /** A marca do golpe no golfinho: o pixel voa, e o corpo fica inteiro (ele dá cambalhota — ver `CHEFOES`). */
+  private marcarGolfinho(fonte: string, de: { x: number; y: number; rumo?: { x: number; y: number } }, dano = 1): { x: number; y: number } | null {
+    const g = this.golfinho, c = CHEFOES.golfinho;
+    if (!g?.vivo || this.varianteDe(c.classe) === 'hoje') return null;
+    return this.destrocos.marcar(g.sprite, DESTROCOS.marca.px(fonte, dano), de, c.classe, c.material, c.furo, { rumo: de.rumo });
   }
 
   /**
@@ -1639,9 +2803,9 @@ export class GameScene extends Phaser.Scene {
    * MENOS passos. A 0,3 são ~18 passos/s. Num jogo de 384×216 isso não aparece — a posição já é
    * arredondada para o pixel, e um passo de 1,4px não tem como ser mais liso.
    */
-  private camaraLenta(piso: number): void {
-    const ms =
-      GameScene.LENTA_IMPACTO_MS + GameScene.LENTA_DESCE_MS + GameScene.LENTA_SEGURA_MS + GameScene.LENTA_VOLTA_MS;
+  private camaraLenta(piso: number, curva: CurvaLenta = GameScene.LENTA_ESFINCTER): void {
+    const ms = curva.impactoMs + curva.desceMs + curva.seguraMs + curva.voltaMs;
+    this.lentidaoCurva = curva;
     this.lentidaoTotal = ms;
     this.lentidaoRestante = ms;
     this.lentidaoPiso = piso;
@@ -1656,16 +2820,17 @@ export class GameScene extends Phaser.Scene {
    */
   private escalaDaLentidao(ms: number): number {
     const piso = this.lentidaoPiso;
-    const desceEm = GameScene.LENTA_IMPACTO_MS;
-    const seguraEm = desceEm + GameScene.LENTA_DESCE_MS;
-    const voltaEm = seguraEm + GameScene.LENTA_SEGURA_MS;
+    const c = this.lentidaoCurva;
+    const desceEm = c.impactoMs;
+    const seguraEm = desceEm + c.desceMs;
+    const voltaEm = seguraEm + c.seguraMs;
     if (ms < desceEm) return 1;
     if (ms < seguraEm) {
-      const k = (ms - desceEm) / GameScene.LENTA_DESCE_MS;
+      const k = (ms - desceEm) / c.desceMs;
       return 1 - (1 - piso) * k * k * (3 - 2 * k);
     }
     if (ms < voltaEm) return piso;
-    const k = Math.min(1, (ms - voltaEm) / GameScene.LENTA_VOLTA_MS);
+    const k = Math.min(1, (ms - voltaEm) / c.voltaMs);
     return piso + (1 - piso) * k * k;
   }
 
@@ -1696,26 +2861,74 @@ export class GameScene extends Phaser.Scene {
 
   private killBoss(): void {
     const boss = this.boss!;
+    if (this.zone === 'atmosfera') this.antesDaMorte = new Set(this.children.list);
     this.score += 2000;
+    vibrar('chefao');
+
+    // A MORTE ENCENADA (a enguia, `StageBoss.morteAcabou`): ela já morreu no rombo, na frente dele — a cena só fecha
+    if (boss.morteAcabou) {
+      // 05/12: the breach she died in stays open, and it is the way on (`fx/descidaRombo.ts`)
+      const rombo = this.sandbox ? undefined : boss.soltarRombo?.();
+      boss.destroy();
+      this.boss = null;
+      if (rombo) {
+        this.saidaPeloRombo = true;
+        this.time.delayedCall(GameScene.SETA_DEPOIS_MS, () => this.abrirRombo(rombo));
+        return;
+      }
+      this.time.delayedCall(boss.pausaFinalMs ?? 1400, () => this.victory());
+      return;
+    }
 
     // O PESO do impacto: o mundo congela por um instante no momento da morte — antes da
     // cadeia. Sem hitstop, matar o chefão é só mais uma explosão; com ele, é A explosão.
     this.hitstop(GameScene.HITSTOP_BOSS_MS);
 
-    // Explosão em cadeia: um boss não morre num estouro só.
-    for (let i = 0; i < 8; i++) {
-      this.time.delayedCall(i * 140, () => {
-        this.fx.explode(
-          boss.sprite.x + Phaser.Math.Between(-24, 24),
-          boss.sprite.y + Phaser.Math.Between(-32, 32),
-          1.4,
-        );
-      });
+    // ⚠️ A F1 MORRE MAIOR E MAIS VIOLENTA (rodada 5 do bloco G, ver `morteChefeF1.ts`): a cadeia é a explosão da queda
+    // do Leviatã estourando pelo corpo, com a Torre adernando; o estouro final em 250 px, os estilhaços e o incêndio.
+    const morteNova = this.zone === 'atmosfera' && morteF1Pronta(this);
+    // OS DESTROÇOS NO CHEFÃO (D1, escolhida 27/10 — a Capitânia e a Serpente, que morriam nas 8 explosões de sempre): a
+    // cadeia vira MORDIDAS no casco, cada uma com o seu estouro, e no fim ele se parte nos próprios pixels. Os chefões
+    // de morte aprovada (`CHEFOES[...].morte` falso: a Torre, o guardião e o predador) seguem com a deles.
+    const quem = boss.destrocos ? CHEFOES[boss.destrocos.quem] : undefined;
+    const destrocosChefe = !morteNova && !!quem?.morte && this.varianteDe('chefe') === 'D1';
+    if (morteNova) cadeiaDaMorte(this, this.fx, boss.sprite);
+    else if (destrocosChefe && quem) {
+      for (let i = 0; i < 5; i++) {
+        this.time.delayedCall(i * 200, () => {
+          if (boss.sprite.active) this.destrocos.morder(boss.sprite, 'chefe', quem.material, { x: this.ship.x, y: this.ship.y }, undefined, quem.furo);
+        });
+      }
+    } else {
+      // Explosão em cadeia: um boss não morre num estouro só.
+      for (let i = 0; i < 8; i++) {
+        this.time.delayedCall(i * 140, () => {
+          this.fx.explode(
+            boss.sprite.x + Phaser.Math.Between(-24, 24),
+            boss.sprite.y + Phaser.Math.Between(-32, 32),
+            1.4,
+            50,
+            tipoDoMaterial(quem?.material),
+          );
+        });
+      }
     }
 
-    this.time.delayedCall(1200, () => {
+    this.time.delayedCall(morteNova ? MORTE_F1.estouroMs : 1200, () => {
       // O estouro FINAL é o da sheet grande: a cadeia racha o casco, esta o apaga.
-      this.fx.explodeBig(boss.sprite.x, boss.sprite.y, 1.2);
+      //
+      // ⚠️ NA F1 (bloco G) ELE É A EXPLOSÃO DA QUEDA DO LEVIATÃ, no tamanho da Torre: a bola de fogo e a nuvem escura no
+      // lugar da `explosion-big`, cuja fumaça em bolinhas era o item 9 da análise de 14/10. Sem as peças da rodada 5,
+      // fica a da rodada 4 (150 px). As outras fases seguem com a sheet de sempre até o bloco I.
+      const naF1 = this.zone === 'atmosfera';
+      if (morteNova) estouroDaMorte(this, this.fx, boss.sprite.x, boss.sprite.y, this.parallax.chaoDaFrente());
+      else if (destrocosChefe && quem) {
+        this.destrocos.morrer(boss.sprite, { estilo: 'ruptura', material: quem.material, classe: 'chefe', aoClimax: () => this.lentaDeMorte() });
+      } else {
+        const queda = naF1 ? explosaoDaQueda(this, boss.sprite.x, boss.sprite.y + 44, 50) : null;
+        if (queda) this.fx.abaloGrande(boss.sprite.x, boss.sprite.y, 1.2);
+        else this.fx.explodeBig(boss.sprite.x, boss.sprite.y, 1.2, 50, tipoDoMaterial(quem?.material, 'chefe'));
+      }
       boss.destroy();
       this.boss = null;
 
@@ -1735,15 +2948,64 @@ export class GameScene extends Phaser.Scene {
    */
   private breakAtmosphere(): void {
     this.zone = 'vacuo';
-    this.parallax.breakAtmosphere();
+    this.fx.zona = 'vac';
     this.applyHandling(true);
+    // 05/12 (`subidaF1.ts`): from the last blast on the controls are his no more; the nose comes up to 45° where the ship is
+    const body = this.ship.body as Phaser.Physics.Arcade.Body;
+    body.setVelocity(0, 0);
+    body.enable = false;
+    this.semDanoAte = Number.POSITIVE_INFINITY;
+    this.subidaDesde = this.time.now;
+    this.subidaAngulo0 = this.ship.angle;
+    const a0 = this.ship.angle, t0 = this.time.now;
+    this.piloto = () => {
+      const u = Math.min(1, (this.time.now - t0) / SUBIDA.bicoMs), e = 1 - (1 - u) * (1 - u);
+      this.ship.setAngle(a0 + (GameScene.SUBIDA_ANGULO - a0) * e);
+    };
+    this.time.delayedCall(SUBIDA.travaMs, () => this.cortarParaASubida());
+  }
 
-    this.showBanner('ATMOSFERA ROMPIDA · ZERO-G', COLORS.playerBright);
-    this.cameras.main.shake(600, 0.01);
-    this.cameras.main.flash(400, 180, 230, 255);
+  /** the F1 ends in a black cut; behind it the world is space, and the ship follows the climb's marked path (`subidaF1.ts`) */
+  private cortarParaASubida(): void {
+    if (this.over) return;
+    const preto = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000).setOrigin(0, 0).setDepth(98).setName('pretoDaSubida');
+    // nothing of the fight is left: what was born since the Tower began to die goes with the black
+    for (const o of this.children.list) if (o !== preto && o !== this.ship && !this.antesDaMorte?.has(o)) (o as unknown as Partial<Phaser.GameObjects.Components.Visible>).setVisible?.(false);
+    for (const b of [...this.enemies.enemyBullets.getChildren()] as Phaser.Physics.Arcade.Sprite[]) if (b.active) this.enemies.release(b);
+    this.pecas.esconderSoltas();
+    this.parallax.saltarParaOEspaco();
+    // THE WAY OUT (block SOUND, sheet 7): the ship's own flyby (his — the X-AELO's, the TERMINUS's; the Manta's own) starts in the dark and peaks as it shows itself; the acoustics OPEN to space over the climb
+    Som.tocar(daNaveNaCena('momento.f1.saida', this.naveSom));
+    Som.lugar('cabine', SAIDA_ABRE_O_ESPACO_MS);
+    this.ambiente.saidaDaAtmosfera(SAIDA_ABRE_O_ESPACO_MS);
+    this.subida = new SubidaF1(
+      this,
+      this.ship,
+      () => {
+        this.showBanner('ATMOSFERA ROMPIDA · ZERO-G', COLORS.playerBright);
+        this.cameras.main.shake(500, 0.008);
+        claraoDe(this).largada(0xb4e6ff, 400);
+      },
+      () => this.victory(),
+    );
+    const voa = this.time.now + SUBIDA.pretoMs;
+    this.piloto = (dt) => { if (this.time.now >= voa) this.subida?.update(dt); };
+    this.time.delayedCall(SUBIDA.pretoMs, () => this.tweens.add({ targets: preto, alpha: 0, duration: SUBIDA.clareiaMs, onComplete: () => preto.destroy() }));
+  }
 
-    // Alguns segundos de voo livre para o jogador SENTIR a diferença antes do fim da fase.
-    this.time.delayedCall(6500, () => this.victory());
+  /** 05/12 (`fx/descidaRombo.ts`): the arrow over the breach; the stage ends when the ship goes down it */
+  private abrirRombo(r: { x: number; crista: number; labio: Phaser.GameObjects.Image | null }): void {
+    if (this.over) { r.labio?.destroy(); return; }
+    this.descida = new DescidaRombo(this, r.x, r.crista, r.labio);
+  }
+
+  private entrarNoRombo(): void {
+    const body = this.ship.body as Phaser.Physics.Arcade.Body;
+    body.setVelocity(0, 0);
+    body.enable = false;
+    this.semDanoAte = Number.POSITIVE_INFINITY;
+    this.piloto = () => {};
+    this.descida?.afundar(this.ship, () => this.victory());
   }
 
   /**
@@ -1768,6 +3030,11 @@ export class GameScene extends Phaser.Scene {
     if (this.over) return;
     this.over = true;
     this.tempoNormal();
+    // No sandbox, vencer o chefão volta à montagem (não há campanha para seguir).
+    if (this.sandbox) {
+      this.time.delayedCall(1500, () => this.voltarMontagem());
+      return;
+    }
 
     // O BÔNUS DE NO-HIT (GDD §8): cruzar a fase sem tomar um arranhão vale tanto quanto
     // meio chefão. É a recompensa do jogador disciplinado — e o que dá profundidade ao placar.
@@ -1777,6 +3044,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     const { next, interlude } = this.stage;
+
+    // AS PEÇAS (as estrelas): coleção completa = 1-UP na fase seguinte.
+    if (!this.practice && this.pecas.total && this.pecas.pegas >= this.pecas.total) {
+      colecaoCompleta(this.registry, next);
+    }
 
     // ⚠️ A INTERLUDE ENTRA SEMPRE QUE EXISTE — mesmo com `next: null`. Antes o teste era
     // `next !== null`, e a FASE 4 (a final, sem fase seguinte) caía direto na tela de
@@ -1888,9 +3160,36 @@ export class GameScene extends Phaser.Scene {
 
     this.weapons.release(bullet);
     this.fx.hit(bullet.x, bullet.y);
+    if (!Number.isFinite(prop.getData('hp') as number) && GameScene.DURO.has(prop.getData('kind') as string)) this.ricochetear(bullet.x);
+    this.ferirConstrucao(prop, bullet.getData('damage') as number);
+  }
 
+  /** The scenery that does not die and is HARD (rock, wreck, bone, machine): the shot bounces. The organ, the throat
+   *  and the door's shard are tissue — no ricochet there. */
+  private static readonly DURO = new Set(['spire', 'wreck', 'costela', 'maquinario', 'mesa', 'mesaMar']);
+  /** A ricochet at most every 110 ms: the TERMINUS fires 12/s, and *"várias vezes o jogador vai cravar o dedo"*. */
+  private static readonly RICOCHETE_MS = 110;
+  private ricocheteEm = -Infinity;
+
+  /**
+   * THE SHIP'S RICOCHET (16/11, his ask): the player's shot bouncing off something harder, in that ship's voice. Every
+   * `nave.<nave>.ricochete*` in the catalogue is a variation, drawn at random (the TERMINUS's are many, *"para dar esse
+   * aspecto mais real"*). False when this ship has none yet — the caller keeps the material's hit.
+   */
+  private ricochetear(x: number): boolean {
+    const variacoes = Object.keys(SONS).filter((n) => n.startsWith(`nave.${this.naveSom}.ricochete`));
+    if (!variacoes.length) return false;
+    if (this.time.now - this.ricocheteEm < GameScene.RICOCHETE_MS) return true;
+    this.ricocheteEm = this.time.now;
+    Som.tocar(variacoes[Math.floor(Math.random() * variacoes.length)], { x });
+    return true;
+  }
+
+  /** O dano numa peça do cenário — do tiro e da bomba de queda (que desde 03/10 acerta as construções de solo). */
+  private ferirConstrucao(prop: Phaser.Physics.Arcade.Sprite, dano: number): void {
+    if (!prop.active || (prop.body && foraDaTela(prop.body as Phaser.Physics.Arcade.Body))) return;
     // Rocha é indestrutível (hp = Infinity): o tiro ricocheteia, e é só isso.
-    const hp = (prop.getData('hp') as number) - (bullet.getData('damage') as number);
+    const hp = (prop.getData('hp') as number) - dano;
     if (!Number.isFinite(hp)) return;
 
     prop.setData('hp', hp);
@@ -1910,7 +3209,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    this.fx.explode(prop.x, prop.y - prop.displayHeight / 2, 1.5);
+    this.fx.explode(prop.x, prop.y - prop.displayHeight / 2, 1.5, 50, 'metal');
     this.score += prop.getData('score') as number;
     prop.destroy();
   }
@@ -1953,13 +3252,15 @@ export class GameScene extends Phaser.Scene {
     porta.setTexture('portaLasca');
     porta.setData('hp', Infinity);
     porta.setData('inerte', true);
+    // the 1st beat: the tissue tearing (the meat blast is the 2nd, 150 ms later — block SOUND, sheet 3)
+    Som.tocar('porta.romper', { x: porta.x });
 
     // O PONTO É AGORA, e o estouro é depois: a recompensa não espera a animação.
     this.score += porta.getData('score') as number;
 
     this.time.delayedCall(150, () => {
       if (!porta.active) return;
-      this.fx.explode(porta.x, porta.y, 1.5);
+      this.fx.explode(porta.x, porta.y, 1.5, 50, 'carne');
     });
   }
 
@@ -1970,17 +3271,50 @@ export class GameScene extends Phaser.Scene {
    * (o pico é indestrutível); no vácuo ele se ABATE. O destroço da frota, não: é massa morta,
    * grande demais para o canhão de um caça.
    */
+  /** The player's shot met a destructible enemy orb (the sonda's): both go, the orb in its red shockwave. */
+  private tiroAcertaTiro(bala: Phaser.Physics.Arcade.Sprite, tiro: Phaser.Physics.Arcade.Sprite): void {
+    if (!bala.active || !tiro.active) return;
+    const { x, y } = tiro;
+    this.weapons.release(bala);
+    this.enemies.release(tiro);
+    this.fx.estouroDoTiro(x, y);
+  }
+
   private bulletHitHazard(
     bullet: Phaser.Physics.Arcade.Sprite,
     hazard: Phaser.Physics.Arcade.Sprite,
   ): void {
     if (!bullet.active || !hazard.active) return;
 
-    this.weapons.release(bullet);
-    this.fx.hit(bullet.x, bullet.y);
+    // A ROCHA MINERÁVEL deixa passar o tiro que vem NA ALTURA do drone que trabalha dentro dela (frente B). A cratera
+    // está aberta para quem olha e o drone aparece nela — mas o tiro entra pela borda da rocha antes de chegar nele, e o
+    // overlap com os destroços roda antes do com os inimigos: sem isto a rocha comeria todo tiro, e matar o drone antes
+    // de ele acordar (a janela do elite) seria impossível. Fora da faixa dele, a rocha segue levando o tiro.
+    const ocupante = hazard.getData('ocupante') as Phaser.Physics.Arcade.Sprite | null | undefined;
+    const corpo = ocupante?.active ? (ocupante.body as Phaser.Physics.Arcade.Body) : null;
+    if (corpo && bullet.y >= corpo.top && bullet.y <= corpo.bottom && bullet.x <= corpo.right) return;
 
-    const hp = (hazard.getData('hp') as number) - (bullet.getData('damage') as number);
-    // Destroço é indestrutível (hp = Infinity): o tiro ricocheteia, e é só isso.
+    const de = this.deOndeVeio(bullet);
+    const dano = bullet.getData('damage') as number;
+    const origem = bullet.getData('origem') as OrigemProjetil | null;
+    this.weapons.release(bullet);
+
+    const hp = (hazard.getData('hp') as number) - dano;
+    // A MARCA (27/10, ele: *"cada pixel é um pedacinho dele que pode tomar dano e se desfazer"*): o tiro que não mata
+    // tira pixels da borda, como num inimigo — a rocha solta cascalho e poeira; o destroço, de metal duro, perde um
+    // pixel a cada 2 tiros e solta a fagulha. A fagulha acende no pixel comido.
+    const onde = hp > 0 ? this.marcarPeca(hazard, origem ?? 'tiro', de, dano) : null;
+    this.fx.hit(onde?.x ?? bullet.x, onde?.y ?? bullet.y);
+    {
+      const p = PECAS[hazard.getData('kind') as string];
+      const material = this.stage.id === 4 && p?.materialF4 ? p.materialF4 : p?.material;
+      // what does not die and is HARD bounces the shot: the ship's own ricochet (block SOUND, sheet 3); the swallowed hull
+      // of the F4 is tissue, and keeps its hit
+      const duro = !Number.isFinite(hp) && material !== 'biomec' && material !== 'carne';
+      if (!(duro && this.ricochetear(bullet.x))) Som.tocar(somDoAcerto(material), { x: bullet.x });
+    }
+
+    // Destroço é indestrutível (hp = Infinity): o tiro ricocheteia — e, desde 27/10, deixa a marca.
     if (!Number.isFinite(hp)) return;
 
     hazard.setData('hp', hp);
@@ -1993,15 +3327,54 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.score += hazard.getData('score') as number;
-    this.killHazard(hazard);
+    this.killHazard(hazard, de);
   }
 
-  /** A MINA leva junto quem estiver perto. É isso que faz dela controle de espaço. */
-  private killHazard(hazard: Phaser.Physics.Arcade.Sprite): void {
+  /**
+   * A BALA PASSA PELA BRECHA (27/10, etapa 3 — ele: *"eu acharia interessante que o buraco mudasse o jogo e visual"*):
+   * dentro do que os tiros já tiraram do inimigo ou da peça, ela segue voando, e acerta o primeiro pixel vivo quando
+   * chega nele — com fogo bastante, ela atravessa um destroço. Só onde um pixel foi TIRADO: o vazio da própria arte,
+   * dentro de uma hitbox folgada, segue pegando a bala como antes. A nave não passa: bate na forma inteira.
+   */
+  private pelaBrecha(b: Phaser.Physics.Arcade.Sprite, alvo: Phaser.Physics.Arcade.Sprite): boolean {
+    const v = (b.body as Phaser.Physics.Arcade.Body | null)?.velocity;
+    if (!v || !b.active) return false;
+    const n = Math.hypot(v.x, v.y);
+    if (!n) return false;
+    return this.destrocos.atravessa(alvo, b.x, b.y, { x: v.x / n, y: v.y / n });
+  }
+
+  /** A marca do tiro numa peça do cinturão (ver `PECAS`); null = a peça não marca. */
+  private marcarPeca(h: Phaser.Physics.Arcade.Sprite, fonte: string, de: { x: number; y: number; rumo?: { x: number; y: number } }, dano: number): { x: number; y: number } | null {
+    const p = PECAS[h.getData('kind') as string];
+    // (`hoje` = the comparison in the films: the piece as it was, no mark)
+    if (!p || this.varianteDe(p.classe, h) === 'hoje') return null;
+    const material = this.stage.id === 4 && p.materialF4 ? p.materialF4 : p.material;
+    return this.destrocos.marcar(h, DESTROCOS.marca.px(fonte, dano), de, p.classe, material, true, { rumo: de.rumo, dureza: p.dureza });
+  }
+
+  /**
+   * A MINA leva junto quem estiver perto. É isso que faz dela controle de espaço.
+   *
+   * A ROCHA (27/10, ele: *"a explosão pode continuar, mas o estilhaçar dela precisa ser algo mais parecido como
+   * estilhaçar uma rocha no espaço"*): a explosão de sempre, e por baixo dela a rocha se parte nos próprios pixels
+   * (`DESTROCOS.rocha`). A escolha dele: a rocha grande esfarela (R2) e a pequena se parte (R3) — o motor decide pelo
+   * tamanho. A do sprite (os filmes) ou a do registry `destrocosVariantes.rocha` (dev) passam por cima.
+   */
+  private killHazard(hazard: Phaser.Physics.Arcade.Sprite, de?: { x: number; y: number }): void {
     const explode = this.debris.explodesOnDeath(hazard);
     const { x, y } = hazard;
 
-    this.fx.explode(x, y, explode ? 2 : hazard.scale);
+    const p = PECAS[hazard.getData('kind') as string];
+    if (p?.rocha) {
+      const reg = this.registry.get('destrocosVariantes') as { rocha?: VarianteRocha } | undefined;
+      const v = (hazard.getData('variante') as VarianteRocha | undefined) ?? reg?.rocha;
+      if (v !== 'hoje') this.destrocos.morrer(hazard, { estilo: 'rocha', material: 'rocha', classe: p.classe, de: de ?? { x: this.ship.x, y: this.ship.y }, rocha: v });
+    }
+
+    // (bloco I) quem estoura de verdade (mina, sensor) é o A; o resto, o do material (a pedra; na F4 o casco engolido)
+    const mat = this.stage.id === 4 && p?.materialF4 ? p.materialF4 : p?.material;
+    this.fx.explode(x, y, explode ? 2 : hazard.scale, 50, explode ? 'perigo' : tipoDoMaterial(mat, p?.classe));
     hazard.destroy();
 
     if (!explode) return;
@@ -2011,7 +3384,7 @@ export class GameScene extends Phaser.Scene {
     // O RAIO fere de verdade — inclusive você. Matar uma mina colado nela é uma escolha ruim,
     // e o jogo tem que cobrar por ela, senão a mina é só um alvo que dá pontos.
     if (Phaser.Math.Distance.Between(x, y, this.ship.x, this.ship.y) <= MINE_BLAST_RADIUS) {
-      this.damageShip();
+      this.damageShip(undefined, undefined, 'perigo');
     }
   }
 
@@ -2052,31 +3425,43 @@ export class GameScene extends Phaser.Scene {
     enemy: Phaser.Physics.Arcade.Sprite,
   ): void {
     if (!bullet.active || !enemy.active) return;
+    // Quem soltou e para onde ia: lido ANTES de o projétil voltar ao pool.
+    const origem = bullet.getData('origem') as OrigemProjetil | null;
+    const angulo = bullet.rotation;
+    // De onde o tiro VEIO: um pouco atrás dele, no rumo do voo (o escudo decide por aqui) — lido antes do `release`,
+    // que zera a velocidade.
+    const de = this.deOndeVeio(bullet);
 
     // PERFURANTE: o projétil segue vivo, mas cada inimigo paga só 1× por projétil — sem o Set,
     // o overlap cobraria o mesmo inimigo todo frame e o dano 2 viraria dano infinito.
+    // E o dano CAI a cada inimigo atravessado (04/10, ele): `NUMEROS.perfurante.queda` — o 1º
+    // cheio, depois 90/60/30%; no último o tiro acaba.
     const hits = bullet.getData('hits') as Set<Phaser.GameObjects.GameObject> | null;
+    let fator = 1;
     if (bullet.getData('pierce') === true && hits) {
       if (hits.has(enemy)) return;
       hits.add(enemy);
+      const queda = NUMEROS.perfurante.queda;
+      fator = queda[Math.min(hits.size, queda.length) - 1];
+      if (hits.size >= queda.length) this.weapons.release(bullet);
     } else {
       this.weapons.release(bullet);
     }
     this.fx.hit(bullet.x, bullet.y);
-
-    const hp = (enemy.getData('hp') as number) - (bullet.getData('damage') as number);
-    enemy.setData('hp', hp);
-
-    if (hp > 0) {
-      enemy.setTint(0xffb0b0);
-      // Restaura o tint do TIPO: o inimigo já era tingido antes do flash.
-      this.time.delayedCall(40, () => {
-        if (enemy.active) enemy.setTint(enemy.getData('tint') as number);
-      });
-      return;
+    {
+      const kind = enemy.getData('kind') as string;
+      Som.tocar(somDoAcerto(this.separacaoDe(enemy)?.material, kind), { x: bullet.x });
     }
 
-    this.matarInimigo(enemy);
+    const bx = bullet.x;
+    const by = bullet.y;
+    const r = this.ferirInimigo(enemy, (bullet.getData('damage') as number) * fator, origem ?? 'tiro', de);
+    // Bloqueado: o projétil morre no escudo (até o perfurante) e nenhuma carta dispara no acerto.
+    if (r === 'bloqueado') {
+      if (bullet.active) this.weapons.release(bullet);
+      return;
+    }
+    this.cartas.aoAcertar(bx, by, enemy, origem, angulo);
   }
 
   /**
@@ -2089,14 +3474,55 @@ export class GameScene extends Phaser.Scene {
    *
    * O `aguaViva` é o único caso hoje; a forma da função é o que impede o próximo de nascer torto.
    */
-  private matarInimigo(e: Phaser.Physics.Arcade.Sprite): void {
-    if (e.getData('kind') === 'aguaViva') {
+  /**
+   * The kind's class and material — the material the enemy SAYS it is made of when it says (`setData('material')`: the
+   * sonda, metal in the F2 and RUST in the F3, one kind with two skins — 20/11), else its kind's.
+   */
+  private separacaoDe(e: Phaser.GameObjects.GameObject): { classe: Classe; material: Material } | undefined {
+    const sep = SEPARACAO[e.getData('kind') as string];
+    const proprio = e.getData('material') as Material | undefined;
+    return sep && proprio ? { ...sep, material: proprio } : sep;
+  }
+
+  /** The RUST's death shape (20/11, for him to choose in the film: F1 the chips, F2 the crumble); the registry overrides. */
+  private estiloDaFerrugem(): Estilo {
+    const v = (this.registry.get('ferrugemVariante') as VarianteFerrugem | undefined) ?? DESTROCOS.ferrugem.variante;
+    return v === 'F2' ? 'desintegra' : 'lascas';
+  }
+
+  private matarInimigo(e: Phaser.Physics.Arcade.Sprite, de?: { x: number; y: number }): void {
+    const kind = e.getData('kind') as string;
+    // OS DESTROÇOS (26/10, em mesa): cada classe morre nos próprios pixels, na variação escolhida; `hoje` é a de antes.
+    const sep = this.separacaoDe(e);
+    const variante = sep ? this.varianteDe(sep.classe, e) : 'hoje';
+    // a kind with its own death sound (the swarm drone) plays it here, and its blasts stay mute (block SOUND)
+    const somProprio = somDaMorte(kind);
+    if (somProprio) Som.tocar(somProprio, { x: e.x, forca: forcaNoLugar(1, Som.lugarAgora()) });
+    if (sep && variante !== 'hoje') {
+      this.destrocos.morrer(e, {
+        estilo: sep.material === 'ferrugem' ? this.estiloDaFerrugem() : ESTILO_DA_VARIANTE[variante],
+        material: sep.material,
+        classe: sep.classe,
+        de: de ?? { x: this.ship.x, y: this.ship.y },
+        aoClimax: sep.classe === 'mini' ? () => this.lentaDeMorte() : undefined,
+        mudo: !!somProprio,
+      });
+      if (variante === 'B2') this.hitstop(DESTROCOS.estilhacos.congelaMs);
+    } else if (kind === 'aguaViva') {
       this.fx.choque(e.x, e.y, e.scale);
+    } else if (kind === 'pupa') {
+      // A pupa SOME sem explodir (spec F4 §2.2): só a faísca do acerto — quem ameaça é a mosca.
+      this.fx.hit(e.x, e.y);
     } else {
-      this.fx.explode(e.x, e.y, e.scale);
+      // (bloco I) a explosão pelo material dele: metal = D, luz = B, biomec = B → C, carne = C de matéria
+      const sep = this.separacaoDe(e);
+      this.fx.explode(e.x, e.y, e.scale, 50, tipoDoMaterial(sep?.material, sep?.classe), !somProprio);
     }
     this.score += e.getData('score') as number;
-    this.pickups.maybeDrop(e.x, e.y, 0.18);
+    this.medidas?.abate(e.getData('kind') as string, e);
+    // PROTÓTIPO DAS CARTAS: as cápsulas de HMG/Shotgun não caem mais — a PEÇA é o drop do jogo (28/09).
+    this.pecas.aoMorrer(e);
+    this.cartas.aoMorrer(e);
     e.destroy();
   }
 
@@ -2109,85 +3535,292 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * A BOMBA (K) — 3 por vida (GDD §5).
+   * A BOMBA (Shift / X) — 3 por vida (GDD §5). Ela cobra pelo estoque: acabou, acabou até perder a vida.
    *
-   * É a válvula de escape para quando a tela fecha: limpa TODO tiro inimigo em voo, fere tudo
-   * que vive na tela e dá 1s de i-frames. O dano (12) mata o miúdo e fere o sério sem virar
-   * botão de vencer — um cargueiro (24) sobrevive, um chefão mal sente. Ela cobra pelo
-   * estoque: acabou, acabou até perder a vida.
+   * Desde 03/10 é a BOMBA DE QUEDA (spec `2026-10-03-bomba-de-queda-design.md`): um objeto que cai em parábola na
+   * atmosfera e é arremessado no vácuo (`Bombas`). A de pânico (a limpa-tela de antes) SAIU em 29/11, a pedido dele:
+   * *"ela poderia ser usada caso desse errado, mas deu certo"* (spec `2026-11-29-teto-de-dano-e-bomba-design.md` §3).
    */
   private useBomb(): void {
     if (this.over || this.bombs <= 0) return;
     this.bombs--;
-
-    this.cameras.main.flash(220, 255, 232, 180);
-    this.cameras.main.shake(280, 0.008);
-    this.invulnerableUntil = Math.max(this.invulnerableUntil, this.time.now + 1000);
-    this.fx.explode(this.ship.x + 14, this.ship.y, 1.8);
-    // A detonação CENTRAL: a bomba é um evento de tela inteira, e a explosão grande no meio
-    // dela é o que vende isso (o efeito existente — flash/shake/limpeza — continua por cima).
-    this.fx.explodeBig(GAME_WIDTH / 2, GAME_HEIGHT / 2, 1.7);
-
-    // Todo tiro inimigo vira fagulha — a bomba é, antes de tudo, a resposta para a parede
-    // de balas que não dá mais para desviar. Snapshot do array: o pool muda no meio do loop.
-    for (const b of [
-      ...this.enemies.enemyBullets.getChildren(),
-    ] as Phaser.Physics.Arcade.Sprite[]) {
-      if (!b.active) continue;
-      this.fx.hit(b.x, b.y);
-      this.enemies.release(b);
-    }
-
-    for (const e of [
-      ...this.enemies.enemies.getChildren(),
-    ] as Phaser.Physics.Arcade.Sprite[]) {
-      if (!e.active) continue;
-      const hp = (e.getData('hp') as number) - 12;
-      e.setData('hp', hp);
-
-      if (hp <= 0) {
-        this.matarInimigo(e);
-      } else {
-        e.setTint(0xffb0b0);
-        this.time.delayedCall(60, () => {
-          if (e.active) e.setTint(e.getData('tint') as number);
-        });
+    // 25/11, the heart stopped (spec §4.4, his "a"): the bomb clears her frozen field AND spends the player's pile with it
+    if (this.boss?.congelado?.()) {
+      this.boss.limparCampo?.();
+      for (const b of [...this.weapons.bullets.getChildren()] as Phaser.Physics.Arcade.Sprite[]) {
+        if (b.active && b.getData('pilha')) {
+          this.fx.hit(b.x, b.y);
+          this.weapons.release(b);
+        }
       }
     }
-
-    if (this.boss && !this.boss.isDead && this.boss.damage(12)) this.killBoss();
-    if (this.golfinho?.vulneravel && this.golfinho.damage(12)) this.matarGolfinho();
+    vibrar('bomba');
+    Som.tocar('nave.bomba.lancar', { x: this.ship.x });
+    if (this.medidas) this.medidas.bombasUsadas++;
+    this.bombas.lancar(this.time.now);
   }
 
-  private damageShip(): void {
-    if (this.over || this.time.now < this.invulnerableUntil) return;
+  /**
+   * O DANO EM INIMIGO — UM caminho (spec frente B §2.2): o tiro, as bombas e as cartas passam por aqui. Primeiro
+   * pergunta se o golpe é BLOQUEADO (o escudo da Sentinela, pela direção de onde ele veio — `de`; sem `de`, como a
+   * queima, não há o que bloquear). Depois tira a vida, conta nas medidas, pisca (as cartas não piscam) e mata pelo
+   * `matarInimigo`. Antes eram três cópias, e um escudo que só uma delas consultasse seguraria o tiro e deixaria o
+   * míssil passar.
+   */
+  private ferirInimigo(
+    e: Phaser.Physics.Arcade.Sprite,
+    dano: number,
+    fonte: string,
+    de?: { x: number; y: number; rumo?: { x: number; y: number } },
+    piscar = true,
+  ): 'bloqueado' | 'vivo' | 'morto' {
+    if (!e.active) return 'morto';
+    // INTOCÁVEL (a lula escondida — F3): nada fere, nem a bomba nem a queima.
+    if (this.enemies.intocavel(e)) return 'bloqueado';
+    if (de && this.enemies.bloqueia(e, de.x, de.y, dano)) {
+      this.medidas?.bloqueio(fonte);
+      return 'bloqueado';
+    }
+    const antes = e.getData('hp') as number;
+    const hp = antes - dano;
+    this.medidas?.dano(fonte, Math.min(dano, Math.max(0, antes)));
+    e.setData('hp', hp);
+    if (hp <= 0) {
+      this.matarInimigo(e, de);
+      return 'morto';
+    }
+    // A PERDA DE CASCO dos inimigos:
+    // - cada golpe tira a sua MARCA, de 1 a 4 px, da BORDA do lado de onde veio (27/10, ele: o tiro tira 1 — a lança,
+    //   de dano 3, cava mais —, a explosão 3 e a bomba 4; a queima e o choque não têm lado e não tiram);
+    // - perto da morte, um limiar arranca o PEDAÇO grande do lado do tiro, e a mordida fica no corpo. A aranha perde
+    //   as PATAS no fim (a mordida mira a base dela).
+    const sep = this.separacaoDe(e);
+    if (sep && this.varianteDe(sep.classe, e) !== 'hoje') {
+      if (de) this.destrocos.marcar(e, DESTROCOS.marca.px(fonte, dano), de, sep.classe, sep.material, true, { rumo: de.rumo });
+      const hpMax = (e.getData('hpMax') as number | undefined) ?? antes;
+      const pernas = e.getData('kind') === 'aranha' ? (b: { w: number; h: number }) => ({ x: Math.random() * b.w, y: b.h + 4 }) : undefined;
+      this.destrocos.ferir(e, antes, hp, hpMax, sep.classe, sep.material, de, pernas);
+    }
+    if (piscar) {
+      e.setTint(0xffb0b0);
+      // Restaura o tint do TIPO: o inimigo já era tingido antes do flash.
+      this.time.delayedCall(40, () => {
+        if (e.active) e.setTint(e.getData('tint') as number);
+      });
+    }
+    return 'vivo';
+  }
+
+  /**
+   * O MOTOR da nave: a propulsão dela, no início da fase. (O jato AZUL dos Propulsores, de 04/10, saiu com a carta
+   * em 28/11; as folhas `-azul` ficaram no disco.)
+   */
+  private tocarMotor(): void {
+    if (!this.animMotor) return;
+    if (this.ship.anims.currentAnim?.key !== this.animMotor) this.ship.play(this.animMotor);
+  }
+
+  /**
+   * Um ESPORO tocou a nave (spec F4 §9.3): sem dano — ela voa lenta por `lentidao.duracaoS`, e outro toque renova (não
+   * soma). Durante o dash a nave é intocável e o esporo não pega: o dash é a saída.
+   */
+  private tocarEsporo(e: Phaser.Physics.Arcade.Sprite): void {
+    if (this.over || this.cartas.intocavel(this.time.now)) return;
+    if (this.esporos.tocar(e)) {
+      this.lentaAte = lentidaoAte(this.time.now, this.lentaAte);
+      // the spore sticking: the 2.5 s of slowness start (block SOUND, sheet 4)
+      Som.tocar('esporo.grudar', { x: this.ship.x });
+    }
+  }
+
+  /**
+   * Onde o buraco da Larva pode abrir agora (spec F4 §9.5, ele: *"o verme tem que sair da borda"*): a face da BORDA,
+   * no chão e no teto, nas colunas da metade direita que nenhuma mesa tapa, e a face de cada MESA na metade direita, a
+   * `naMesaPx` da beira que dá para o corredor. Nunca a pintura do fundo — nem no duto, onde a borda é a parede grossa.
+   * Cada lugar leva a sua ÂNCORA: a borda segue a grade de mundo das placas (`telaDe`), a mesa segue o sprite dela.
+   */
+  private lugaresDeBuraco(): LugarElite[] {
+    const B = ELITES.buraco;
+    const mesas = (this.terrain.props.getChildren() as Phaser.Physics.Arcade.Sprite[]).filter(
+      (p) => p.active && (p.getData('kind') === 'mesa' || p.getData('kind') === 'mesaMar'),
+    );
+    const lugares: LugarElite[] = [];
+    for (const x of B.colunas) {
+      if (mesas.some((m) => Math.abs(m.x - x) < m.displayWidth / 2 + B.folgaMesa)) continue;
+      const xMundo = this.moldura.mundoDe(x);
+      for (const teto of [false, true]) {
+        const ancora = (): { x: number; y: number } | null => {
+          const xt = this.moldura.telaDe(xMundo);
+          if (xt < -128) return null;
+          const sup = teto ? this.moldura.superficieTetoEm(xt) : this.moldura.superficieChaoEm(xt);
+          return { x: xt, y: teto ? sup - B.naBordaPx : sup + B.naBordaPx };
+        };
+        const p = ancora();
+        if (p) lugares.push({ ...p, ancora });
+      }
+    }
+    for (const m of mesas) {
+      if (m.x < B.colunas[0] || m.x > B.colunas[B.colunas.length - 1]) continue;
+      // A mesa do teto é ancorada pelo topo (origem y = 0); a do chão, pelo pé.
+      const teto = m.originY === 0;
+      const ancora = (): { x: number; y: number } | null =>
+        m.active ? { x: m.x, y: teto ? m.y + m.displayHeight - B.naMesaPx : m.y - m.displayHeight + B.naMesaPx } : null;
+      lugares.push({ ...ancora()!, ancora });
+    }
+    return lugares;
+  }
+
+  /** The hazards that are MASS (block SOUND, sheet 3): hitting one sounds the collision under the ship's "hit". */
+  private static readonly MASSA = new Set(['asteroid', 'mineravel', 'destroco']);
+
+  /** `impacto` (and `materia`, the gravel of a rock on top of it): sounds of what hit the ship, played only when the hit
+   *  COUNTS (not inside the i-frames). */
+  /**
+   * `causa` (26/11, the dev fight recorder — spec 2026-11-26-medicao-das-lutas §3): what the call site is ('tiro',
+   * 'corpo', 'morde', 'perigo', 'inimigo', 'borda', 'chao', 'cenario'); `quem` = what touched, when there is one.
+   */
+  private damageShip(impacto?: string, materia?: string, causa = 'outro', quem?: Phaser.GameObjects.GameObject): void {
+    if (this.over || this.time.now < this.invulnerableUntil || this.time.now < this.semDanoAte || this.cartas.intocavel(this.time.now)) return;
+    // O INVULNERÁVEL do sandbox (tecla 3): para olhar as skills sem morrer.
+    if (this.arena?.invulneravel) return;
+    if (impacto) Som.tocar(impacto, { x: this.ship.x });
+    if (materia) Som.tocar(materia, { x: this.ship.x });
+
+    // QUANDO A NAVE FOI ATINGIDA (30/10, a Serpente refeita pelo CCGS): o chefão lê `ship.getData('golpeEm')` para dar o
+    // respiro de 0,8 s antes do próximo aviso letal. Um dado na nave, só lido — nenhum outro sistema muda. (Também no
+    // golpe que o casco das cartas absorve: foi um golpe.)
+    this.ship.setData('golpeEm', this.time.now);
+    // the controller shakes with the blow (block M2; only with the controller in use and the option on)
+    vibrar('golpe');
+
+    // PROTÓTIPO DAS CARTAS: o CASCO absorve o golpe inteiro — a vida, a especial e as bombas ficam.
+    if (this.medidas) this.medidas.golpes++;
+    if (this.cartas.absorver(this.time.now)) {
+      if (this.medidas) this.medidas.cascoGasto++;
+      this.registro?.golpe(causa, true, quem);
+      this.invulnerableUntil = this.time.now + 1000;
+      return;
+    }
 
     this.lives--;
+    if (this.medidas) this.medidas.vidasPerdidas++;
+    this.registro?.golpe(causa, false, quem);
     this.invulnerableUntil = this.time.now + 1400;
     this.tookDamage = true;
-    // 3 por vida (GDD §5): a vida nova vem com o estoque de bombas cheio.
-    this.bombs = 3;
+    // 3 por vida (GDD §5) + a Bomba Extra: a vida nova vem com o estoque cheio.
+    this.bombs = 3 + this.cartas.bombasExtras();
 
     // Perde a ESPECIAL ao tomar dano — o modelo Metal Slug (docs/GDD.md §5). Volta para a arma
     // da NAVE, não para a Pulse: devolver o jogador à arma de outra nave apagaria a escolha dele.
     this.weapons.equipBase();
 
-    this.fx.explode(this.ship.x, this.ship.y, 1.4);
-    this.cameras.main.flash(90, 255, 122, 168);
+    // O golpe que MATA não estoura aqui: a morte da nave (`gameOver`) é o estouro dele.
+    if (this.lives <= 0) {
+      this.gameOver();
+      return;
+    }
+    // the blow, then the chip flying off (block SOUND; the killing blow has only the death)
+    Som.tocar(somDaNave(this.naveSom, 'atingida'), { x: this.ship.x });
+    this.time.delayedCall(70, () => Som.tocar(somDaNave(this.naveSom, 'vida'), { x: this.ship.x }));
+    // A PERDA DE CASCO (26/10, no lugar da explosão do PixelLab): uma lasca da borda do casco voa no estilo da morte
+    // desta nave — a MESMA em todo golpe, quantas vidas houver (`MORTE.golpe`). O aviso de "mais um e acabou" continua
+    // sendo a fumaça da última vida.
+    this.golpes.push(new MorteDaNave(this, this.ship, { ...this.opcoesDaMorte(), golpe: true }));
+    claraoDe(this).golpe(0xff7aa8, 90);
+  }
 
-    if (this.lives <= 0) this.gameOver();
+  /** O SANDBOX: de volta à montagem (o `sandbox/iniciar.ts` escuta o evento, para a cena e reabre a tela). */
+  /**
+   * DEV, key 8 (spec 2026-11-24-besta-refeita §7): the chosen hand becomes this stage's entry hand and the stage restarts
+   * in the practice at the boss phase it was in — the extra life, the hull, the drone and the gun are born from the hand,
+   * as at a real stage entry.
+   */
+  private devTrocarMao(cartas: string[]): void {
+    // (a stage moment — `?fase=aranha` — restarts at the same moment, out of the practice)
+    if (this.devSalto !== null) {
+      this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: false, ship: this.shipId, score: this.scoreBase, devSalto: this.devSalto, devMao: cartas });
+      return;
+    }
+    this.scene.start('Game', {
+      stage: this.stage.id,
+      handling: this.handling,
+      practice: true,
+      ship: this.shipId,
+      score: this.scoreBase,
+      devFase: this.boss?.devFaseAtual,
+      devMao: cartas,
+    });
+  }
+
+  /**
+   * A ARANHA SAI DA CONTA DA ARENA: morta (o `update` vê o sprite inativo) ou, pela tecla 5 de dev, retirada calada —
+   * sem mesa (a arena nunca prende a fase, a mesma regra do `encerrarGolfinho`).
+   */
+  private encerrarAranha(): void {
+    this.barraAranha?.destroy();
+    this.barraAranha = null;
+    if (this.aranha?.active) this.aranha.destroy();
+    this.aranha = null;
+    this.aranhaSeguraEm = Infinity;
+  }
+
+  private voltarMontagem(): void {
+    this.tempoNormal();
+    this.game.events.emit('sandbox:montagem');
   }
 
   private gameOver(): void {
     this.over = true;
     this.tempoNormal();
+    // the ship's own death sound; its engine dies with it
+    Som.tocar(somDaNave(this.naveSom, 'morte'), { x: this.ship.x });
+    this.weapons.pararRotativa(false);
+    this.motorSom?.parar(300);
+    this.motorSom = null;
 
+    // A MORTE DA NAVE (26/10): a nave some e os pedaços DELA (o quadro que está na tela) ficam no lugar — ver
+    // `systems/morte/MorteDaNave.ts`. Cada nave morre do seu jeito (`opcoesDaMorte`). A câmera lenta entra no momento
+    // grande de cada estilo (`aoClimax`).
+    const L = MORTE.lenta;
+    this.morte = new MorteDaNave(this, this.ship, {
+      ...this.opcoesDaMorte(),
+      aoClimax: () =>
+        this.camaraLenta(L.piso, { impactoMs: L.impactoMs, desceMs: L.desceMs, seguraMs: L.seguraMs, voltaMs: L.voltaMs }),
+    });
     this.ship.setVisible(false);
     (this.ship.body as Phaser.Physics.Arcade.Body).enable = false;
-    this.fx.explode(this.ship.x, this.ship.y, 2.2);
+    // ⚠️ O RELÓGIO DA CENA anda na escala da câmera lenta: a espera dura a morte inteira, lenta ou não. E quem sai da
+    // cena devolve o tempo ao normal ANTES (o `globalTimeScale` é do jogo, ver `tempoNormal`).
+    const espera = this.morte.duracao * 1000;
 
+    // No sandbox, morrer volta à montagem.
+    if (this.sandbox) {
+      this.time.delayedCall(espera, () => this.voltarMontagem());
+      return;
+    }
     const final = this.totalScore();
-    this.time.delayedCall(900, () =>
+    this.time.delayedCall(espera, () => {
+      this.tempoNormal();
+      // THE SHIP LOST WINDOW (15/11, block M3 — spec `2026-11-15-bloco-m3-nave-perdida-design.md`): the stage stops on
+      // its last frame and the scoreboard opens over it, in the frame of the pause (TRY AGAIN · SETTINGS · QUIT). The
+      // retry is of the STAGE, with the same ship and the score of its ENTRY (GDD §8).
+      if (!pausaAberta()) {
+        const { recorde, novo } = registrarRecorde(localStorage, this.handling, final, this.practice);
+        const abriu = abrirPausa(
+          this,
+          {
+            tipo: 'derrota',
+            derrota: { fase: this.stage.id, score: final, recorde, novo, medalha: medalhaDe(final) },
+            reiniciar: () =>
+              this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: this.practice, ship: this.shipId, score: this.scoreBase }),
+            sair: () => this.scene.start('Menu'),
+          },
+          undefined,
+          DERROTA.guarda,
+        );
+        if (abriu) return;
+      }
+      // (a pause was open at this very instant — it should not be: the old screen, so the player is never stuck)
       this.scene.start('GameOver', {
         score: final,
         handling: this.handling,
@@ -2198,8 +3831,8 @@ export class GameScene extends Phaser.Scene {
         stage: this.stage.id,
         ship: this.shipId,
         baseScore: this.scoreBase,
-      }),
-    );
+      });
+    });
   }
 
   // ─── HUD ────────────────────────────────────────────────────────────────────
@@ -2248,14 +3881,18 @@ export class GameScene extends Phaser.Scene {
   private updateHud(): void {
     const w = this.weapons.current;
     const ammo = this.weapons.ammoLeft === null ? '--' : String(this.weapons.ammoLeft);
-    const zona = this.zone === 'atmosfera' ? '1G' : '0G';
+    // ZERO-G, não "0G": a Chivo Mono (a voz da nave) tem o zero LIMPO, e "0G" lia "OG" (29/09).
+    const zona = this.zone === 'atmosfera' ? '1G' : 'ZERO-G';
 
     // TRAVADA no lugar do nome da arma: a palavra é o aviso mais barato que existe, e a barra
     // sozinha exige que o jogador desvie o olho do centro da tela para entender por que parou.
     const nome = this.weapons.overheated ? 'TRAVADA' : w.name;
 
+    // ⚠️ SEM O NOME DA CONDUÇÃO (17/10, item 10 do polimento): "FLAP (LEGACY)" e "LIVRE (NEW)" eram nomes internos
+    // de desenvolvimento na tela do jogador. A zona (1G / ZERO-G) diz a física, e a COR da linha diz a condução
+    // (âmbar = flap, ciano = livre, logo abaixo). O `label` continua nos controladores para quem precisar dele.
     this.hud.setText(
-      `${zona} ${this.controller.label}   ${nome} ${ammo}   ${'♦'.repeat(Math.max(0, this.lives))}   B×${this.bombs}   ${this.totalScore()}`,
+      `${zona}   ${nome} ${ammo}   ${'♥'.repeat(Math.max(0, this.lives))}${this.cartas.cascoAtivo ? ` CASCO ${this.cartas.cascoRestantes}` : ''}${this.cartas.hudRecargas}${this.arena?.invulneravel ? ' INVULN.' : ''}   B×${this.bombs}   ${this.totalScore()}`,
     );
     this.hud.setColor(this.controller.id === 'flap' ? '#ff8c1a' : '#3ee0f0');
 

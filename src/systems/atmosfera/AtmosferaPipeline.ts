@@ -19,6 +19,8 @@ precision highp float;
 
 uniform sampler2D uMainSampler;
 uniform vec2 uResolucao;
+// A escala da tela (bloco E): numa camada em s× a névoa e o halo medem em pixels do JOGO (tela / s), e não encolhem.
+uniform float uEscala;
 uniform float uTempo;
 uniform float uQuadroGrao;
 uniform float uDensidade;
@@ -35,7 +37,6 @@ uniform float uGradeQuente;
 uniform float uVinheta;
 uniform float uGrao;
 uniform float uEscuro;
-uniform float uFlash;
 
 varying vec2 outTexCoord;
 
@@ -72,8 +73,8 @@ void main() {
 
   // 1 · NÉVOA — duas camadas; a velocidade é a da TELA (a amostra anda ao contrário).
   float baixo = pow(tela.y / uResolucao.y, uAltura);
-  float f1 = fbm((tela - uVelTras * uTempo) / vec2(70.0, 26.0) + vec2(3.0, uTempo * uEvolucao), 3.0);
-  float f2 = fbm((tela - uVelFrente * uTempo) / vec2(45.0, 18.0) + vec2(9.0, 0.0), 5.0);
+  float f1 = fbm((tela / uEscala - uVelTras * uTempo) / vec2(70.0, 26.0) + vec2(3.0, uTempo * uEvolucao), 3.0);
+  float f2 = fbm((tela / uEscala - uVelFrente * uTempo) / vec2(45.0, 18.0) + vec2(9.0, 0.0), 5.0);
   float f = clamp(((f1 * 0.6 + f2 * 0.4) - 0.35) * 1.6 * (0.35 + baixo), 0.0, 1.0);
   cor = mix(cor, uCorNevoa, floor(f * 3.0 + d) / 3.0 * 0.42 * uDensidade);
 
@@ -81,15 +82,13 @@ void main() {
   float soma = 0.0;
   for (int j = -3; j <= 3; j++) {
     for (int i = -3; i <= 3; i++) {
-      vec3 s = texture2D(uMainSampler, (px + 0.5 + vec2(float(i), float(j)) * 2.0) / uResolucao).rgb;
+      vec3 s = texture2D(uMainSampler, (px + 0.5 + vec2(float(i), float(j)) * 2.0 * uEscala) / uResolucao).rgb;
       soma += step(uLimiarHalo, s.r) * step(s.g * 1.3, s.r);
     }
   }
   float v = floor(min(1.0, soma / 49.0 * 2.4) * 4.0 + d - 0.5) / 4.0;
   float respira = 0.8 + 0.2 * sin(uTempo * 6.2831853 / 2.4);
-  // ⚠️ O FLASH É DESENHADO ANTES DESTE SHADER: um flash quente faria a tela inteira passar no teste de "quente" e
-  // o halo acenderia tudo. Enquanto a câmera pisca, o halo cede (uFlash = o quanto do flash está na tela).
-  cor += uCorHalo * max(v, 0.0) * uForcaHalo * respira * (1.0 - uFlash);
+  cor += uCorHalo * max(v, 0.0) * uForcaHalo * respira;
   cor = clamp(cor, 0.0, 1.0);
 
   // 3 · CORREÇÃO DE COR — sombra para o petróleo, luz para o âmbar.
@@ -123,8 +122,8 @@ export class AtmosferaPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPip
   tempo = 0;
   /** O fade da câmera principal (0 = nada, 1 = tela toda preta). Escrito pelo controlador a cada quadro. */
   escuro = 0;
-  /** 0–1: o quanto do flash da câmera está na tela agora (o halo cede enquanto isso). */
-  flash = 0;
+  /** Pixels de tela por pixel do jogo (1 no mundo; `s` na camada HD, onde mora o menu). */
+  escala = 1;
 
   constructor(game: Phaser.Game) {
     super({ game, name: CHAVE_ATMOSFERA, fragShader: FRAG });
@@ -136,7 +135,7 @@ export class AtmosferaPipeline extends Phaser.Renderer.WebGL.Pipelines.PostFXPip
     this.set1f('uTempo', this.tempo);
     this.set1f('uQuadroGrao', Math.floor(this.tempo * 12));
     this.set1f('uEscuro', this.escuro);
-    this.set1f('uFlash', this.flash);
+    this.set1f('uEscala', this.escala);
     if (!p) {
       this.set1f('uDensidade', 0);
       this.set1f('uForcaHalo', 0);

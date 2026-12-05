@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Níveis II e o coração</title>
+<style>
+  :root { --fundo: #0b0d14; --painel: #141824; --texto: #d8dce6; --fraco: #8a93a8; --ouro: #ffb040; --linha: #262c3c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 40px 0 8px; color: var(--ouro); }
+  p { margin: 6px 0; color: var(--fraco); max-width: 860px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; margin-top: 12px; }
+  figure { margin: 0; background: var(--painel); border: 1px solid var(--linha); border-radius: 6px; padding: 10px; }
+  figure img { width: 100%; height: auto; display: block; image-rendering: pixelated; }
+  figcaption { margin-top: 8px; }
+  figcaption b { color: var(--texto); }
+  .lado { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .lado figure img { width: auto; max-width: 100%; }
+  .rec { border-color: var(--ouro); }
+  @media (max-width: 640px) { .grade, .lado { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Os níveis II e o coração (01/12)</h1>
+  <p>As duas respostas da passada de 29/11: os níveis II <i>"pode passar despercebido, não está tão claro"</i> (D) e o
+  símbolo da vida <i>"nao parece que você ganhou uma vida"</i> → <i>"Escolheria o coração, é universal"</i> (E).
+  Tudo tirado do jogo (<code>scripts/_cartas/_folha-nivel-coracao.mjs</code>).</p>
+
+  <h2>0. A moldura de evolução: a escolhida, no jogo</h2>
+  <p>Depois do A + C, você pediu: <i>"adotar um pouco do padrão evolution frame, mantendo a moldura, Pequena etiqueta
+  dourada ↑ EVOLUÇÃO II, Dois pequenos detalhes dourados nas laterais da moldura, Um brilho discreto na arte"</i>. Das
+  duas propostas, você escolheu <i>"A com o brilho que passa da B"</i>:</p>
+  <ul>
+    <li>a etiqueta "↑ EVOLUÇÃO II" na faixa de metal entre o visor e a plaqueta, no lugar do selo "II";</li>
+    <li>as setas duplas ^^ douradas nas bordas laterais, da A;</li>
+    <li>a faixa de luz que passa na diagonal pela arte a cada ~3 s, da B;</li>
+    <li>o "EVOLUI · …" em dourado continua.</li>
+  </ul>
+  <p>Tudo em pixel.</p>
+  <div class="grade">
+    <figure class="rec"><img src="evolucao/escolhida.png" alt="a escolhida"><figcaption><b>No jogo</b>, parada.</figcaption></figure>
+    <figure class="rec"><img src="evolucao/escolhida.gif" alt="a escolhida animada"><figcaption><b>No jogo</b>, com o brilho passando.</figcaption></figure>
+  </div>
+  <p>As duas propostas, guardadas como registro:</p>
+  <div class="grade">
+    <figure><img src="evolucao/proposta-a.gif" alt="proposta A"><figcaption><b>A:</b> setas nas laterais e um halo que respira.</figcaption></figure>
+    <figure><img src="evolucao/proposta-b.gif" alt="proposta B"><figcaption><b>B:</b> grampos nas laterais e o brilho que passa.</figcaption></figure>
+  </div>
+
+  <h2>1. A marca do nível II: o A + C (substituído pela moldura de evolução, acima)</h2>
+  <p>Você escolheu A + C, com o II levado <i>"mais para cima e para o lado"</i>, para onde a seta do seu desenho
+  aponta. A ponta da seta, medida no desenho, cai no mesmo ponto nas três cartas. Ficou de vez no jogo e a chave de dev
+  saiu: a linha "EVOLUI · …" em dourado e o selo num lugar fixo, o canto de cima à direita do visor, logo abaixo da
+  linha e fora da arte.</p>
+  <div class="grade">
+    <figure class="rec"><img src="nivel-escolhida.png" alt="A escolhida, A + C"><figcaption><b>Escolhida, A + C</b>: o selo no canto de cima à direita do visor e o "EVOLUI · …" em dourado.</figcaption></figure>
+    <figure><img src="nivel-a.png" alt="A, antes"><figcaption><b>A, como era</b>: o selo no canto vazio da caixa do ícone.</figcaption></figure>
+  </div>
+  <p>As quatro fotos das propostas, guardadas como registro:</p>
+  <div class="grade">
+    <figure><img src="nivel-hoje.png" alt="Hoje"><figcaption><b>Hoje</b>:"REQUER …" em cinza, o "II" só no nome.</figcaption></figure>
+    <figure><img src="nivel-a.png" alt="A, o selo"><figcaption><b>A,o selo:</b> um "II" dourado no canto do ícone. Lê como "nível", mas pequeno.</figcaption></figure>
+    <figure><img src="nivel-b.png" alt="B, a carta-mãe"><figcaption><b>B,o ícone da carta-mãe + o selo:</b> perde informação (o Duplo II mostra 2 balas e dá 3; o Casco II perde a recarga). Não recomendo.</figcaption></figure>
+    <figure><img src="nivel-c.png" alt="C, a linha da evolução"><figcaption><b>C,a linha da evolução:</b> "EVOLUI · TIRO DUPLO" em dourado no lugar do "REQUER". A que mais explica. <b>Minha recomendação: A + C</b> (o selo diz "é nível II", a linha diz "de qual").</figcaption></figure>
+  </div>
+
+  <h2>2. O coração,o último commit (♦) × hoje (♥), ampliado ×6</h2>
+  <p>As vidas na linha da HUD e a vida da coleção (☆☆☆ → ♥), apagada e acesa. O coração da coleção é desenhado em pixel
+  (7 × 6, <code>pecas.ts</code>); o da linha é o caractere ♥ no lugar do ♦.</p>
+  <div class="lado">
+    <figure><img src="hud-antes-vidas.png" alt="vidas antes"><figcaption><b>Antes</b>:as vidas</figcaption></figure>
+    <figure><img src="hud-hoje-vidas.png" alt="vidas hoje"><figcaption><b>Hoje</b>:as vidas</figcaption></figure>
+    <figure><img src="hud-antes-colecao-apagada.png" alt="coleção apagada antes"><figcaption><b>Antes</b>:a coleção, apagada</figcaption></figure>
+    <figure><img src="hud-hoje-colecao-apagada.png" alt="coleção apagada hoje"><figcaption><b>Hoje</b>:a coleção, apagada</figcaption></figure>
+    <figure><img src="hud-antes-colecao-acesa.png" alt="coleção acesa antes"><figcaption><b>Antes</b>:3 estrelas: a vida acende</figcaption></figure>
+    <figure><img src="hud-hoje-colecao-acesa.png" alt="coleção acesa hoje"><figcaption><b>Hoje</b>:3 estrelas: a vida acende</figcaption></figure>
+  </div>
+</main>
+</body>
+</html>

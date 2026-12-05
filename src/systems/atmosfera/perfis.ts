@@ -156,6 +156,51 @@ export const PERFIS = {
     grao: 0.7,
     poeira: { quantidade: 130, cor: [140, 90, 70], deriva: [-2, -2], espalhar: 3 },
   },
+  /**
+   * O MENU (bloco E, 19/10): a colônia de Kepler à noite — as cores tiradas da pintura dele (névoa = os tons médio-
+   * escuros ×1,5 + o toque frio; halo = a média do âmbar aceso), uma névoa baixa no vale, lenta.
+   */
+  menu: {
+    nome: 'menu',
+    nevoa: { densidade: 0.75, cor: [42, 52, 67], altura: 2.2, velTras: [-3, 0], velFrente: [-8, 0], evolucao: 0.02 },
+    halo: { forca: 0.3, limiar: 0.59, cor: [182, 120, 70] },
+    grade: 1,
+    gradeQuente: 1,
+    vinheta: 0.55,
+    grao: 0.6,
+    poeira: { quantidade: 50, cor: [67, 83, 107], deriva: [-4, -1], espalhar: 2 },
+  },
+  /**
+   * O MENU DO AMANHECER (13/11, bloco I etapa 3): a mesma colônia depois da queda do Leviatã — as cores tiradas da
+   * pintura dele (névoa = os tons médio-escuros, um cinza quase neutro; halo = o âmbar do fogo), a névoa baixa no vale,
+   * mais lenta que a da noite. (A cinza caindo, no lugar da poeira que flutuava, é do cenário.)
+   */
+  menuAmanhecer: {
+    nome: 'menuAmanhecer',
+    nevoa: { densidade: 0.6, cor: [72, 69, 73], altura: 2.2, velTras: [-2, 0], velFrente: [-5, 0], evolucao: 0.015 },
+    halo: { forca: 0.28, limiar: 0.59, cor: [190, 125, 80] },
+    grade: 1,
+    gradeQuente: 1,
+    vinheta: 0.55,
+    grao: 0.6,
+    // a CINZA que cai é uma peça do cenário (`vidaAmanhecer.ts`), não a poeira do perfil
+    poeira: { quantidade: 0, cor: [118, 110, 106], deriva: [-2, 5], espalhar: 2 },
+  },
+  /**
+   * O HANGAR DA ESCOLHA (25/10, à noite): a pintura dele, a torre no vale à noite — névoa fria e alta (ele: *"bastante
+   * fog no cenário atrás"*; a pesada já vem assada fora do bloco), halo do âmbar das faixas, poeira fria descendo
+   * devagar pelos cones das lâmpadas.
+   */
+  escolha: {
+    nome: 'escolha',
+    nevoa: { densidade: 0.7, cor: [44, 54, 70], altura: 1.4, velTras: [-3, 0], velFrente: [-7, 0], evolucao: 0.02 },
+    halo: { forca: 0.3, limiar: 0.59, cor: [214, 130, 60] },
+    grade: 1,
+    gradeQuente: 1,
+    vinheta: 0.6,
+    grao: 0.6,
+    poeira: { quantidade: 55, cor: [96, 112, 138], deriva: [-1, 1.5], espalhar: 2 },
+  },
 } as const satisfies Record<string, PerfilAtmosfera>;
 
 const lerp = (a: number, b: number, k: number): number => (k >= 1 ? b : a + (b - a) * k);
@@ -194,9 +239,15 @@ export function interpolarPerfil(de: PerfilAtmosfera, para: PerfilAtmosfera, k: 
 /** As pinturas de fundo das fases — cada uma tem o seu tom. */
 export type ChavePintura =
   | 'paintBgF1'
+  // A CAVERNA da F1 (21/10): enquanto ela está aberta, o tom é o dela (`Parallax.pinturaNaTela`).
+  | 'paintBgCaverna'
   | 'paintBgZeroG'
   | 'paintBgF2'
   | 'paintBgF3'
+  // O CÉU DO CASCO (08/11, spec 2026-11-08-cenario-casco-arena): a pintura do Ato 1 fica, escurecida, do preto da virada
+  // em diante; a arena (o silêncio antes da Serpente) é a mesma luz, mais limpa.
+  | 'paintBgF3Casco'
+  | 'paintBgF3Arena'
   | 'paintBgF4a'
   | 'paintBgF4b'
   | 'paintBgF4c'
@@ -233,12 +284,29 @@ function perfilDeFase(nome: string, fator: number, nevoa: Cor, halo: Cor): Perfi
 const ABERTA = 0.75;
 const DENSA = 0.85;
 
+/**
+ * O CÉU DO CASCO (08/11): a névoa amostrada da versão escura da pintura (`scripts/_cenario/_f3-ceu-assar.mjs`, o nível 2,
+ * escolhido por ele na folha da rodada 1). O halo é o laranja que a F3 já usa: a conta das cutscenes sobre esta pintura acha
+ * só ~700 px quentes e dá um bege [159, 132, 109], que apagaria o laranja dos tiros e explosões.
+ */
+const NEVOA_F3_CASCO: Cor = [47, 48, 72];
+const HALO_F3_CASCO: Cor = [220, 120, 60];
+
 /** Os perfis das fases — cores amostradas de cada pintura (a mesma conta das cutscenes). */
 export const PERFIS_FASE = {
-  faseF1: perfilDeFase('faseF1', ABERTA, [45, 64, 83], HALO_COMBATE),
+  // A F1 do bloco G (20/10): a pintura nova é muito mais escura que as outras, e a conta de sempre (os tons médio-escuros
+  // ×1,5) dava uma névoa quase preta ([18, 30, 49]); a névoa é a BRUMA PINTADA dela (`scripts/_g/_cor-nevoa-f1.mjs`).
+  faseF1: perfilDeFase('faseF1', ABERTA, [33, 41, 58], HALO_COMBATE),
+  // A CAVERNA da F1 (21/10): fechada como as densas; a névoa é a da faixa do meio do fundo dela (`_caverna-f1.mjs`), o
+  // halo quente das brasas.
+  faseCaverna: perfilDeFase('faseCaverna', DENSA, [31, 40, 47], [230, 120, 50]),
   faseZeroG: perfilDeFase('faseZeroG', ABERTA, [75, 73, 134], HALO_COMBATE),
   faseF2: perfilDeFase('faseF2', ABERTA, [52, 68, 107], HALO_COMBATE),
   faseF3: perfilDeFase('faseF3', DENSA, [74, 76, 113], [220, 120, 60]),
+  // O CÉU DO CASCO (08/11, spec 2026-11-08-cenario-casco-arena §5): a luz da nebulosa sobre o casco e a luta. A ARENA é a
+  // mesma luz, mais limpa (ABERTA: menos névoa, grão, halo e vinheta) — a luta final não pode ser poluída.
+  faseF3Casco: perfilDeFase('faseF3Casco', DENSA, NEVOA_F3_CASCO, HALO_F3_CASCO),
+  faseF3Arena: perfilDeFase('faseF3Arena', ABERTA, NEVOA_F3_CASCO, HALO_F3_CASCO),
   faseF4a: perfilDeFase('faseF4a', DENSA, [69, 59, 83], [187, 85, 61]),
   faseF4b: perfilDeFase('faseF4b', DENSA, [48, 92, 142], [184, 84, 71]),
   faseF4c: perfilDeFase('faseF4c', DENSA, [70, 68, 101], [186, 74, 59]),
@@ -248,11 +316,20 @@ export const PERFIS_FASE = {
 /** A pintura na tela → o perfil dela. O `GameScene` troca quando a pintura muda. */
 export const PERFIL_DA_PINTURA: Record<ChavePintura, PerfilAtmosfera> = {
   paintBgF1: PERFIS_FASE.faseF1,
+  paintBgCaverna: PERFIS_FASE.faseCaverna,
   paintBgZeroG: PERFIS_FASE.faseZeroG,
   paintBgF2: PERFIS_FASE.faseF2,
   paintBgF3: PERFIS_FASE.faseF3,
+  paintBgF3Casco: PERFIS_FASE.faseF3Casco,
+  paintBgF3Arena: PERFIS_FASE.faseF3Arena,
   paintBgF4a: PERFIS_FASE.faseF4a,
   paintBgF4b: PERFIS_FASE.faseF4b,
   paintBgF4c: PERFIS_FASE.faseF4c,
   paintBgF4d: PERFIS_FASE.faseF4d,
 };
+
+/**
+ * Quanto dura a troca PARA o perfil de uma pintura (ms); as outras usam os 1500 de sempre. O casco entra seco, atrás do
+ * preto da virada; a arena entra devagar, no silêncio antes da Serpente (08/11, spec 2026-11-08-cenario-casco-arena).
+ */
+export const MS_DA_TROCA: Partial<Record<ChavePintura, number>> = { paintBgF3Casco: 0, paintBgF3Arena: 4000 };

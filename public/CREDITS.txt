@@ -1,0 +1,14 @@
+ALIEN WORLD: REMASTERED - third-party material that asks for credit
+
+SPACE SOUNDS: NASA / University of Iowa
+  Plasma waves recorded by the Polar, Van Allen Probes and Juno spacecraft, turned into sound by the
+  University of Iowa, Department of Physics and Astronomy.
+  Source:  https://space.physics.uiowa.edu/space-audio
+  License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+           https://creativecommons.org/licenses/by/4.0/
+  Changes: cleaned, slowed down, layered and mixed with other sounds. Heard in the nebula of stage 3,
+           on their own and inside the broken radio transmissions.
+
+OCEAN AND EARTH RECORDINGS: NOAA PMEL Acoustics Program
+  Source:  https://www.pmel.noaa.gov/acoustics/multimedia.html
+  Changes: stretched, pitched and mixed.

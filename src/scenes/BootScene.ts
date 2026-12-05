@@ -1,5 +1,14 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_WIDTH } from '../config';
+import { ICONES_CARTAS, RARIDADES } from '../cartas';
+import { ART_PECAS_F1, registrarPecasF1 } from '../f1/pecasF1';
+import { CONJUNTOS, IDLE_HAB } from '../entities/serpente/gestosHab';
+import { ARQUIVOS as ARQUIVOS_ENGUIA_BOOT } from '../entities/serpente/enguia/arquivos';
+import { FOLHAS_EXPLOSAO } from '../systems/explosoes/folhasExplosao';
+import { CASCALHO_HANGAR, DESTROCOS_HANGAR } from '../systems/destrocosHangar';
+import { carregamentoAcabou, carregou, tirarCarregamento } from '../carregamento';
+import { SONS } from '../som/catalogoSons';
+import { Som, chaveSom } from '../som/Som';
 
 /**
  * Quantos quadros cada animação tem EM DISCO.
@@ -21,10 +30,8 @@ const FRAMES: Record<string, number> = {
   shipAnim: 7,
   droneAnim: 7,
   gunshipAnim: 7,
-  turretAnim: 7,
-  buildingAnim: 7,
-  baseAnim: 7,
-  radarAnim: 7,
+  // (`turretAnim`, `buildingAnim`, `baseAnim`, `radarAnim` saíram em 21/10: as peças da F1 trazem as luzes assadas —
+  // `src/f1/pecasF1.ts`; os quadros antigos em `assets/raw/f1-original/`.)
   cometAnim: 7,
   blastAnim: 7,
 
@@ -47,10 +54,56 @@ const FRAMES: Record<string, number> = {
   minaAnim: 7,
   flakAnim: 7,
 
-  // A FACÇÃO DO CINTURÃO (passe visual 2026-08-08): canhoneira e batedor trocam de pele por
-  // FASE (ver EnemySystem.STAGE_2_SKIN) — estas são as chaves de animação da pele nova.
-  scoutCinturaoAnim: 11,
+  // A FACÇÃO DO CINTURÃO (passe visual 2026-08-08): a canhoneira troca de pele por FASE (ver EnemySystem.STAGE_2_SKIN)
+  // — esta é a chave de animação da pele nova. (A do batedor, o dardo, saiu em 20/11: a sonda entrou no lugar dele.)
   gunshipCinturaoAnim: 7,
+  // Os ELITES da F2 (frente B, 05/10): PixMiniMax, instalados por `scripts/_elites/_instalar-anims.mjs`.
+  eliteDroneMinerarAnim: 14,
+  // THE SONDA's hover loops (20/11, his choice: the dark A, the rust A — PixMiniMax from his art, cleaned so that
+  // outside the eye and the legs every pixel is his art): `sonda/sonda-<pele>-voo-<n>.png`, 48×48, frame 0 = his art.
+  sondaF2VooAnim: 8,
+  sondaF3VooAnim: 8,
+  // …and the LEAN into a climb / a dive: his art → his art tilted 15° (both ends fixed), 5 frames, played once and held
+  sondaF2SobeAnim: 5,
+  sondaF2DesceAnim: 5,
+  sondaF3SobeAnim: 5,
+  sondaF3DesceAnim: 5,
+  eliteDroneAlertaAnim: 5,
+  eliteDroneVooAnim: 8,
+  eliteSentinelaAbrirAnim: 9,
+  eliteSentinelaFecharAnim: 9,
+  eliteSentinelaPairarAnim: 8,
+  eliteSentinelaSobrecargaAnim: 10,
+  eliteSentinelaDisparoAnim: 8,
+  // Os GESTOS da lula (12/10), assados por `scripts/_elites/_instalar-lula-anims.mjs` (uma caixa por clipe, o centro dela no centro).
+  // Não viram animação do Phaser: o quadro sai do relógio do estado (`cacadorQuadro`).
+  eliteCacadorIdleAnim: 9,
+  eliteCacadorAtaqueAnim: 17,
+  eliteCacadorFogeAnim: 9,
+  eliteCacadorEscapaAnim: 20,
+  // A TINTA da lula (07/10), assada por `scripts/_elites/_instalar-f3.mjs`: sopro e cortina, nos tempos de
+  // `ELITES.tinta` a 20 qps.
+  eliteTintaSoproAnim: 18,
+  eliteTintaCortinaAnim: 38,
+  // Os ELITES DA F4 (13/10): os gestos PixMiniMax das DUAS variações de cada um (Larva A e D, Tubo C e D) e as peças
+  // à mão, instalados por `scripts/_elites/_instalar-f4.mjs` (a Larva numa caixa por clipe, o centro no centro; o Tubo
+  // com o pé na última linha).
+  eliteLarvaAPoeAnim: 17,
+  eliteLarvaATrancoAnim: 17,
+  eliteLarvaASaiAnim: 17,
+  eliteLarvaAPerfuraAnim: 17,
+  eliteLarvaAMergulhaAnim: 9,
+  eliteLarvaDPoeAnim: 17,
+  eliteLarvaDTrancoAnim: 17,
+  eliteLarvaDSaiAnim: 17,
+  eliteLarvaDPerfuraAnim: 17,
+  eliteLarvaDMergulhaAnim: 9,
+  eliteTuboCPulsoAnim: 17,
+  eliteTuboDPulsoAnim: 17,
+  // O buraco da Larva (0–4 abre, 5–8 cicatriz), a pupa (apagada, acesa) e a mosca (asa para cima, asa para trás).
+  eliteBuracoAnim: 9,
+  elitePupaAnim: 2,
+  eliteMoscaAnim: 2,
   // A BOLA de energia da canhoneira do cinturão, agora ANIMADA (2026-08-09): ela pulsa e solta
   // fagulha no ar em vez de ser um adesivo. Os quadros nasceram com DERIVA (o desenho escorregava
   // 5.6px para a esquerda ao longo do ciclo, o que num projétil soma à velocidade e vira
@@ -65,6 +118,10 @@ const FRAMES: Record<string, number> = {
   serpente2cAnim: 9,
   serpente1cAnim: 9,
   serpenteFusaoAnim: 9,
+  // O ERGUER (29/10, S1b): o gesto das formas de cabeças no bote e na chuva tripla — 17 quadros de 256² (PixMiniMax)
+  serpenteErguerA: 17,
+  serpenteErguerB: 17,
+  serpenteErguerC: 17,
   aranhaAnim: 9,
   aranhaJumpAnim: 9,
   aguaVivaAnim: 9,
@@ -91,6 +148,23 @@ const FRAMES: Record<string, number> = {
   shipAlien2Anim: 9,
   // O ARAUTO também ganhou propulsão (2026-07-21): era a única nave jogável sem motor animado.
   shipArautoAnim: 9,
+  // O JATO AZUL dos Propulsores (04/10, `scripts/_jato-azul.mjs`): os mesmos quadros, só a chama azul.
+  shipJatoAzulAnim: 9,
+  // A "a" DO HANGAR (25/10, à noite; os tiers saíram à tarde): a laranja e a preta no molde da preta "a"
+  // (`scripts/_naves/_nave-molde-preta.mjs`), a chama à mão em 8 quadros, e o mesmo com a chama azul dos Propulsores.
+  // (O balanço do casco foi testado e saiu: nave no espaço não flutua. A T0, a T2 de 28/09 e a manta T1 saíram do
+  // carregamento; os PNGs ficam no disco.)
+  naveHumanaAnim: 8,
+  naveHumanaAzulAnim: 8,
+  naveHumanaPretaAnim: 8,
+  naveHumanaPretaAzulAnim: 8,
+  // O JATO na pintura de osso (25/10, à noite: o 2º modelo do hangar; os quadros do jato repintados).
+  naveJatoOssoAnim: 9,
+  naveJatoOssoAzulAnim: 9,
+  // A MANTA (28/09, aprovada; 25/10 a única forma da alien): o MOVIMENTO é o da T1 aprovada, quadro a quadro
+  // (transfer-outfit do PixelLab sobre os 10 quadros dela); chifres travados num quadro só e a 3ª nadadeira dos
+  // quadros 2-3 apagada no disco.
+  naveAlienT2Anim: 10,
 
   // A AURORA da cutscene 1. Remodelada em 2026-08-09 (casco escuro, luzes vermelhas piscando e
   // os propulsores roxos pulsando atrás) — a arte anterior tinha saído da linha dark sci-fi.
@@ -118,12 +192,8 @@ const ANIMS: { key: string; prefix: string; frameRate: number; loop?: boolean }[
   { key: 'ship-thrust', prefix: 'shipAnim', frameRate: 12 },
   { key: 'drone-fly', prefix: 'droneAnim', frameRate: 12 },
   { key: 'gunship-fly', prefix: 'gunshipAnim', frameRate: 8 },
-  { key: 'turret-idle', prefix: 'turretAnim', frameRate: 8 },
-  // A colônia viva: janelas piscando e o radar varrendo. Lentas de propósito — luz de
-  // cenário piscando rápido rouba a atenção do que importa (o perigo).
-  { key: 'building-lights', prefix: 'buildingAnim', frameRate: 5 },
-  { key: 'base-lights', prefix: 'baseAnim', frameRate: 5 },
-  { key: 'radar-scan', prefix: 'radarAnim', frameRate: 6 },
+  // (A colônia viva — as janelas piscando, o magenta, a antena — mora nas luzes assadas das peças da F1 desde 21/10:
+  // `<chave>-luz`, `src/f1/pecasF1.ts`. Saíram `turret-idle`, `building-lights`, `base-lights` e `radar-scan`.)
   // Projéteis ardendo. Rápidos: fogo lento parece plástico.
   { key: 'comet-burn', prefix: 'cometAnim', frameRate: 14 },
   { key: 'blast-burn', prefix: 'blastAnim', frameRate: 14 },
@@ -136,12 +206,32 @@ const ANIMS: { key: string; prefix: string; frameRate: number; loop?: boolean }[
   // como um navio ancorado.
   { key: 'kamikaze-fly', prefix: 'kamikazeAnim', frameRate: 14 },
   { key: 'scout-fly', prefix: 'scoutAnim', frameRate: 12 },
-  // A pele do cinturão (Fase 2) do batedor: MESMA cadência do 'scout-fly' — é o mesmo
-  // comportamento, só a pele muda (ver EnemySystem.STAGE_2_SKIN).
-  { key: 'scout-cinturao-fly', prefix: 'scoutCinturaoAnim', frameRate: 12 },
   // A pele do cinturão da canhoneira: MESMA cadência do 'gunship-fly' (8) — é o mesmo
   // comportamento pesado, só a pele muda.
   { key: 'gunship-cinturao-fly', prefix: 'gunshipCinturaoAnim', frameRate: 8 },
+  // Os ELITES da F2 (frente B, 05/10). A broca e o propulsor a 12–14 (máquina trabalhando); o alerta é um gesto
+  // (5 quadros em ~0,4s, o tempo do estado) e o abrir/fechar da sentinela também — tocam uma vez e param.
+  { key: 'elite-drone-minerar', prefix: 'eliteDroneMinerarAnim', frameRate: 14 },
+  // the sonda (spec 2026-11-20): the hover at 10 fps (the eye pulse; the rust one's legs paddling)
+  { key: 'sonda-f2-voo', prefix: 'sondaF2VooAnim', frameRate: 10 },
+  { key: 'sonda-f3-voo', prefix: 'sondaF3VooAnim', frameRate: 10 },
+  { key: 'sonda-f2-sobe', prefix: 'sondaF2SobeAnim', frameRate: 16, loop: false },
+  { key: 'sonda-f2-desce', prefix: 'sondaF2DesceAnim', frameRate: 16, loop: false },
+  { key: 'sonda-f3-sobe', prefix: 'sondaF3SobeAnim', frameRate: 16, loop: false },
+  { key: 'sonda-f3-desce', prefix: 'sondaF3DesceAnim', frameRate: 16, loop: false },
+  { key: 'elite-drone-alerta', prefix: 'eliteDroneAlertaAnim', frameRate: 12, loop: false },
+  { key: 'elite-drone-voo', prefix: 'eliteDroneVooAnim', frameRate: 12 },
+  { key: 'elite-sentinela-abrir', prefix: 'eliteSentinelaAbrirAnim', frameRate: 18, loop: false },
+  { key: 'elite-sentinela-fechar', prefix: 'eliteSentinelaFecharAnim', frameRate: 18, loop: false },
+  // A S2 com propulsores (05/10 (2)): pairando no fogo (as chamas piscam), o DISPARO a cada rajada (uma vez), e a
+  // SOBRECARGA (as frestas do anel em brasa).
+  { key: 'elite-sentinela-pairar', prefix: 'eliteSentinelaPairarAnim', frameRate: 12 },
+  { key: 'elite-sentinela-disparo', prefix: 'eliteSentinelaDisparoAnim', frameRate: 18, loop: false },
+  { key: 'elite-sentinela-sobrecarga', prefix: 'eliteSentinelaSobrecargaAnim', frameRate: 14 },
+  // A TINTA da lula (07/10). Os 20 qps são o tempo ASSADO nos quadros — mudar o `frameRate` muda a duração da tinta, e
+  // ela já é a dos números.
+  { key: 'elite-tinta-sopro', prefix: 'eliteTintaSoproAnim', frameRate: 20, loop: false },
+  { key: 'elite-tinta-cortina', prefix: 'eliteTintaCortinaAnim', frameRate: 20, loop: false },
   // A BOLA de energia dela: 14, a mesma cadência do 'comet-burn'/'blast-burn'. Projétil é a
   // única coisa no jogo que pulsa RÁPIDO — energia lenta parece plástico, e um tiro que parece
   // plástico não lê como perigo.
@@ -165,6 +255,10 @@ const ANIMS: { key: string; prefix: string; frameRate: number; loop?: boolean }[
   { key: 'serpente-2c-idle', prefix: 'serpente2cAnim', frameRate: 8 },
   { key: 'serpente-1c-idle', prefix: 'serpente1cAnim', frameRate: 8 },
   { key: 'serpente-fusao-fury', prefix: 'serpenteFusaoAnim', frameRate: 10 },
+  // O ERGUER toca UMA vez (o bote e a chuva tripla; 29/10, S1b): sobe, segura de boca aberta, volta à pose do idle.
+  { key: 'serpente-erguer-A', prefix: 'serpenteErguerA', frameRate: 12, loop: false },
+  { key: 'serpente-erguer-B', prefix: 'serpenteErguerB', frameRate: 12, loop: false },
+  { key: 'serpente-erguer-C', prefix: 'serpenteErguerC', frameRate: 12, loop: false },
   { key: 'aranha-walk', prefix: 'aranhaAnim', frameRate: 10 },
   // O PULO toca UMA vez por salto (o EnemySystem devolve o walk na aterrissagem).
   { key: 'aranha-jump', prefix: 'aranhaJumpAnim', frameRate: 10, loop: false },
@@ -197,6 +291,16 @@ const ANIMS: { key: string; prefix: string; frameRate: number; loop?: boolean }[
   { key: 'ship-canhoes-thrust', prefix: 'shipCanhoesAnim', frameRate: 12 },
   { key: 'ship-alien2-thrust', prefix: 'shipAlien2Anim', frameRate: 12 },
   { key: 'ship-arauto-thrust', prefix: 'shipArautoAnim', frameRate: 12 },
+  { key: 'nave-humana-thrust', prefix: 'naveHumanaAnim', frameRate: 12 },
+  { key: 'nave-humana-preta-thrust', prefix: 'naveHumanaPretaAnim', frameRate: 12 },
+  { key: 'nave-jato-osso-thrust', prefix: 'naveJatoOssoAnim', frameRate: 12 },
+  // O JATO AZUL dos Propulsores: a mesma propulsão com o sufixo `-azul` (a cena troca quando a carta entra).
+  { key: 'ship-jato-thrust-azul', prefix: 'shipJatoAzulAnim', frameRate: 12 },
+  { key: 'nave-humana-thrust-azul', prefix: 'naveHumanaAzulAnim', frameRate: 12 },
+  { key: 'nave-humana-preta-thrust-azul', prefix: 'naveHumanaPretaAzulAnim', frameRate: 12 },
+  { key: 'nave-jato-osso-thrust-azul', prefix: 'naveJatoOssoAzulAnim', frameRate: 12 },
+  // ~120ms por quadro: a manta plana devagar (a de 12fps lia "nervosa").
+  { key: 'nave-alien-t2-nado', prefix: 'naveAlienT2Anim', frameRate: 8 },
 
   // A AURORA respira a 8, como a Capitânia: navio ancorado, luzes e propulsores em marcha lenta.
   { key: 'carrier-big-idle', prefix: 'carrierBigAnim', frameRate: 8 },
@@ -227,6 +331,10 @@ const SHEET_ANIMS: {
   // frio → aceso), então o quadro 7 encosta no 0 com a mesma derivada e o laço fecha sozinho. Um
   // `yoyo` aqui tocaria a volta duas vezes e dobraria o período sem querer.
   { key: 'porta-nucleo', sheet: 'portaNucleoSheet', frames: 8, frameRate: 10 },
+  // O MÍSSIL DO CASCO (10/11): a chama do motor tremula a 16/s; o rastro toca UMA vez por partícula, 6 quadros em
+  // ~430 ms (a vida da partícula no `TerrainSystem.rastroFx`).
+  { key: 'missil-casco', sheet: 'missilCasco', frames: 4, frameRate: 16 },
+  { key: 'rastro-missil', sheet: 'rastroMissil', frames: 6, frameRate: 14, loop: false },
 
   // ─── A SOLEIRA DO NÚCLEO (21/09, o esfíncter) ───
   //
@@ -250,17 +358,35 @@ const SHEET_ANIMS: {
   // O CONE a 14/s e UMA vez só: 10 quadros = 0,71s. Rápido, porque ele é o pagamento, não a
   // espera. ⚠️ `loop: false` — um estouro em laço é um incêndio, e a passagem já está aberta.
   { key: 'f4-cone', sheet: 'f4ConeSheet', frames: 10, frameRate: 14, loop: false },
+  // A BATIDA do rabo da F3: 16 quadros a 7/s = 2,3s por varrida, o mesmo período da batida antiga.
+  { key: 'rabo-leviata', sheet: 'raboLeviata', frames: 16, frameRate: 7 },
 ];
 
 const SHEETS: Record<string, { path: string; w: number; h: number }> = {
-  // A explosão-MESTRA do jogo: núcleo branco-quente → chamas → fumaça escura → some.
-  explosionSheet: { path: 'sprites/explosion-sheet.png', w: 64, h: 64 },
-  // A detonação apocalíptica (bosses, bombas, set-pieces). INVERTIDA vira IMPLOSÃO (Fx).
-  explosionBigSheet: { path: 'sprites/explosion-big-sheet.png', w: 128, h: 128 },
-  // A explosão PEQUENA (9f 32²): drones, batedores, kamikazes, minas. Antes TUDO usava a
-  // mestra de 64px — o estouro de um drone de 24px cobria o dobro do cadáver e lia como
-  // capital. Explosão tem TAMANHO DE CASO agora (ver Fx.explode): pequena/média/grande.
-  explosionSmallSheet: { path: 'sprites/explosion-small-sheet.png', w: 32, h: 32 },
+  // (As três explosões antigas — `explosionSheet`, `explosionBigSheet`, `explosionSmallSheet` — saíram em 09/11 com o
+  // bloco I: as novas vêm do manifesto `FOLHAS_EXPLOSAO`, carregado no `preload`. As antigas estão em
+  // `assets/raw/backup-explosoes/`.)
+  // AS EXPLOSÕES DAS CARTAS (aprovadas em 01/10, spec do catálogo §5.1c — `scripts/instalar-explosoes-cartas.mjs`):
+  // o impacto DIRECIONAL humano (pequeno e grande) e o cone alien apontam para a DIREITA; a redonda #53 (míssil), o
+  // fogo da Combustão #11 e o pulso da Sobrecarga #4 não têm rumo. Ver `ExplosaoDoJogador`.
+  expHumPeqSheet: { path: 'sprites/cartas/fx/exp-hum-peq.png', w: 32, h: 32 },
+  expHumGrandeSheet: { path: 'sprites/cartas/fx/exp-hum-grande.png', w: 48, h: 48 },
+  expAlienSheet: { path: 'sprites/cartas/fx/exp-alien.png', w: 32, h: 32 },
+  expMissilSheet: { path: 'sprites/cartas/fx/exp-missil.png', w: 48, h: 48 },
+  expFogoSheet: { path: 'sprites/cartas/fx/exp-fogo.png', w: 64, h: 64 },
+  expPulsoSheet: { path: 'sprites/cartas/fx/exp-pulso.png', w: 64, h: 64 },
+  // OS DRONES das cartas (03/10, a arte aprovada §5.1b): a esfera #26 (humana) e a água-viva #60 (alien), 9 quadros
+  // da PixMiniMax. Tiras montadas por `scripts/_montar-pecas.mjs`.
+  droneHumanoSheet: { path: 'sprites/cartas/pecas/drone-humano.png', w: 32, h: 32 },
+  droneAlienSheet: { path: 'sprites/cartas/pecas/drone-alien.png', w: 32, h: 32 },
+  // AS PEÇAS ANIMADAS no tamanho que ele escolheu (04/10): o flare 75% (com a chave da provisória — o `Lancadores`
+  // toca o loop), o eletrificado 75% e o queimando 75% (`EstadosNoInimigo`). Tiras de `_montar-pecas`. (A faísca #17
+  // saiu: ele ficou com o raio em código.)
+  'carta-flare': { path: 'sprites/cartas/pecas/flare.png', w: 12, h: 14 },
+  cartaEletrificadoSheet: { path: 'sprites/cartas/pecas/eletrificado.png', w: 16, h: 17 },
+  cartaQueimandoSheet: { path: 'sprites/cartas/pecas/queimando.png', w: 6, h: 8 },
+  // A redonda do míssil repintada na MANTA (§5.1c) — o míssil da linhagem alien.
+  expMissilAlienSheet: { path: 'sprites/cartas/fx/exp-missil-alien.png', w: 48, h: 48 },
   // O GUARDIÃO respirando (9f 256² — a massa vermelha pulsa como coração) e o NÚCLEO
   // batendo (9f 128² — a ferida acende e apaga). O núcleo tem CANVAS QUADRADO com a criatura
   // centralizada, e a âncora é outra em relação ao estático recortado (nucleo.png 122×122).
@@ -268,10 +394,13 @@ const SHEETS: Record<string, { path: string; w: number; h: number }> = {
   // ⚠️ O GUARDIÃO NÃO TEM MAIS ESSA ARMADILHA (15/09, B1): a arte nova DELE (PixelLab 9436240c) sai
   // com estático, respiração, morte e destruído no MESMO quadro de 256², montados sem recorte por
   // `scripts/_f4/_instalar-guardiao.mjs`. Um offset vale para os quatro.
-  guardiaoIdleSheet: { path: 'sprites/guardiao-idle-sheet.png', w: 256, h: 256 },
+  // ⚠️ 22/11 (a COLEIRA): as quatro artes SEM os cabos do alto — eles viraram cordas desenhadas em jogo
+  // (`entities/guardiao/`); recorte por `scripts/_guardiao/_recortar-cabos.mjs`, os originais em
+  // `assets/raw/guardiao-com-cabos/`. Fora da máscara, idênticas: o offset e o miolo medidos continuam valendo.
+  guardiaoIdleSheet: { path: 'sprites/guardiao-coleira-idle-sheet.png', w: 256, h: 256 },
   // A MORTE (9f, a que termina OCA). Toca na troca para a 2ª forma, com as explosões do motor por
   // cima e o `guardiaoDestruido` no fim — a decisão dele de 15/09 (ver `BossNucleo.trocarParaCoracao`).
-  guardiaoMorteSheet: { path: 'sprites/guardiao-morte-sheet.png', w: 256, h: 256 },
+  guardiaoMorteSheet: { path: 'sprites/guardiao-coleira-morte-sheet.png', w: 256, h: 256 },
   nucleoBeatSheet: { path: 'sprites/nucleo-beat-sheet.png', w: 128, h: 128 },
   // A PORTA DO DUTO RESPIRANDO (20/09, M4): 8 quadros de 64×112, só a FENDA pulsa.
   //
@@ -284,18 +413,16 @@ const SHEETS: Record<string, { path: string; w: number; h: number }> = {
   // O PREDADOR (16/09, B3): a 2ª forma do chefão final — o que sai de dentro do guardião. Todos os clipes
   // no MESMO quadro de 256² (v3 do PixelLab a partir de PNG local), montados sem recorte por
   // `scripts/_f4/_instalar-predador.mjs`. Um offset por POSE vale para os clipes que partem dela.
-  predadorUrroSheet: { path: 'sprites/predador-urro-sheet.png', w: 256, h: 256 },
-  predadorGiroSheet: { path: 'sprites/predador-giro-sheet.png', w: 256, h: 256 },
-  predadorPuloSheet: { path: 'sprites/predador-pulo-sheet.png', w: 256, h: 256 },
-  predadorAndarSheet: { path: 'sprites/predador-andar-sheet.png', w: 256, h: 256 },
-  predadorQuatroSheet: { path: 'sprites/predador-quatro-sheet.png', w: 256, h: 256 },
-  predadorCorridaSheet: { path: 'sprites/predador-corrida-sheet.png', w: 256, h: 256 },
-  predadorAgarraSheet: { path: 'sprites/predador-agarra-sheet.png', w: 256, h: 256 },
-  predadorTetoBalancoSheet: { path: 'sprites/predador-teto-balanco-sheet.png', w: 256, h: 256 },
-  predadorSlashSheet: { path: 'sprites/predador-slash-sheet.png', w: 256, h: 256 },
-  predadorRasgoSheet: { path: 'sprites/predador-rasgo-sheet.png', w: 256, h: 256 },
-  predadorLavaSheet: { path: 'sprites/predador-lava-sheet.png', w: 256, h: 256 },
-  predadorTetoLavaSheet: { path: 'sprites/predador-teto-lava-sheet.png', w: 256, h: 256 },
+  // 25/11 A BESTA NOVA (E-7-1, the art switch of 24/11): every clip he chose in `besta-bio/passo3b.html`, one sheet each
+  // in the same 256² frame, built and MEASURED per frame by `scripts/_f4/besta_folhas.py` (the table lives in
+  // `src/entities/besta/quadros.ts`). The old `predador-*` sheets stay on disk, no longer loaded.
+  ...Object.fromEntries(
+    [
+      'urro', 'pulo', 'vira', 'andar', 'quatro', 'galope', 'golpe', 'lava', 'rasgo', 'salto-tras', 'morte', 'agarra',
+      'teto-anda-a', 'teto-anda-b', 'teto-lava-1', 'teto-lava-2', 'sede-abre', 'sede-devolve', 'coracao', 'rastejar',
+      'quina-chao-parede', 'quina-parede-teto', 'canto', 'parede-descola', 'parede-agarra', 'escalada',
+    ].map((n) => [`besta:${n}`, { path: `sprites/besta/${n}.png`, w: 256, h: 256 }]),
+  ),
   // A SERRA DO GUARDIÃO (19/09, a skill nova da 1ª forma). Montadas por `scripts/_f4/_instalar-serra.mjs`
   // a partir da candidata `a-disco`. Ver `src/entities/SerraGuardiao.ts`.
   serraGiroSheet: { path: 'sprites/serra-giro-sheet.png', w: 96, h: 96 },
@@ -337,6 +464,17 @@ const SHEETS: Record<string, { path: string; w: number; h: number }> = {
   f4MangueirasSheet: { path: 'sprites/f4-mangueiras-sheet.png', w: 32, h: 44 },
   f4GasSheet: { path: 'sprites/f4-gas-sheet.png', w: 128, h: 176 },
   f4ConeSheet: { path: 'sprites/f4-cone-sheet.png', w: 256, h: 176 },
+  // O RABO do Leviatã (F3, virada do Ato 1 para o Ato 2 — ver `GameScene.raboDoLeviata()`): 16 quadros
+  // de 368×248, NASCIDOS NO TAMANHO DA TELA (escala 1; o antigo era 107×73 esticado a 3,4, guardado em
+  // `assets/raw/rabo-leviata-original.png`). A nadadeira de tubarão (M2) varre de lado — o gesto da
+  // tomada 2 do PixMiniMax — e o corpo aparente inteiro enverga junto, com o pivô virtual 500px além da
+  // borda direita e a luz recalculada por mapa de normais (aprovado por ele em 16/10). Assado por
+  // `scripts/_polimento/_montar-pixminimax.mjs` + `_corpo-todo.mjs` (pasta `t2-todo500-luz` da folha).
+  raboLeviata: { path: 'sprites/rabo-leviata-sheet.png', w: 368, h: 248 },
+  // O MÍSSIL DO LANÇA-MÍSSEIS DO CASCO (F3, 10/11) e o rastro dele, desenhados em pixel por
+  // `scripts/_casco/_missil-assar.mjs`: 4 quadros de chama (24×9) e a brasa que esfria em vapor (6 quadros de 5×5).
+  missilCasco: { path: 'sprites/missil-casco.png', w: 24, h: 9 },
+  rastroMissil: { path: 'sprites/rastro-missil.png', w: 5, h: 5 },
   // ⚠️ 53×76 POR CÉLULA, E OS PEDAÇOS VÊM DO PIXELLAB — a 1ª versão eram recortes MEUS de 24×24
   // tirados da criatura por script, e ele reprovou jogando: liam como estilhaço genérico, não como
   // bicho. Os de agora são placas de casco rasgadas, presas curvas e segmentos do anel de dentes.
@@ -367,13 +505,26 @@ const SHEETS: Record<string, { path: string; w: number; h: number }> = {
   // (`scripts/_f8/_repintar-pedacos.mjs`) — a folha original é ROXA, a matéria do esfíncter.
   f8PedacosSheet: { path: 'sprites/f8-pedacos-sheet.png', w: 39, h: 61 },
   // Capítulo 5: o corpo em brasa em 12 tamanhos ASSADOS (do inteiro a 18%) — ele encolhe caindo, se afastando
-  // (`scripts/_f8/_gerar-queda.mjs escalas`). Todos centrados no quadro do inteiro.
-  f8ReentradaEscalas: { path: 'sprites/f8-reentrada-escalas.png', w: 170, h: 161 },
-  f8SobrevooLava: { path: 'sprites/f8-sobrevoo-lava-sheet.png', w: 246, h: 96 },
+  // (`scripts/_f8/_gerar-queda.mjs escalas`). Todos centrados no quadro do inteiro. 18/10 (bloco D): o Leviatã novo,
+  // recortado da edição 83 do conceito 5★ (o antigo, 170×161, em `assets/raw/f8-reentrada*-original.png`).
+  f8ReentradaEscalas: { path: 'sprites/f8-reentrada-escalas.png', w: 160, h: 161 },
+  // 18/10 · a CORTINA DE EJEÇÃO do impacto, assada em pixel (`scripts/_leviata/_ejecao.mjs`): no vácuo a poeira não
+  // ondula — cada grão faz o seu arco balístico, num cone de bordas nítidas, e cai de volta devagar. 48 quadros
+  // (6×8) de 384×200, o ponto do contato em (192, 170), a 18/s.
+  f8EjecaoSheet: { path: 'sprites/f8-ejecao-sheet.png', w: 384, h: 200 },
+  // 19/10 · a EXPLOSÃO do impacto, assada em pixel em tela cheia (`scripts/_leviata/_explosao.mjs`): a bola de fogo,
+  // a onda de poeira rasteira e a coluna — ela cobre a carcaça inteira enquanto o corpo cravado vira a carcaça
+  // deitada do capítulo 6. 48 quadros (6×8) de 384×216, o contato em (258, 160), a 18/s.
+  f8ExplosaoSheet: { path: 'sprites/f8-explosao-sheet.png', w: 384, h: 216 },
+  // 19/10 · a colônia do plano largo vista de órbita: as LUZES da noite dela (`scripts/_leviata/_colonia-luzes.mjs`),
+  // 6 quadros de 160×48 (o 0 aceso; 1–5 a rede falhando), o ponto do impacto em (80, 28). Desenha com ADD.
+  f8ColoniaLuzes: { path: 'sprites/f8-colonia-luzes.png', w: 160, h: 48 },
+  // A lava da carcaça dos capítulos 6–7, em 8 estágios (`scripts/_f8/_gerar-sobrevoo.mjs instalar`). 19/10 (bloco D):
+  // a carcaça 82 com a dorsal da base (a de 24/09, 246×96, em `assets/raw/f8-sobrevoo*-original.png`).
+  f8SobrevooLava: { path: 'sprites/f8-sobrevoo-lava-sheet.png', w: 221, h: 98 },
   // P3: o que o vácuo puxa pelo rasgo — rastros, gota de lava, tendão, osso, tecido (16×16, assadas).
   f8SuccaoSheet: { path: 'sprites/f8-succao-sheet.png', w: 16, h: 16 },
   f4Destroco: { path: 'sprites/f4-destroco.png', w: 12, h: 10 },
-  predadorMorteSheet: { path: 'sprites/predador-morte-sheet.png', w: 256, h: 256 },
 
   // AS DUAS PEÇAS-ASSINATURA DO CENÁRIO DA F4, RESPIRANDO (13/09). O coração no chão e o
   // maquinário no teto — as mesmas peças estáticas de sempre (`orgao`/`maquinario`), agora com o
@@ -402,14 +553,16 @@ const SHEETS: Record<string, { path: string; w: number; h: number }> = {
   // (o tamanho impresso por anim-sheet.mjs); 9 quadros lado a lado.
   leviathanAliveSheet: { path: 'sprites/leviathan-alive-sheet.png', w: 116, h: 116 },
 
-  // O LEVIATÃ que NADA pelo menu "O DESPERTAR": a baleia BLINDADA com as costelas expostas
-  // (objeto `e9f7e0dc`), animada num ciclo de ondulação. Atravessa o céu UMA vez e some atrás da
-  // lua. Célula quadrada 116×116 (o tamanho impresso por anim-sheet.mjs); 17 quadros lado a lado.
-  leviathanSwimSheet: { path: 'sprites/leviathan-swim-sheet.png', w: 116, h: 116 },
-
-  // O EMBLEMA do jogo que SURGE quando o Leviatã some atrás da lua (menu). Brasão circular que
-  // faísca em loop. Célula 64×64; 9 quadros lado a lado.
-  menuLogoSheet: { path: 'sprites/menu-logo-sheet.png', w: 64, h: 64 },
+  // 19/10 (bloco D) · a SILHUETA DISTANTE do Leviatã novo (fim da F1 e F2, `Parallax`): o nado do menu só como SOMBRA
+  // com um aro frio nas costas (escolha dele: *"ao longe, é apenas uma sombra"*), assada em CADA largura de 28 a 72px
+  // (um aro de 1px reduzido pela engine vira pontilhado) — uma linha por largura, 16 quadros do nado por linha, células
+  // de 72×33 (`scripts/_leviata/_silhueta.mjs longe`). O quadro é (largura − 28) × 16 + quadro do nado.
+  leviathanLonge: { path: 'sprites/leviathan-longe-sheet.png', w: 72, h: 33 },
+  // 09/11 (bloco H) · os GOLFINHOS AO FUNDO da câmara B (`src/f4/golfinhosFundo.ts`): o nado aprovado GIRADO em cada
+  // rumo do mergulho (−60° a 0°, de 5 em 5) antes de reduzir a 15 e 20px — o aro de 1px gira inteiro, sem serrilhar
+  // (`scripts/_h/_golfinhos-fundo.mjs`). O quadro é ((largura × 13) + ângulo) × 9 + quadro do nado. E as bolhas do rastro.
+  golfinhoFundo: { path: 'sprites/golfinho-fundo.png', w: 26, h: 26 },
+  bolhaAgua: { path: 'sprites/bolha-agua.png', w: 3, h: 3 },
 
   // O GOLFINHO BIOMECÂNICO — o mini-chefão da câmara B da Fase 4 (spec 2026-09-11). Animações
   // PixMiniMax aprovadas pelo Henrique, 80×80 com o bicho virado para a ESQUERDA (o sentido dos
@@ -451,8 +604,15 @@ const ART: Record<string, string> = {
   f8LuaPerto: 'sprites/f8-lua-perto.png',
   f8LuaPertoLua: 'sprites/f8-lua-perto-lua.png',
   f8ColoniaLonge: 'sprites/f8-colonia-longe.png',
+  // 18/10 (bloco D) · O IMPACTO de perto: o MESMO enquadramento do capítulo 6, antes da queda — a colônia sem a
+  // carcaça (inpaint, `scripts/_leviata/_colonia-sem-carcaca.mjs`) e o chão da frente, onde o focinho crava
+  // (`_impacto-camadas.mjs`).
+  f8ImpactoColonia: 'sprites/f8-impacto-colonia.png',
+  f8ImpactoFrente: 'sprites/f8-impacto-frente.png',
   // Capítulos 6–7, O SOBREVOO e A LUZ SE APAGA: o conceito 6★ com o corpo rasgado no meio (seed 44), com a lava da
   // carcaça APAGADA — ela mora na folha de estágios que esfria placa por placa (`_gerar-sobrevoo.mjs instalar`).
+  // 19/10 (bloco D): a carcaça 82 do Leviatã novo, com a dorsal da base atrás das costelas (a de 24/09 em
+  // `assets/raw/f8-sobrevoo*-original.png`). O capítulo 5 também a usa: é o quadro que aparece quando a explosão baixa.
   f8SobrevooFrio: 'sprites/f8-sobrevoo-frio.png',
   // As naves escolhíveis na interlude (src/ships.ts). Sem PNG, a nave cai na `ship` padrão —
   // o jogo roda com as três, e a arte entra depois.
@@ -471,6 +631,14 @@ const ART: Record<string, string> = {
   shipCanhoes: 'sprites/ship-canhoes.png',
   shipAlien2: 'sprites/ship-alien2.png',
   ...animFrames('shipJatoAnim', 'ship-jato-anim'),
+  ...animFrames('shipJatoAzulAnim', 'ship-jato-azul-anim'),
+  ...animFrames('naveHumanaAnim', 'naves/humana-anim'),
+  ...animFrames('naveHumanaAzulAnim', 'naves/humana-azul-anim'),
+  ...animFrames('naveHumanaPretaAnim', 'naves/humana-preta-anim'),
+  ...animFrames('naveHumanaPretaAzulAnim', 'naves/humana-preta-azul-anim'),
+  ...animFrames('naveJatoOssoAnim', 'naves/jato-osso-anim'),
+  ...animFrames('naveJatoOssoAzulAnim', 'naves/jato-osso-azul-anim'),
+  ...animFrames('naveAlienT2Anim', 'naves/alien-t2-anim'),
   ...animFrames('shipVerdeAnim', 'ship-verde-anim'),
   ...animFrames('shipCremeAnim', 'ship-creme-anim'),
   ...animFrames('shipCinzaAnim', 'ship-cinza-anim'),
@@ -481,15 +649,11 @@ const ART: Record<string, string> = {
 
   boss: 'sprites/boss.png',
   bossAir: 'sprites/boss-air.png',
-  groundTile: 'sprites/ground-tile.png',
 
   // ─── Camadas de FUNDO do passe visual (2026-07-18). Sem placeholder de propósito: fundo
   // opcional — sem o PNG, o addLayer do Parallax pula a camada e nada quebra. ───
-  skyline: 'sprites/skyline.png',
-  skyline2: 'sprites/skyline-2.png',
+  // (O `groundTile`, o `skyline` e o `cometSky` da F1 antiga saíram em 21/10 → `assets/raw/f1-original/`.)
   derelict: 'sprites/derelict.png',
-  cometSky: 'sprites/comet-sky.png',
-  cometSky2: 'sprites/comet-sky-2.png',
 
   // ─── FASE 3 ───
   nebula3: 'sprites/nebula3.png',
@@ -499,6 +663,17 @@ const ART: Record<string, string> = {
   serpente2c: 'sprites/serpente-2c.png',
   serpente1c: 'sprites/serpente-1c.png',
   serpenteFusao: 'sprites/serpente-fusao.png',
+  // A ENGUIA COLOSSAL (08/11, a S2): a arte aprovada, lida pixel a pixel pela própria maquete portada (`enguia/arte.ts`)
+  ...ARQUIVOS_ENGUIA_BOOT,
+  // O ROMBO DA SERPENTE (28/10, S1, a escolha dele: o conceito A, o rasgo): uma faixa do casco da PROA (duto2 | duto |
+  // placa, 318×100, 34 px de céu acima da crista) com o rasgo no meio, por inpaint no PixelLab — ela entra NA faixa do
+  // casco (`Parallax.inserirNoCasco`), e por isso não há emenda. O LÁBIO é a face do casco na frente das roscas dela:
+  // a faixa da crista para baixo, menos o buraco (`scripts/_serpente/_rombo-instalar.mjs`).
+  serpenteRombo: 'sprites/serpente-rombo.png',
+  serpenteRomboLabio: 'sprites/serpente-rombo-labio.png',
+  // A FAIXA INTEIRA (29/10, S1b — ele: *"o casco explode e o buraco se abre"*): a mesma faixa sem o rasgo; ela para
+  // inteira na arena e estoura de dentro para fora (`scripts/_serpente/_erguer-instalar.mjs` a monta).
+  serpenteRomboInteiro: 'sprites/serpente-rombo-inteiro.png',
 
   // ⚠️ O NÚCLEO DA FUSÃO — a única peça de ARTE da cena da fusão; o resto dela é tween.
   // A divisão segue a lição que esta fatia pagou: o v3 do PixelLab leu "bater para cima e para
@@ -516,6 +691,30 @@ const ART: Record<string, string> = {
   ...animFrames('serpente2cAnim', 'serpente-2c-anim'),
   ...animFrames('serpente1cAnim', 'serpente-1c-anim'),
   ...animFrames('serpenteFusaoAnim', 'serpente-fusao-anim'),
+  // AS VEIAS DA CABEÇA VIVA (28/10, S1 — no lugar da estrela): por forma (A, B, C) e por quadro da animação dela, os
+  // pixels de acento da cabeça viva (`serpenteVeias*`, em ADD) e os das outras cabeças, apagados (`serpenteSombra*`; a C
+  // tem uma cabeça só). Assadas por `scripts/_serpente/_veias.mjs`; o `BossSerpente` as põe no quadro dela.
+  ...Object.fromEntries(
+    (['A', 'B', 'C'] as const).flatMap((f) =>
+      Array.from({ length: 9 }, (_, i) => [
+        [`serpenteVeias${f}${i}`, `sprites/serpente-veias-${f}-${i}.png`],
+        ...(f === 'C' ? [] : [[`serpenteSombra${f}${i}`, `sprites/serpente-sombra-${f}-${i}.png`]]),
+      ]).flat(),
+    ),
+  ),
+  // O ERGUER (29/10, S1b — `scripts/_serpente/_erguer-instalar.mjs`): os quadros do gesto, e as veias e a sombra de
+  // cada um (a cabeça viva acesa, as outras apagadas — como as do idle).
+  ...animFrames('serpenteErguerA', 'serpente-erguer-A'),
+  ...animFrames('serpenteErguerB', 'serpente-erguer-B'),
+  ...animFrames('serpenteErguerC', 'serpente-erguer-C'),
+  ...Object.fromEntries(
+    (['A', 'B', 'C'] as const).flatMap((f) =>
+      Array.from({ length: 17 }, (_, i) => [
+        [`serpenteVeiasErguer${f}${i}`, `sprites/serpente-veias-erguer-${f}-${i}.png`],
+        ...(f === 'C' ? [] : [[`serpenteSombraErguer${f}${i}`, `sprites/serpente-sombra-erguer-${f}-${i}.png`]]),
+      ]).flat(),
+    ),
+  ),
   ...animFrames('aranhaAnim', 'aranha-anim'),
   ...animFrames('aranhaJumpAnim', 'aranha-jump-anim'),
   ...animFrames('aguaVivaAnim', 'agua-viva-anim'),
@@ -557,21 +756,14 @@ const ART: Record<string, string> = {
   // `scripts/casco-frente.mjs` a partir da peça lisa da base. Ver `buildNebula()`.
   cascoFrente: 'sprites/casco-frente.png',
 
+  // ⚠️ 10/11: REFEITO. As três variantes são o berço de costelas escolhido por ele (a T2 da folha
+  // `folhas/2026-11-10/casco-pecas/`), montadas por `scripts/_casco/_torre-montar.mjs` sobre uma base tirada da própria
+  // arte do casco. As chaminés (`respiradouro`, 3 variantes) SAÍRAM do jogo. As antigas: `assets/raw/backup-casco-pecas/`.
   lancaMisseis: 'sprites/lanca-misseis.png',
   lancaMisseis2: 'sprites/lanca-misseis2.png',
-  respiradouro: 'sprites/respiradouro.png',
-  respiradouro2: 'sprites/respiradouro2.png',
-  respiradouro3: 'sprites/respiradouro3.png',
+  lancaMisseis3: 'sprites/lanca-misseis3.png',
 
-  // O RABO do Leviatã: a nadadeira traseira, em perfil lateral, que chega na virada do Ato 1
-  // para o Ato 2 e se segura na direita batendo.
-  //
-  // ⚠️ SÓ O ESTÁTICO, E DE PROPÓSITO. A animação do PixelLab foi gerada e DESCARTADA: o v3 leu
-  // "bater para cima e para baixo" como "girar", e os quadros 4 a 8 rodavam a nadadeira em
-  // torno do próprio eixo — o bicho virava uma hélice. A batida vive em código, como rotação em
-  // torno do pedúnculo (ver `GameScene.raboDoLeviata()`), que é o movimento real de uma baleia
-  // e não tem como dar a volta.
-  raboLeviata: 'sprites/rabo-leviata.png',
+  // (O RABO do Leviatã virou spritesheet em 16/10: `raboLeviata` em `SHEETS`.)
 
   ...animFrames('bossIdleAnim', 'boss-idle-anim'),
   ...animFrames('bossFireAnim', 'boss-fire-anim'),
@@ -581,10 +773,6 @@ const ART: Record<string, string> = {
   ...animFrames('shipAnim', 'ship-anim'),
   ...animFrames('droneAnim', 'drone-anim'),
   ...animFrames('gunshipAnim', 'gunship-anim'),
-  ...animFrames('turretAnim', 'turret-anim'),
-  ...animFrames('buildingAnim', 'building-anim'),
-  ...animFrames('baseAnim', 'base-anim'),
-  ...animFrames('radarAnim', 'radar-anim'),
   ...animFrames('cometAnim', 'comet-anim'),
   ...animFrames('blastAnim', 'blast-anim'),
 
@@ -612,11 +800,17 @@ const ART: Record<string, string> = {
   // sprite antigo lilás — e sem animação, porque a animação só toca na variante BASE.
   // A variante volta quando houver um segundo candidato da arte NOVA.
 
-  // A FACÇÃO DO CINTURÃO (Fase 2, passe visual 2026-08-08): canhoneira/batedor trocam de pele
-  // por fase (STAGE_2_SKIN no EnemySystem) — sem este PNG, a Fase 2 cai de volta na arte biomec
-  // de sempre (guarda de textura).
-  enemyScoutCinturao: 'sprites/enemy-scout-cinturao.png',
-  ...animFrames('scoutCinturaoAnim', 'scout-cinturao-anim'),
+  // THE SONDA (20/11): his PixelLab art, dark (F2) and rust (F3) — the first frame of her clips (spec 2026-11-20).
+  sondaF2: 'sprites/sonda/sonda-f2.png',
+  sondaF3: 'sprites/sonda/sonda-f3.png',
+  ...animFrames('sondaF2VooAnim', 'sonda/sonda-f2-voo'),
+  ...animFrames('sondaF3VooAnim', 'sonda/sonda-f3-voo'),
+  ...animFrames('sondaF2SobeAnim', 'sonda/sonda-f2-sobe'),
+  ...animFrames('sondaF2DesceAnim', 'sonda/sonda-f2-desce'),
+  ...animFrames('sondaF3SobeAnim', 'sonda/sonda-f3-sobe'),
+  ...animFrames('sondaF3DesceAnim', 'sonda/sonda-f3-desce'),
+  // A FACÇÃO DO CINTURÃO (Fase 2, passe visual 2026-08-08): a canhoneira troca de pele por fase (STAGE_2_SKIN no
+  // EnemySystem) — sem este PNG, a Fase 2 cai de volta na arte biomec de sempre (guarda de textura).
   enemyGunshipCinturao: 'sprites/enemy-gunship-cinturao.png',
   ...animFrames('gunshipCinturaoAnim', 'gunship-cinturao-anim'),
   // A BOLA de energia que a canhoneira do cinturão cospe (ver STAGE_2_SKIN.canhoneira.bullet):
@@ -624,16 +818,53 @@ const ART: Record<string, string> = {
   bulletOrb: 'sprites/bullet-orb.png',
   ...animFrames('bulletOrbAnim', 'bullet-orb-anim'),
 
-  turret: 'sprites/turret.png',
-  turret2: 'sprites/turret-2.png',
+  // OS ELITES DA F2 (frente B, 05/10 — as escolhas dele na folha `folhas/2026-10-05/elites/`). Sem o PNG, a forma
+  // provisória em código nasce na mesma chave (`entities/elites/texturasProvisorias.ts`).
+  eliteDrone: 'sprites/elite-drone.png',
+  // the miner's rock (20/11): the family's big rock redrawn at ~60 px (twice the drone), with the crack on top (1) or
+  // the amber crater (2) — `DroneMineracao.ENCAIXE` per texture
+  eliteRocha: 'sprites/elite-rocha.png',
+  eliteRocha2: 'sprites/elite-rocha-2.png',
+  eliteSentinela: 'sprites/elite-sentinela.png',
+  eliteSentinelaRoda: 'sprites/elite-sentinela-roda.png',
+  ...animFrames('eliteDroneMinerarAnim', 'elite-drone-minerar'),
+  ...animFrames('eliteDroneAlertaAnim', 'elite-drone-alerta'),
+  ...animFrames('eliteDroneVooAnim', 'elite-drone-voo'),
+  ...animFrames('eliteSentinelaAbrirAnim', 'elite-sentinela-abrir'),
+  ...animFrames('eliteSentinelaFecharAnim', 'elite-sentinela-fechar'),
+  ...animFrames('eliteSentinelaPairarAnim', 'elite-sentinela-pairar'),
+  ...animFrames('eliteSentinelaSobrecargaAnim', 'elite-sentinela-sobrecarga'),
+  ...animFrames('eliteSentinelaDisparoAnim', 'elite-sentinela-disparo'),
+  eliteEscudo: 'sprites/elite-escudo.png',
+  // O ELITE DA F3: a LULA (07/10, a escolha dele, Pro nº 15 a 85% — `scripts/_elites/_instalar-f3.mjs`).
+  eliteCacador: 'sprites/elite-cacador.png',
+  ...animFrames('eliteCacadorIdleAnim', 'elite-cacador-idle'),
+  ...animFrames('eliteCacadorAtaqueAnim', 'elite-cacador-ataque'),
+  ...animFrames('eliteCacadorFogeAnim', 'elite-cacador-foge'),
+  ...animFrames('eliteCacadorEscapaAnim', 'elite-cacador-escapa'),
+  ...animFrames('eliteTintaSoproAnim', 'elite-tinta-sopro'),
+  ...animFrames('eliteTintaCortinaAnim', 'elite-tinta-cortina'),
+  // OS ELITES DA F4 (13/10): a Larva Mecânica (A e D) e o Tubo Pulsante (C e D) — ver `FRAMES`.
+  ...animFrames('eliteLarvaAPoeAnim', 'elite-larva-a-poe'),
+  ...animFrames('eliteLarvaATrancoAnim', 'elite-larva-a-tranco'),
+  ...animFrames('eliteLarvaASaiAnim', 'elite-larva-a-sai'),
+  ...animFrames('eliteLarvaAPerfuraAnim', 'elite-larva-a-perfura'),
+  ...animFrames('eliteLarvaAMergulhaAnim', 'elite-larva-a-mergulha'),
+  ...animFrames('eliteLarvaDPoeAnim', 'elite-larva-d-poe'),
+  ...animFrames('eliteLarvaDTrancoAnim', 'elite-larva-d-tranco'),
+  ...animFrames('eliteLarvaDSaiAnim', 'elite-larva-d-sai'),
+  ...animFrames('eliteLarvaDPerfuraAnim', 'elite-larva-d-perfura'),
+  ...animFrames('eliteLarvaDMergulhaAnim', 'elite-larva-d-mergulha'),
+  ...animFrames('eliteTuboCPulsoAnim', 'elite-tubo-c-pulso'),
+  ...animFrames('eliteTuboDPulsoAnim', 'elite-tubo-d-pulso'),
+  ...animFrames('eliteBuracoAnim', 'elite-buraco'),
+  ...animFrames('elitePupaAnim', 'elite-pupa'),
+  ...animFrames('eliteMoscaAnim', 'elite-mosca'),
 
-  building: 'sprites/building.png',
-  building2: 'sprites/building-2.png',
-  building3: 'sprites/building-3.png',
-
-  spire: 'sprites/spire.png',
-  spire2: 'sprites/spire-2.png',
-  spire3: 'sprites/spire-3.png',
+  // ⚠️ AS PEÇAS DO CHÃO DA F1 (`turret`, `building`, `spire`, `base`, `silo`, `radar`, `wreck` e as variantes) vêm de
+  // `ART_PECAS_F1` desde a rodada 6 do bloco G (21/10): as estruturas no escuro que ele escolheu, com as luzes assadas
+  // (`src/f1/pecasF1.ts`). As antigas seguem no disco até a limpeza do fim do bloco.
+  ...ART_PECAS_F1,
 
   // Projéteis: um sprite por arma. Os inimigos usam o mesmo, tingido de magenta.
   bolt: 'sprites/bolt.png',
@@ -643,10 +874,8 @@ const ART: Record<string, string> = {
   // Projéteis de fogo (chefão e shotgun), animados.
   comet: 'sprites/comet.png',
   blast: 'sprites/blast.png',
-  // O MÍSSIL das torres de solo (TerrainSystem). Placeholder de piloto: a arte do PixelLab
-  // entra depois COM ESTA MESMA CHAVE, só copiando o PNG para cá. Desenhado apontando para a
-  // DIREITA, como todo sprite do jogo — o voo o gira (setRotation).
-  missile: 'sprites/missile.png',
+  // (O `missile`, o míssil de OSSO do lança-mísseis do casco, saiu em 10/11: o foguete novo é a folha `missilCasco`,
+  // em `SHEETS`. O PNG antigo está em `assets/raw/backup-casco-pecas/`.)
 
   // ⚠️ O MÍSSIL DA COLÔNIA — a ordenança do CHEFÃO DA FASE 1 na fase aérea, e ele existe porque
   // o `missile` acima estava vestindo os dois. O Henrique topou com isso jogando: *"a segunda
@@ -655,8 +884,8 @@ const ART: Record<string, string> = {
   // achou foi ele, jogando.
   //
   // A separação é de FICÇÃO antes de ser de arte, a mesma regra da munição da torre: um
-  // lança-mísseis do Leviatã dispara ordenança do bicho — o `missile` é OSSO, corpo claro e
-  // chama laranja. A cidadela da colônia dispara ordenança industrial — corpo gunmetal escuro e
+  // lança-mísseis do Leviatã dispara ordenança do bicho — o `missilCasco` (10/11; antes um míssil de OSSO): aço com
+  // faixas de bronze e chama laranja. A cidadela da colônia dispara ordenança industrial — corpo gunmetal escuro e
   // chama FRIA, a mesma família do `shotTorre` que a torre de solo dela acabou de ganhar.
   //
   // As duas se separam em DOIS eixos ao mesmo tempo, e isso foi escolhido: valor do corpo
@@ -668,21 +897,25 @@ const ART: Record<string, string> = {
   capsule: 'sprites/capsule.png',
   capsule2: 'sprites/capsule-2.png',
 
-  // A colônia: bases, silos, antenas e destroços. Sorteados pelo roteiro da fase.
-  base: 'sprites/base.png',
-  base2: 'sprites/base-2.png',
-  silo: 'sprites/silo.png',
-  silo2: 'sprites/silo-2.png',
-  radar: 'sprites/radar.png',
-  wreck: 'sprites/wreck.png',
-  wreck2: 'sprites/wreck-2.png',
+  // A colônia: bases, silos, antenas e destroços — sorteados pelo roteiro da fase — vêm de `ART_PECAS_F1` (acima).
 
   // O cinturão da Fase 2. A rocha e a mina ainda são PLACEHOLDER procedural — a arte do
   // PixelLab entra só copiando os PNGs para cá: `pickVariant` acha as variantes sozinho e
   // nenhuma linha de código muda (docs/ASSETS.md).
+  // THE ASTEROIDS (20/11, bloco F, his choices): a new family — round, cratered, no straight side, no ground shadow —
+  // each at its own native size (the small 24–26, the medium 26–28, the big 32), never scaled up (the old 26-px ones
+  // went to ×1.9 and their pixels turned to blocks). The old ones are in `assets/raw/asteroides-antigos/`.
   asteroid: 'sprites/asteroid.png',
   asteroid2: 'sprites/asteroid-2.png',
   asteroid3: 'sprites/asteroid-3.png',
+  asteroid4: 'sprites/asteroid-4.png',
+  asteroid5: 'sprites/asteroid-5.png',
+  asteroid6: 'sprites/asteroid-6.png',
+  // THE AMBER CRYSTALS (21/11, his choice P17 and M2, sheet `folhas/2026-11-21/ambar/`): an asteroid of amber crystal
+  // only, no stone — the small 22 px and the medium 29×31, at their native size. ONLY in the F3, mixed into the
+  // asteroid family there (`DebrisSystem`, `VARIANTES_DA_FASE`); just visual. The raw ones in `assets/raw/asteroides-ambar/`.
+  asteroidAmbar: 'sprites/asteroid-ambar.png',
+  asteroidAmbar2: 'sprites/asteroid-ambar-2.png',
   mina: 'sprites/mina.png',
   mina2: 'sprites/mina-2.png',
 
@@ -768,14 +1001,13 @@ const ART: Record<string, string> = {
   // a massa exposta — substitui a 03ef8c07 (256×227, casco verde-oliva).
   // ⚠️ A massa vermelha (alvo) é MEDIDA: x=115..192 y=109..176, centroide 152,141
   // (`scripts/_f4/_medir-guardiao.mjs`). Trocar a arte OBRIGA a remedir (BossNucleo.G_CORE_OFF_*).
-  guardiao: 'sprites/guardiao.png',
+  guardiao: 'sprites/guardiao-coleira.png',
   // O último quadro da morte — o casco partido em anel, o único em que a silhueta QUEBRA.
-  guardiaoDestruido: 'sprites/guardiao-destruido.png',
+  guardiaoDestruido: 'sprites/guardiao-coleira-destruido.png',
   // O PREDADOR, as três POSES (16/09, B3). Miolo MEDIDO (`scripts/_f4/_medir-predador.mjs`), offset ao
   // centro do quadro VIRTUAL: S +6,−5 · luta −23,−3 · pendurado −25,−24 (ver `Predador.QUADRO`) (ver `Predador.MIOLO`).
-  predadorS: 'sprites/predador-s.png',
-  predadorLuta: 'sprites/predador-luta.png',
-  predadorTeto: 'sprites/predador-teto.png',
+  // 25/11: the new Beast's still poses (side, front, all fours, hanging by hand 1 / hand 2, the wall jump's flight).
+  ...Object.fromEntries(['lado', 'frente', 'quatro-pose', 'teto1', 'teto2', 'voo'].map((n) => [`besta:${n}`, `sprites/besta/${n}.png`])),
 
   // ─── O INTERIOR ORGÂNICO DA FASE 4 (2026-07-21) ───
   // Os corredores do Leviatã eram picos e rochas de superfície tingidos — pedra lunar dentro
@@ -922,6 +1154,10 @@ const ART: Record<string, string> = {
   // (`scripts/_f4/_medir-nave.mjs`). A arte promete passagem e a passagem existe — se alguém trocar
   // esta peça por uma de fresta menor, é essa conta que tem de ser refeita.
   portaLasca: 'sprites/f4-porta-lasca.png',
+  // AS RAÍZES DA PORTA (17/10, item 2b do polimento): desenhadas à mão por `scripts/_polimento/_raizes-porta.mjs` (ele
+  // escolheu a D, a de veias acesas). A linha da superfície de cada peça é contrato com `RaizesPorta.SUP`.
+  f4PortaRaizChao: 'sprites/f4-porta-raiz-chao.png',
+  f4PortaRaizTeto: 'sprites/f4-porta-raiz-teto.png',
 
   // O DESTROÇO DA GARGANTA (21/09, 2ª volta do esfíncter): o que sobra dela depois do estouro —
   // um anel arrombado com a goela arrancada e cotos de dente na borda.
@@ -943,6 +1179,16 @@ const ART: Record<string, string> = {
   // A poça: o que escorre da carcaça e FICA. Assada em pixel (`_assar-sangue.mjs`).
   f4Poca: 'sprites/f4-poca.png',
 
+  // AS RAÍZES DO ESFÍNCTER E A TREPADEIRA DO PILAR DA SOLEIRA (polimento, bloco B, 15/10): pedido dele,
+  // *"raízes como as do pé do Tubo"*, para ela ler presa ao tecido e não solta no corredor. Desenhadas
+  // à mão por `scripts/_polimento/_raizes-esfincter.mjs` (ele escolheu a B); cada lado é uma peça
+  // própria, já virada, e a LINHA DA SUPERFÍCIE de cada uma é contrato com o código (ver
+  // `Esfincter.RAIZ_SUP` e `Moldura.TREPADEIRA_SUP`).
+  f4EsfincterRaizChao: 'sprites/f4-esfincter-raiz-chao.png',
+  f4EsfincterRaizTeto: 'sprites/f4-esfincter-raiz-teto.png',
+  f4JuntaTrepadeiraChao: 'sprites/f4-junta-trepadeira-chao.png',
+  f4JuntaTrepadeiraTeto: 'sprites/f4-junta-trepadeira-teto.png',
+
   // Emblema do menu. Sem placeholder: se não existir, o título aparece sem ele.
   emblem: 'sprites/emblem.png',
 
@@ -951,12 +1197,8 @@ const ART: Record<string, string> = {
   // Sem placeholder: se não existir, o menu cai no fundo antigo (parallax + véu).
   menuKeyart: 'sprites/menu-keyart.png',
 
-  // A LUA MORTA do diorama do menu (passe visual "O DESPERTAR"): esfera detalhada de crateras,
-  // sombra à esquerda, borda ciano — o foco do céu. Sem placeholder: sem ela, o MenuScene cai na
-  // lua procedural do Boot (`moon`).
-  menuMoon: 'sprites/menu-moon.png',
-
-  // A MESMA lua, recortada em 96×96 (a caixa da placeholder procedural) para servir de "a lua
+  // A lua do menu antigo (`assets/raw/menu-moon-original.png` desde o bloco E), recortada em 96×96 (a caixa da
+  // placeholder procedural) para servir de "a lua
   // que você deixou" no `Parallax` da Fase 2 (`setApproach()`) — o disco vinha com um cinturão de
   // destroços em volta, que sobra de graça para o tema do cinturão. Sem ela, o `Parallax` cai na
   // lua procedural (`moon`), que ficava com "cara de placeholder" ao lado do fundo pintado.
@@ -965,6 +1207,49 @@ const ART: Record<string, string> = {
   // Moldura de HUD (PixelLab `create_ui_asset`, 384×216 = a tela inteira, miolo TRANSPARENTE).
   // Sem placeholder: se não existir, o menu de naves simplesmente aparece sem moldura.
   uiFrame: 'sprites/ui-frame.png',
+
+  // PROTÓTIPO DAS CARTAS (feat/cartas-preview, 27/09): os ícones da 1ª leva. Sem PNG, a carta mostra a categoria em
+  // texto. (A mesa mora na camada HD, que carrega os seus — `BootHDScene`; estes servem à mesa sem a camada.)
+  ...Object.fromEntries(ICONES_CARTAS.map((id) => [`icone-${id}`, `sprites/cartas/icone-${id}.png`])),
+  // A MOLDURA da carta por raridade e o canto do realce (spec 2026-09-30) — para a mesa sem a camada.
+  ...Object.fromEntries(RARIDADES.map((r) => [`moldura-${r}`, `sprites/cartas/moldura-${r}.png`])),
+  'realce-canto': 'sprites/cartas/realce-canto.png',
+  // A BOMBA DE QUEDA (03/10): a DESENHADA pixel a pixel (18×7, a paleta da nave) — ele: *"a melhor de aspecto ficou a
+  // desenhada, mas ainda acho que ela pode ser um pouco menor"*. Sem o PNG, o `Bombas` desenha a provisória em código.
+  bomba: 'sprites/bomba.png',
+  // OS TIROS LASER das linhagens (04/10): 7×1 à mão, só a ponta acesa (`scripts/_folha-tiros-laser.mjs`, o "G").
+  tiroLaserHumana: 'sprites/tiros/laser-humana.png',
+  tiroLaserAlien: 'sprites/tiros/laser-alien.png',
+  // OS TIROS DOS ELITES DA F2 (06/10), à mão (`scripts/_elites/_folha-tiros-elites.mjs`): a minigun da sentinela no
+  // vermelho dela, só a ponta acesa (M-C); o balaço do canhão de cima (P-A, provisório); o cristal do drone (C-C).
+  eliteTiroMinigun: 'sprites/tiros/elite-minigun.png',
+  eliteTiroBalaco: 'sprites/tiros/elite-balaco.png',
+  eliteTiroCristal: 'sprites/tiros/elite-cristal.png',
+  // Os ESTILHAÇOS da explosão do drone: o losango de cristal (C-A, 5×3), a pedido dele.
+  eliteEstilhaco: 'sprites/tiros/elite-estilhaco.png',
+  // O TIRO DA F3 (à mão): a AGULHA da lula (06/10, 5×1), apontando para a direita.
+  eliteTiroAgulha: 'sprites/tiros/elite-agulha.png',
+  // A RODADA DE 14/10 DA F4 (spec F4 §9): o ESPORO do Tubo (o G4, gerado e reduzido), o GRÃO que gruda na nave lenta e
+  // os PÉS DE RAÍZES do Tubo (um por borda: a da câmara A e a das costelas azuis). `scripts/_elites/_instalar-f4b.mjs`.
+  eliteEsporo: 'sprites/elite-esporo.png',
+  eliteEsporoGrao: 'sprites/elite-esporo-grao.png',
+  eliteTuboPeA: 'sprites/elite-tubo-pe-a.png',
+  eliteTuboPeB: 'sprites/elite-tubo-pe-b.png',
+  // A ARTE APROVADA DAS PEÇAS (03/10, spec do catálogo §5.1b–c) com as MESMAS chaves das provisórias — quem existe
+  // aqui, a `criarTexturasProvisorias` pula. O sufixo `-alien` é a versão da linhagem alien (`texturaDaLinhagem`).
+  'carta-missil': 'sprites/cartas/pecas/missil-humano.png',
+  'carta-missil-alien': 'sprites/cartas/pecas/missil-alien.png',
+  'carta-tiro-drone': 'sprites/cartas/pecas/tiro-drone-humano.png',
+  'carta-tiro-drone-alien': 'sprites/cartas/pecas/tiro-drone-alien.png',
+  'carta-estilhaco': 'sprites/cartas/pecas/estilhaco.png',
+  // UMA NAVE POR LINHAGEM (25/10): a humana nas escolhas do hangar — a "a" (laranja/preta) e o jato (o `shipJato`,
+  // acima, e o de osso) — e a manta. Todas 44×26, de perfil.
+  naveHumana: 'sprites/naves/humana.png',
+  naveHumanaPreta: 'sprites/naves/humana-preta.png',
+  naveJatoOsso: 'sprites/naves/jato-osso.png',
+  naveAlienT2: 'sprites/naves/alien-t2.png',
+  // (As molduras do CARTUCHO — `sprites/cartas/carta-*.png`, PixelLab 9aba58b5 #1 — saíram do jogo em 29/09 junto com o
+  // layout; os PNGs ficam no disco como material para a arte nova do compacto, spec 2.)
 
   // Fundo profundo. Sem placeholder: se não existirem, a camada simplesmente não entra.
   nebula: 'sprites/nebula.png',
@@ -1002,13 +1287,67 @@ const ART: Record<string, string> = {
   mtnFar2: 'sprites/mtn-far-2.png',
   mtnFar3: 'sprites/mtn-far-3.png',
 
-  mtnMid: 'sprites/mtn-mid.png',
-  mtnMid2: 'sprites/mtn-mid-2.png',
-  mtnMid3: 'sprites/mtn-mid-3.png',
+  // (O `mtnMid` e a `paintBgF1` — o fundo pintado antigo da F1 — saíram em 21/10 → `assets/raw/f1-original/`. A
+  // chave `paintBgF1` segue viva só como NOME do perfil da Atmosfera da F1, em `atmosfera/perfis.ts`.)
 
-  // FUNDO PINTADO da Fase 1 (estilo Metal Slug): a colônia alienígena escarpada, arte do Henrique.
-  // Camada mais distante do parallax de superfície; substitui o céu pixelado por trás do foreground.
-  paintBgF1: 'sprites/paint-bg-f1.png',
+  // A F1 do bloco G (20/10): o horizonte (a pintura dele inteira, as luzes apagadas, a cachoeira) —
+  // `scripts/_g/_camadas-f1.mjs`.
+  'f1-pintura': 'sprites/f1/pintura.png',
+  'f1-apagadas': 'sprites/f1/apagadas.png',
+  'f1-cachoeira': 'sprites/f1/cachoeira.png',
+  // O CHÃO (rodada 5, 20/10): as duas pinturas dele em faixas sem emenda (`scripts/_g/_camadas-chao-f1.mjs`). A
+  // cordilheira recortada da pintura saiu ("parece mal colado").
+  'f1-chao-vale': 'sprites/f1/chao-vale.png',
+  'f1-chao-paisagem': 'sprites/f1/chao-paisagem.png',
+  'f1-chao-frente': 'sprites/f1/chao-frente.png',
+  'f1-chao-perto': 'sprites/f1/chao-perto.png',
+  // A CAVERNA (21/10, `scripts/_g/_caverna-f1.mjs`): as quatro pinturas dele — a faixa de rocha (o portal com a boca dos
+  // dois lados), o teto, o chão e o fundo.
+  'f1-cav-faixa': 'sprites/f1/cav-faixa.png',
+  'f1-cav-teto': 'sprites/f1/cav-teto.png',
+  'f1-cav-chao': 'sprites/f1/cav-chao.png',
+  'f1-cav-interior': 'sprites/f1/cav-interior.png',
+  // A ARANHA do salão (27/10, `scripts/_g/_aranha-caverna-f1.mjs`): os quadros numa fileira e o recorte das estalactites
+  // que passam na frente dela (o mapa dos quadros é o `f1-aranha-dados`).
+  'f1-aranha': 'sprites/f1/aranha.png',
+  'f1-cav-aranha-frente': 'sprites/f1/cav-aranha-frente.png',
+  // O SALÃO VIVO (21/10, `scripts/_g/_luzes-caverna-f1.mjs`): os terços "apagados" das brasas do fundo, do teto e do chão.
+  ...Object.fromEntries(
+    ['interior', 'teto', 'chao'].flatMap((p) => [0, 1, 2].map((g) => [`f1-cav-${p}-brasa-${g}`, `sprites/f1/cav-${p}-brasa-${g}.png`])),
+  ),
+  // Os aglomerados da colônia (rodada 6, `scripts/_g/_aglomerados-f1.mjs`): decoração entre a Paisagem e as estruturas.
+  f1Aglomerado: 'sprites/f1-aglomerado.png',
+  f1Aglomerado2: 'sprites/f1-aglomerado-2.png',
+  f1Aglomerado3: 'sprites/f1-aglomerado-3.png',
+  // As brasas do chão em três terços por faixa (`_luzes-chao-f1.mjs`): a luz tirada por difusão, por cima da faixa.
+  'f1-chao-vale-brasa-0': 'sprites/f1/chao-vale-brasa-0.png',
+  'f1-chao-vale-brasa-1': 'sprites/f1/chao-vale-brasa-1.png',
+  'f1-chao-vale-brasa-2': 'sprites/f1/chao-vale-brasa-2.png',
+  'f1-chao-paisagem-brasa-0': 'sprites/f1/chao-paisagem-brasa-0.png',
+  'f1-chao-paisagem-brasa-1': 'sprites/f1/chao-paisagem-brasa-1.png',
+  'f1-chao-paisagem-brasa-2': 'sprites/f1/chao-paisagem-brasa-2.png',
+  // A morte do chefão, maior (rodada 5, `scripts/_g/_morte-chefe-f1.mjs`): a explosão da queda do Leviatã em 250 e em
+  // 84 px, os estilhaços cortados da Torre, a coluna de fumaça e o fogo do incêndio.
+  'f1-explosao-chefe-g': 'sprites/f1/explosao-chefe-g.png',
+  'f1-explosao-chefe-m': 'sprites/f1/explosao-chefe-m.png',
+  'f1-estilhacos-chefe': 'sprites/f1/estilhacos-chefe.png',
+  'f1-fumaca-chefe': 'sprites/f1/fumaca-chefe.png',
+  'f1-fogo-chefe': 'sprites/f1/fogo-chefe.png',
+  // A invasão do horizonte (rodada 2, `scripts/_g/_invasao-f1.mjs`): as naves ao longe, a explosão da queda do Leviatã
+  // reduzida, a fumaça, o fogo, o traçante e o flak.
+  'f1-nave-invasora': 'sprites/f1/nave-invasora.png',
+  'f1-nave-invasora-2': 'sprites/f1/nave-invasora-2.png',
+  'f1-explosao': 'sprites/f1/explosao.png',
+  'f1-fumaca': 'sprites/f1/fumaca.png',
+  'f1-fogo': 'sprites/f1/fogo.png',
+  'f1-tracante': 'sprites/f1/tracante.png',
+  'f1-flak': 'sprites/f1/flak.png',
+  // O chefão da F1 (rodada 4, `scripts/_g/_chefe-f1.mjs`): as plumas dos propulsores e a explosão da queda do Leviatã
+  // no tamanho dele (a decolagem e a morte).
+  'f1-pluma-p': 'sprites/f1/pluma-p.png',
+  'f1-pluma-m': 'sprites/f1/pluma-m.png',
+  'f1-pluma-g': 'sprites/f1/pluma-g.png',
+  'f1-explosao-chefe': 'sprites/f1/explosao-chefe.png',
 
   // FUNDO PINTADO da SAÍDA DA ATMOSFERA (arte do Henrique): a órbita baixa vista de cima do
   // planeta, com o arco de atmosfera ainda aceso embaixo. Entra só nos ~6.5s de zero-G entre a
@@ -1057,23 +1396,6 @@ const ART: Record<string, string> = {
   carcaca2: 'sprites/carcaca-2.png',
   carcaca3: 'sprites/carcaca-3.png',
 
-  // ⚠️ OS DESTROÇOS BIOMECÂNICOS que muram a saída (cutscene 3, 2ª volta). Eles substituem
-  // `asteroid`/`asteroid2`/`asteroid3` com `setTint(0x39415c)` — três pedras genéricas de 24px
-  // esticadas 2,5× e pintadas de azul. Na descrição do Henrique: restos de fuselagem com traços
-  // biomecânicos, ossos envoltos de tecnologia e carne, que é o padrão que a arte do jogo já tem.
-  //
-  // ⚠️ O TAMANHO E A COR ESTÃO ASSADOS NOS ARQUIVOS (scripts/_cut3/_instalar-destrocos.mjs): a
-  // cena desenha em escala 1 e sem tint nenhum.
-  //
-  // ⚠️ E A CHAVE É `entulho`, NÃO `destroco`. O jogo JÁ TEM `destroco`/`destroco2`/`destroco3`
-  // (linha ~498): o casco rasgado à deriva que as Fases 2 e 3 cospem como perigo
-  // (`DebrisSystem.HAZARDS`). Usar aquele nome aqui sobrescreveu a arte deles em disco antes de o
-  // typecheck acusar a chave duplicada. Nome de asset novo se confere ANTES de escrever no disco.
-  entulho1: 'sprites/entulho-1.png',
-  entulho2: 'sprites/entulho-2.png',
-  entulho3: 'sprites/entulho-3.png',
-  entulho4: 'sprites/entulho-4.png',
-
   // ⚠️ A GARGANTA — a criatura que substituiu o portão (2ª volta da Fatia 6, 2026-09-04).
   //
   // O portão foi reprovado no teste jogado por DUAS coisas somadas: sem MOLDURA (colado sobre
@@ -1103,6 +1425,12 @@ const ART: Record<string, string> = {
   // paintBgF2: 480×270, posicionada em y=-27. Ela SEGUE o nebulaDim (some quando a nuvem abre).
   paintBgF3: 'sprites/paint-bg-f3.png',
 
+  // O CÉU DO CASCO (08/11, spec 2026-11-08-cenario-casco-arena): a pintura do Ato 1 escurecida (o nível 2, escolha dele)
+  // e as nuvens à deriva recortadas dela (`scripts/_cenario/_f3-ceu-assar.mjs`). Atrás da chave `?cenario=novo`.
+  f3Ceu: 'sprites/f3casco/ceu.png',
+  f3NuvemLonge: 'sprites/f3casco/nuvem-longe.png',
+  f3NuvemPerto: 'sprites/f3casco/nuvem-perto.png',
+
   // A AURORA nítida (cutscene 1): ~192px exibida ×2 inteira. O `carrier` antigo é o fallback.
   // O estático É o quadro 0 da animação (mesma caixa união — install-anim.mjs), então
   // estático e animação nunca saltam entre si.
@@ -1127,18 +1455,65 @@ export class BootScene extends Phaser.Scene {
     this.load.on('loaderror', (file: Phaser.Loader.File) => {
       console.info(`[art] '${file.key}' ausente — usando placeholder.`);
     });
+    // the bar of the loading screen (block M4, `src/carregamento.ts`)
+    this.load.on('progress', (p: number) => carregou('mundo', p));
 
     for (const [key, path] of Object.entries(ART)) this.load.image(key, path);
 
     for (const [key, sheet] of Object.entries(SHEETS)) {
       this.load.spritesheet(key, sheet.path, { frameWidth: sheet.w, frameHeight: sheet.h });
     }
+    // AS EXPLOSÕES (09/11, bloco I, etapa 1): a folha de COR e a de LUZ de cada tipo × zona × tamanho, em grade, pelo
+    // manifesto gerado (`scripts/_i/_explosoes-assar.mjs`). O `Fx` as escolhe pelo material de quem explode.
+    for (const f of Object.values(FOLHAS_EXPLOSAO)) {
+      this.load.spritesheet(f.chave, f.arq, { frameWidth: f.cel, frameHeight: f.cel });
+      this.load.spritesheet(f.luz, f.arqLuz, { frameWidth: f.cel, frameHeight: f.cel });
+    }
+    // THE HANGAR THAT COMES DOWN in cutscene 3: pieces of his own painting, broken (`scripts/_cut3/_assar-destrocos.py`)
+    for (const d of Object.values(DESTROCOS_HANGAR)) this.load.spritesheet(d.chave, d.arq, { frameWidth: d.w, frameHeight: d.h });
+    this.load.spritesheet(CASCALHO_HANGAR.chave, CASCALHO_HANGAR.arq, { frameWidth: CASCALHO_HANGAR.cel, frameHeight: CASCALHO_HANGAR.cel });
 
-    this.load.audio('stage1', 'audio/stage1.mp3');
-    this.load.audio('boss', 'audio/boss.mp3');
+    // AS HABILIDADES DA SERPENTE (02/11 — `scripts/_serpente/_hab-instalar.mjs`): uma folha de quadros de 256² (8
+    // colunas) por conjunto, e as veias, a sombra e as máscaras de luz dele; as máscaras de luz dos idles no tamanho do
+    // quadro do idle. O `Tocador` mostra o quadro i de um conjunto pela folha (`serpenteHab_<chave>`, quadro i).
+    for (const [k, c] of Object.entries(CONJUNTOS)) {
+      const q = { frameWidth: 256, frameHeight: 256 };
+      this.load.spritesheet(`serpenteHab_${k}`, `sprites/serpente-hab/${k}.png`, q);
+      this.load.spritesheet(`serpenteHabVeias_${k}`, `sprites/serpente-hab/${k}-veias.png`, q);
+      if (c.sombra) this.load.spritesheet(`serpenteHabSombra_${k}`, `sprites/serpente-hab/${k}-sombra.png`, q);
+      for (const cor of c.luzes) this.load.spritesheet(`serpenteHabLuz_${cor}_${k}`, `sprites/serpente-hab/${k}-luz-${cor}.png`, q);
+    }
+    for (const F of ['A', 'B'] as const) {
+      const q = { frameWidth: IDLE_HAB[F].quadro.w, frameHeight: IDLE_HAB[F].quadro.h };
+      for (const cor of IDLE_HAB[F].luzes) this.load.spritesheet(`serpenteHabLuz_${cor}_idle${F}`, `sprites/serpente-hab/idle${F}-luz-${cor}.png`, q);
+    }
+
+    // O mapa das luzes e da cachoeira do horizonte da F1 (`scripts/_g/_camadas-f1.mjs`).
+    this.load.json('f1-dados', 'sprites/f1/dados.json');
+    this.load.json('f1-invasao', 'sprites/f1/invasao.json');
+    this.load.json('f1-chefe', 'sprites/f1/chefe.json');
+    this.load.json('f1-chao', 'sprites/f1/chao.json');
+    this.load.json('f1-morte', 'sprites/f1/morte.json');
+    this.load.json('f1-caverna', 'sprites/f1/caverna.json');
+    this.load.json('f1-aranha-dados', 'sprites/f1/aranha.json');
+
+    // O PRIMEIRO PLANO DA F4 (17/10, ver `PrimeiroPlanoF4`): 44 silhuetas de tamanhos diferentes num ATLAS só — uma
+    // sheet de célula fixa não as comporta. Empacotado por `scripts/_polimento/_instalar-frente-f4.mjs`.
+    this.load.atlas('f4Frente', 'sprites/f4-frente.png', 'sprites/f4-frente.json');
+    // O DESTROÇO DA F4 (17/10, item 8): o casco da frota ENGOLIDO, a pele do `destroco` na F4 (ver `STAGE_4_SKIN` do
+    // `DebrisSystem`); e os ossos e coágulos da DERIVA, a camada de trás (ver `DerivaF4`). Mesmo empacotador.
+    // ⚠️ A CHAVE NÃO É `f4Destroco`: esse nome já é a folha dos cacos do esfíncter (SHEETS, acima).
+    this.load.atlas('f4Engolido', 'sprites/f4-engolido.png', 'sprites/f4-engolido.json');
+    this.load.atlas('f4Deriva', 'sprites/f4-deriva.png', 'sprites/f4-deriva.json');
+
+    // (the soundtrack is not loaded here: `Music` streams it from its files)
+    // THE SOUND EFFECTS (block SOUND, 15/11): every sound of the catalogue, ogg with the m4a fallback (Safari).
+    // (the living world of each stage is brought when the stage opens: `Som.trazer`)
+    for (const [nome, d] of Object.entries(SONS)) if (!d.sobDemanda) this.load.audio(chaveSom(nome), [`sfx/${d.arquivo}.ogg`, `sfx/${d.arquivo}.m4a`]);
   }
 
   create(): void {
+    Som.iniciar(this.sound, this.cache.audio);
     // Placeholder só para quem ainda não tem arte real. A arte entra asset por asset.
     const fallback: Record<string, () => void> = {
       ship: () => this.makeShip(),
@@ -1149,8 +1524,6 @@ export class BootScene extends Phaser.Scene {
       spire: () => this.makeSpire(),
       boss: () => this.makeBoss(),
       mtnFar: () => this.makeRidge('mtnFar', COLORS.bgMid, 22, 7),
-      mtnMid: () => this.makeRidge('mtnMid', COLORS.bgFar, 30, 11),
-      groundTile: () => this.makeGroundTile(),
 
       // O cinturão da Fase 2. Estes SÃO placeholders de piloto: a arte do PixelLab está por
       // vir, e por isso eles têm que passar pela guarda `!textures.exists` como todo o resto.
@@ -1159,8 +1532,6 @@ export class BootScene extends Phaser.Scene {
       mina: () => this.makeMine(),
       capitania: () => this.makeCapitania(),
       carrier: () => this.makeCarrier(),
-      // O míssil da torre de solo — placeholder até a arte do PixelLab entrar com esta chave.
-      missile: () => this.makeMissile(),
 
       // ⚠️ O LEVIATÃ E A LUA ENTRARAM AQUI, e o Leviatã por pouco não custou a arte nova dele.
       //
@@ -1195,8 +1566,15 @@ export class BootScene extends Phaser.Scene {
     this.makeFogBand();
     this.makeGodRay();
     this.registerAnims();
+    // As peças do chão da F1 (rodada 6 do bloco G): os quadros das luzes assadas e a boca de cada torre.
+    registrarPecasF1(this);
 
-    this.scene.start('Menu');
+    // THE LOADING SCREEN (15/11, block M4): the bar completes, the ship leaves and the screen goes dark; the menu
+    // starts under it, and the screen is taken off once the menu has drawn.
+    void carregamentoAcabou().then(() => {
+      this.scene.start('Menu');
+      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => this.game.events.once(Phaser.Core.Events.POST_RENDER, tirarCarregamento));
+    });
   }
 
   /**
@@ -1261,23 +1639,6 @@ export class BootScene extends Phaser.Scene {
 
     g.fillPoints(pts, true);
     g.generateTexture(key, w, 64);
-    g.destroy();
-  }
-
-  /** Tile de solo 16×16, costurável — o mesmo formato do tileset do PixelLab. */
-  private makeGroundTile(): void {
-    const g = this.make.graphics({ x: 0, y: 0 }, false);
-
-    g.fillStyle(COLORS.metalDark, 1);
-    g.fillRect(0, 0, 16, 16);
-    g.fillStyle(COLORS.bgFar, 1);
-    g.fillRect(0, 0, 16, 2);
-
-    g.fillStyle(COLORS.bgDeep, 1);
-    g.fillRect(3, 6, 2, 2);
-    g.fillRect(11, 10, 2, 2);
-
-    g.generateTexture('groundTile', 16, 16);
     g.destroy();
   }
 
@@ -1454,43 +1815,6 @@ export class BootScene extends Phaser.Scene {
     g.fillRect(2, 2, 8, 1);
     g.fillRect(2, 9, 8, 1);
     g.generateTexture('pickup', 12, 12);
-    g.destroy();
-  }
-
-  /**
-   * MÍSSIL 16×6 — o tiro das torres de solo da Fase 1.
-   *
-   * ALONGADO de propósito: a leitura que o Henrique pediu é "míssil", e a 384×216 quem diz isso
-   * é a silhueta comprida com nariz e empenas, não a cor. Aponta para a DIREITA (convenção de
-   * todos os sprites); o TerrainSystem o gira para alinhar com o vetor de voo, e a fumaça de
-   * exaustão sai por trás. NÃO é teleguiado — o número de balanceamento é o mesmo do traçante
-   * que ele substitui (só a leitura mudou).
-   */
-  private makeMissile(): void {
-    const g = this.make.graphics({ x: 0, y: 0 }, false);
-
-    // Corpo tubular.
-    g.fillStyle(COLORS.metalMid, 1);
-    g.fillRect(3, 1, 10, 4);
-    g.fillStyle(COLORS.metalLight, 1);
-    g.fillRect(3, 1, 10, 1);
-
-    // Nariz — magenta: a cor de quem atira (o inimigo), lida antes da forma.
-    g.fillStyle(COLORS.enemyBright, 1);
-    g.fillTriangle(13, 0, 16, 3, 13, 6);
-
-    // Empenas na cauda.
-    g.fillStyle(COLORS.metalDark, 1);
-    g.fillTriangle(3, 1, 3, 0, 6, 1);
-    g.fillTriangle(3, 5, 3, 6, 6, 5);
-
-    // Bocal escuro + brasa do motor.
-    g.fillStyle(COLORS.enemyDark, 1);
-    g.fillRect(2, 2, 1, 2);
-    g.fillStyle(COLORS.hotBright, 1);
-    g.fillRect(0, 2, 2, 2);
-
-    g.generateTexture('missile', 16, 6);
     g.destroy();
   }
 
@@ -1675,21 +1999,30 @@ export class BootScene extends Phaser.Scene {
     // Nascendo no quadro do `bolt2`, o corpo que o `release` devolve já é o certo, não há
     // `setSize` nenhum, e a caixa fica PROVADAMENTE igual à de antes desta mudança — que é o
     // único jeito de trocar a arte de um chefe já balanceado sem reabrir o balanceamento.
-    tex('shotVeneno', 13, 9, (g) => {
-      g.fillStyle(0x60f088, 0.18);
-      g.fillCircle(8, 4, 4);
-      g.fillStyle(0x07120c, 1); // a borda: o que a separa do próprio bicho
-      g.fillEllipse(8, 4, 10, 9);
-      g.fillStyle(0x2f7a52, 1);
-      g.fillEllipse(8, 4, 8, 7);
-      g.fillStyle(0x60f088, 1);
-      g.fillEllipse(8, 4, 6, 5);
-      // A CAUDA: o rastro do cuspe, afinando para trás. É o que separa "gota lançada" de "bola".
-      g.fillStyle(0x50b080, 0.8);
-      g.fillTriangle(5, 2, 5, 6, 0, 4);
-      g.fillStyle(0xe8fff0, 1); // o núcleo: quase branco, e é ele que carrega a leitura
-      g.fillEllipse(9, 4, 4, 4);
-    });
+    // CADA CABEÇA NA SUA COR (29/10, S1b — ele: *"Cada cabeça atira de uma cor, a cabeça azul, verde e ambar têm tiros
+    // com as suas cores"*). A mesma gota, o mesmo quadro 13×9 (o corpo do `bolt2`, ver acima), três paletas: a VERDE
+    // de sempre (a cabeça do meio); a AZUL da ciano — ⚠️ um azul FUNDO (~230°), nunca o ciano da arte, que é quase o
+    // `playerBright` (`#3ee0f0`) da nave e leria como tiro do jogador; e a ÂMBAR da laranja. Borda quase preta e núcleo
+    // quase branco nas três: a leitura é a luminância, a cor só diz de qual cabeça veio.
+    const gota = (key: string, c: { brilho: number; borda: number; meio: number; corpo: number; cauda: number; nucleo: number }): void =>
+      tex(key, 13, 9, (g) => {
+        g.fillStyle(c.brilho, 0.18);
+        g.fillCircle(8, 4, 4);
+        g.fillStyle(c.borda, 1); // a borda: o que a separa do próprio bicho
+        g.fillEllipse(8, 4, 10, 9);
+        g.fillStyle(c.meio, 1);
+        g.fillEllipse(8, 4, 8, 7);
+        g.fillStyle(c.corpo, 1);
+        g.fillEllipse(8, 4, 6, 5);
+        // A CAUDA: o rastro do cuspe, afinando para trás. É o que separa "gota lançada" de "bola".
+        g.fillStyle(c.cauda, 0.8);
+        g.fillTriangle(5, 2, 5, 6, 0, 4);
+        g.fillStyle(c.nucleo, 1); // o núcleo: quase branco, e é ele que carrega a leitura
+        g.fillEllipse(9, 4, 4, 4);
+      });
+    gota('shotVeneno', { brilho: 0x60f088, borda: 0x07120c, meio: 0x2f7a52, corpo: 0x60f088, cauda: 0x50b080, nucleo: 0xe8fff0 });
+    gota('shotVenenoAzul', { brilho: 0x5878ff, borda: 0x070a1c, meio: 0x2a3c9c, corpo: 0x5878ff, cauda: 0x4660d0, nucleo: 0xe8ecff });
+    gota('shotVenenoAmbar', { brilho: 0xffa040, borda: 0x160c04, meio: 0x8a4a14, corpo: 0xffa040, cauda: 0xd08030, nucleo: 0xfff2dc });
   }
 
   private makeShots(): void {

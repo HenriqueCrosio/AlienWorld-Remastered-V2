@@ -1,4 +1,8 @@
 import Phaser from 'phaser';
+import { ligarPausa } from '../pausa/abrirPausa';
+import { RAPIDO, avancoRapido } from '../pausa/avancoRapido';
+import { claraoDe } from '../systems/clarao/Clarao';
+import { CLARAO } from '../systems/clarao/claraoRegras';
 import { COLORS, GAME_WIDTH, GAME_HEIGHT } from '../config';
 import { Starfield } from '../Starfield';
 import { Parallax } from '../Parallax';
@@ -8,7 +12,13 @@ import { Fx } from '../systems/Fx';
 import { Atmosfera } from '../systems/atmosfera/Atmosfera';
 import { PERFIS } from '../systems/atmosfera/perfis';
 import { Music } from '../systems/Music';
-import { SHIPS, DEFAULT_SHIP, ROSTER_DOCA } from '../ships';
+import { tocarFundo } from '../som/AmbienteDaFase';
+import { lugarDaCena } from '../som/acustica';
+import { CenaViva } from '../som/MundoVivo';
+import { Som, type Laco } from '../som/Som';
+import { daNaveNaCena, naveDoSom, somDaNave, type NaveSom } from '../som/somDaNave';
+import { SHIPS, DEFAULT_SHIP, ROSTER_DOCA, naveEscolhida, visualDaNave } from '../ships';
+import { mesaDaCutscene, resetDaAlien } from '../cartas';
 import { ShipPanel } from '../ui/ShipPanel';
 import { STAGES } from '../systems/StageDirector';
 import type { HandlingMode } from './GameScene';
@@ -16,6 +26,11 @@ import type { HandlingMode } from './GameScene';
 // e rocha desta pintura leem claros mas neutros; matiz quente + saturação é o que isola uma
 // lâmpada de um parafuso batendo luz). Coordenadas em espaço de ARTE — `criarLuzes()` converte.
 import docaLuzes from '../data/doca-luzes.json';
+
+/** ms: the track fading out as a cutscene between stages opens (20/11: silence, only the effects and the place). */
+const SAI_A_TRILHA_MS = 1500;
+/** ms: his bed of the cutscene coming in as the track leaves (20/11). */
+const ENTRA_O_FUNDO_MS = 2000;
 
 /** Uma rocha ancorada: o sprite + o ponto da doca em que o cabo dela prende. */
 interface Amarra {
@@ -85,6 +100,14 @@ export class Interlude2Scene extends Phaser.Scene {
   private score = 0;
   private handling: HandlingMode = 'diegetico';
   private naveId: string = DEFAULT_SHIP;
+  /** THE SOUND (block SOUND, sheet 7): the ship's own engine while it flies in (it stops on the pad) */
+  private somMotor: Laco | null = null;
+  /** 03/12: the place around, alive on its own — above all while the player chooses (`regrasMundo.ts` `CENAS`) */
+  private viva: CenaViva | null = null;
+  /** which of the three ships is flying (the landing, the departure are its own) */
+  private get naveSom(): NaveSom {
+    return naveDoSom(this.naveId, naveEscolhida(this.registry).modelo);
+  }
   private proxima = 3;
   private done = false;
   private t = 0;
@@ -142,7 +165,9 @@ export class Interlude2Scene extends Phaser.Scene {
   // ser rebalanceado e enxugado (passe de balanceamento), e o Henrique pediu explicitamente que o
   // ponto ficasse pronto para a troca, para não virar retrabalho. Ver `encalharNaveDaVaga()`.
   /** O id em `SHIPS` da nave que ESTA cutscene desbloqueia. Trocar aqui, e só aqui. */
-  private static readonly NAVE_DA_VAGA = 'alien';
+  // PROTÓTIPO DAS CARTAS: a nave largada na doca é a MANTA (a linhagem alien; 25/10: a dos chifres abertos, a mesma
+  // com que o jogador sai — `SHIPS.alienigena`).
+  private static readonly NAVE_DA_VAGA = 'alienigena';
   /** X do casco na VAGA, em coords da ARTE — medido no trecho livre da laje do meio (136..228). */
   private static readonly VAGA_AX = 190;
   /** Linha da laje do MEIO, em coords da ARTE (a pista é a de BAIXO, em PAD_ROW). */
@@ -187,6 +212,14 @@ export class Interlude2Scene extends Phaser.Scene {
   }
 
   create(data: { score?: number; handling?: HandlingMode; ship?: string; stage?: number }): void {
+    Som.trocarDeCena(lugarDaCena(this.scene.key));
+    // 20/11 — THE PAUSE BETWEEN STAGES (him: *"as cutscenes entre as fases eu quero o silêncio [...] só ocorra os efeitos e
+    // ambientação. É a pausa que o jogador precisa entre as fases para começar com a música de cada fase"*): the track
+    // that came in (the stage's, or the menu's through the dev shortcut) leaves as the cutscene opens
+    Music.stop(this, SAI_A_TRILHA_MS);
+    // HIS bed (20/11, `amb.cut.espaco`): the deep space hum under the effects (him: *"dá essa vibração bem grave para
+    // complementar os efeitos"*); it dies with the scene, like every loop
+    tocarFundo('amb.cut.espaco', ENTRA_O_FUNDO_MS);
     this.score = data.score ?? 0;
     this.handling = data.handling ?? 'diegetico';
     // A nave com que ele CHEGOU. Se ele não trocar nada, é com ela que ele segue — a escolha
@@ -194,6 +227,8 @@ export class Interlude2Scene extends Phaser.Scene {
     this.naveId = SHIPS[data.ship ?? ''] ? data.ship! : DEFAULT_SHIP;
     this.proxima = data.stage ?? 3;
     this.done = false;
+    avancoRapido(this, 1);
+    ligarPausa(this, { tipo: 'cutscene', pular: () => this.pular(), sair: () => this.sair(), podeAbrir: () => !this.done });
     this.panel = null;
     this.amarras = [];
     this.luzes = [];
@@ -249,8 +284,8 @@ export class Interlude2Scene extends Phaser.Scene {
     this.encalharNaveDaVaga();
 
     // A nave que chega é a ESCOLHIDA na Aurora (this.naveId) — a doca não pode desmentir a
-    // escolha que o jogador fez uma fase atrás.
-    const chegada = SHIPS[this.naveId];
+    // escolha que o jogador fez uma fase atrás (a humana, no modelo e na pintura do hangar).
+    const chegada = visualDaNave(this.naveId, naveEscolhida(this.registry));
     const chegadaTex = this.textures.exists(chegada.texture) ? chegada.texture : 'ship';
     this.ship = this.add.sprite(-30, 70, chegadaTex).setDepth(Interlude2Scene.DEPTH_NAVE);
     const chegadaAnim = chegadaTex === chegada.texture ? (chegada.anim ?? 'ship-thrust') : 'ship-thrust';
@@ -533,6 +568,7 @@ export class Interlude2Scene extends Phaser.Scene {
     const dt = delta / 1000;
     this.t += dt;
     this.atm.update(dt);
+    this.viva?.quadro(dt);
 
     this.starfield.update(dt);
     // Devagar: a nave está em aproximação, não em fuga. (Só roda de fato sem a pintura — é o
@@ -612,11 +648,18 @@ export class Interlude2Scene extends Phaser.Scene {
 
   private roteiro(): void {
     this.placar();
+    // THE SOUND (block SOUND, sheet 7): the ship's own engine while it flies in; the autopilot
+    this.somMotor = Som.laco(somDaNave(this.naveSom, 'motor'), 0.8);
+    // 03/12 — a dock with someone still in it: the docking computer, the old miner who answers; the cables holding the rocks; and the living ship breathing on the slab while the player decides
+    this.viva = new CenaViva('Interlude2', this.naveSom);
+    this.time.delayedCall(800, () => !this.done && Som.assimQue('mundo.cut.dRadio2'));
+    this.time.delayedCall(3500, () => !this.done && Som.assimQue('mundo.cut.dRadio1'));
 
     this.time.delayedCall(2300, () => {
       if (this.done) return;
       this.aviso('PILOTO AUTOMÁTICO · ENGATADO', COLORS.hotBright);
-      this.cameras.main.flash(160, 255, 212, 71);
+      Som.tocar('cut.piloto');
+      claraoDe(this).largada(0xffd447, 160);
     });
 
     // A CENA É ESTÁTICA — quem chega é a NAVE, não a doca. A doca (e as âncoras/rochas que
@@ -669,6 +712,7 @@ export class Interlude2Scene extends Phaser.Scene {
     if (this.done) return;
 
     this.aviso('DOCA KEPLER-9 · MINERAÇÃO', COLORS.hot);
+    Som.tocar(daNaveNaCena('cut.pouso.descida', this.naveSom), { x: this.ship.x, xFim: 150 });
 
     // O alvo é o MEIO DA PISTA, calculado da arte — não um número escolhido a olho.
     const alvoX =
@@ -686,6 +730,11 @@ export class Interlude2Scene extends Phaser.Scene {
       onComplete: () => {
         this.fx.hit(this.ship.x, this.ship.y + 6);
         this.cameras.main.shake(140, 0.004);
+        Som.tocar(daNaveNaCena('cut.pouso.toque', this.naveSom), { x: this.ship.x });
+        this.time.delayedCall(480, () => !this.done && Som.tocar('mundo.cut.aTrava', { x: this.ship.x, forca: 0.85 }));
+        this.viva?.vai(this.naveDaVaga ? 'cut.doca' : 'cut.doca.vazia');
+        this.somMotor?.parar(500);
+        this.somMotor = null;
         this.escolha();
       },
     });
@@ -699,16 +748,40 @@ export class Interlude2Scene extends Phaser.Scene {
    */
   private escolha(): void {
     if (this.done) return;
+    // a escolha é sempre no relógio normal (o PULAR da pausa a alcança correndo, e para aqui)
+    avancoRapido(this, 1);
 
-    this.aviso('DOCA KEPLER-9 · SELECIONE SUA NAVE', COLORS.playerBright);
-
+    // PROTÓTIPO DAS CARTAS: a alien está AQUI, largada na doca. O painel oferece o CERTO e o INCERTO:
+    // - ficar na humana → a carta normal da conquista (≥1 Rara);
+    // - trocar para a alien → o RESET: a mão inteira volta e é refeita em mesas aleatórias, +1 extra.
+    this.aviso('DOCA KEPLER-9 · UMA NAVE ALIEN FOI DEIXADA AQUI', COLORS.playerBright);
     this.panel = new ShipPanel(
       this,
       ROSTER_DOCA,
       (t, c) => this.aviso(t, c),
-      (id) => this.escolher(id),
-      () => this.sair(),
+      (id) => {
+        this.panel?.destroy();
+        this.panel = null;
+        if (id === 'alienigena') {
+          resetDaAlien(this, () => this.escolher(id), () => this.sair());
+        } else {
+          mesaDaCutscene(this, 'CONQUISTA · A CAPITÂNIA', { fase: 3, garante: 'rara' }, () => this.escolher(id), () =>
+            this.sair(),
+          );
+        }
+      },
+      // o ESC é da PAUSA (14/11): o painel não sai mais sozinho para o menu
+      () => {},
     );
+  }
+
+  /**
+   * PULAR A CENA (14/11, bloco M1), pela janela da pausa — a cena não tem TECLA de pular, de propósito. A cena corre
+   * RÁPIDA até a escolha (pular nunca custa uma carta) e, depois dela, até a fase seguinte.
+   */
+  private pular(): void {
+    if (this.done) return;
+    avancoRapido(this, RAPIDO);
   }
 
   private sair(): void {
@@ -734,7 +807,7 @@ export class Interlude2Scene extends Phaser.Scene {
    * campo, e quem toca por último ganha.
    */
   private trocarNave(id: string): void {
-    const nave = SHIPS[id];
+    const nave = visualDaNave(id, naveEscolhida(this.registry));
     if (!this.textures.exists(nave.texture)) return;
 
     const s = this.ship as Phaser.GameObjects.Sprite;
@@ -755,14 +828,17 @@ export class Interlude2Scene extends Phaser.Scene {
     // jogador decolaria pilotando a nave alienígena com uma cópia dela ainda pousada atrás. É o
     // mesmo tipo de mentira que a animação já causou uma vez aqui (a nave escolhida não era a que
     // decolava, ver `trocarNave`) — só que em cenário.
+    this.viva?.vai('cut.doca.voo');
     if (id === Interlude2Scene.NAVE_DA_VAGA && this.naveDaVaga) {
+      // (she wakes: the first thing she says is to whoever took her)
+      Som.tocar('mundo.cut.dManta2', { x: this.naveDaVaga.x });
       this.naveDaVaga.destroy();
       this.naveDaVaga = null;
     }
 
     const nave = SHIPS[id];
     this.aviso(`${nave.name} · ARMADA`, COLORS.hotBright);
-    this.cameras.main.flash(200, 62, 224, 240);
+    claraoDe(this).sinal(this.ship.x, this.ship.y, 0x3ee0f0, CLARAO.sinal.raioNave);
 
     this.time.delayedCall(1400, () => this.destruicao());
   }
@@ -780,10 +856,27 @@ export class Interlude2Scene extends Phaser.Scene {
     if (this.done) return;
 
     this.aviso('SOBRECARGA · A DOCA VAI CAIR', COLORS.enemyBright);
-    Music.play(this, 'boss', 600);
+    // THE SOUND (sheet 7): the station's alarm; the ship's departure; the dock going down in two parts (him: "A e B na
+    // sequência ficaram bons") — the A with the chain that starts breaking it (0.9 s), the B with the cables snapping
+    // and the dock giving way (2.3 s). They overlap: the scene ends at 4.4 s, and nothing crosses a scene change.
+    Som.tocar('cut.doca.alarme');
+    // (03/12) the power goes first, the miners on the radio, and the slab tears off the rock under the chain
+    this.viva?.calar(900);
+    const em = (ms: number, n: string, op = {}): void => void this.time.delayedCall(ms, () => !this.done && Som.tocar(`mundo.cut.${n}`, op));
+    em(60, 'dSobrecarga');
+    em(350, 'dPanico');
+    em(1000, 'dRacha');
+    em(1700, 'aDetritos');
+    this.time.delayedCall(900, () => !this.done && Som.tocar('cut.doca.afunda'));
+    this.time.delayedCall(2300, () => {
+      if (this.done) return;
+      Som.tocar('cut.doca.cabos');
+      Som.tocar('cut.doca.afunda2');
+    });
 
     this.time.delayedCall(600, () => {
       if (this.done) return;
+      Som.tocar(daNaveNaCena('cut.decolagem', this.naveSom), { x: this.ship.x, xFim: GAME_WIDTH });
 
       // A nave sai para a DIREITA e para CIMA: é para lá que a Fase 3 corre.
       this.tweens.add({ targets: this.ship, x: GAME_WIDTH + 40, duration: 1700, ease: 'Sine.easeIn' });
@@ -817,8 +910,9 @@ export class Interlude2Scene extends Phaser.Scene {
         const y =
           Phaser.Math.Linear(Interlude2Scene.PAD_Y, Interlude2Scene.artToScreenY(95), t) +
           Phaser.Math.Between(-10, 10);
-        if (i % 3 === 2) this.fx.explodeBig(x, y - 10, 0.9, Interlude2Scene.DEPTH_DOCA + 3);
-        else this.fx.explode(x, y, 1.6, Interlude2Scene.DEPTH_DOCA + 3);
+        // (bloco I) a doca é metal: a cadeia em D, as grandes fechando na nuvem
+        if (i % 3 === 2) this.fx.explodeBig(x, y - 10, 0.9, Interlude2Scene.DEPTH_DOCA + 3, 'chefeFim');
+        else this.fx.explode(x, y, 1.6, Interlude2Scene.DEPTH_DOCA + 3, 'metal');
       });
     }
 
@@ -838,6 +932,7 @@ export class Interlude2Scene extends Phaser.Scene {
         this.naveDaVaga.y,
         0.8,
         Interlude2Scene.DEPTH_DOCA + 3,
+        'chefeFim',
       );
     });
 
@@ -846,7 +941,7 @@ export class Interlude2Scene extends Phaser.Scene {
       if (this.done) return;
 
       this.amarras.forEach((a, i) => {
-        this.fx.explode(a.ancoraX, a.ancoraY, 1.2, Interlude2Scene.DEPTH_DOCA + 3);
+        this.fx.explode(a.ancoraX, a.ancoraY, 1.2, Interlude2Scene.DEPTH_DOCA + 3, 'metal');
 
         this.tweens.add({
           targets: a.rocha,
@@ -867,7 +962,7 @@ export class Interlude2Scene extends Phaser.Scene {
     this.time.delayedCall(3000, () => {
       if (this.done) return;
 
-      this.cameras.main.flash(800, 255, 170, 90);
+      claraoDe(this).climax(Interlude2Scene.artToScreenX(168), Interlude2Scene.artToScreenY(155), 0xffaa5a, 800);
       // O estouro FINAL, na barriga da estação: a detonação de 128px em escala grande — é ela
       // que apaga a doca, não mais um clarão genérico de partícula. Em espaço de arte (x=168,
       // y=155) em vez de tela — a mesma posição de sempre, só que autodocumentada em vez de dois
@@ -877,6 +972,7 @@ export class Interlude2Scene extends Phaser.Scene {
         Interlude2Scene.artToScreenY(155),
         1.6,
         Interlude2Scene.DEPTH_DOCA + 3,
+        'chefeFim',
       );
 
       // A DOCA AFUNDA E APAGA — e as LUZES vão junto (`this.luzes`, ver `criarLuzes()`): sem

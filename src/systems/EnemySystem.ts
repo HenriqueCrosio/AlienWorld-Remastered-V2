@@ -1,7 +1,21 @@
 import Phaser from 'phaser';
 import { Fx } from './Fx';
+import { Som, type Laco } from '../som/Som';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { pickVariant } from '../art';
+import { PadroesDeTiro } from './PadroesDeTiro';
+import { ELITES } from '../data/numerosElites';
+import { vidaNaFase } from '../data/vidaInimigos';
+import type { ComportamentoElite, CtxElite, GanchosElite } from '../entities/elites/tipos';
+import { criarTexturasElites } from '../entities/elites/texturasProvisorias';
+import { DRONE_MINERACAO } from '../entities/elites/DroneMineracao';
+import { SENTINELA } from '../entities/elites/Sentinela';
+import { CACADOR } from '../entities/elites/Cacador';
+import { LARVA } from '../entities/elites/Larva';
+import { MOSCA, PUPA } from '../entities/elites/Pupa';
+import { TUBO } from '../entities/elites/Tubo';
+import { SONDA_COMPORTAMENTO, TEXTURA_SONDA } from '../entities/sonda/Sonda';
+import { foraDaTela } from './telaVisivel';
 
 export type EnemyKind =
   | 'drone'
@@ -10,7 +24,20 @@ export type EnemyKind =
   | 'kamikaze'
   | 'cargueiro'
   | 'aranha'
-  | 'aguaViva';
+  | 'aguaViva'
+  // Os ELITES da frente B (spec 2026-10-05-frente-b-elites-design.md).
+  | 'droneMineracao'
+  | 'sentinela'
+  // O da F3 (spec 2026-10-06-frente-b-fatia-f3-design.md, emenda de 07/10) — o único: o elite do casco saiu em 12/10.
+  | 'cacador'
+  // Os da F4 (spec 2026-10-12-frente-b-fatia-f4-design.md): a Larva Mecânica e o Tubo Pulsante…
+  | 'larva'
+  | 'tubo'
+  // …e os MIÚDOS da Larva: a pupa que ela põe e a mosca que nasce dela.
+  | 'pupa'
+  | 'mosca'
+  // the F2 (in place of the dart) and the F3: spec 2026-11-20-bloco-f-sonda
+  | 'sonda';
 
 interface EnemyDef {
   texture: string;
@@ -41,6 +68,13 @@ interface EnemyDef {
    * contrário do padrão). Ver `spawn` e o culling em `update`.
    */
   travessia?: 'vertical';
+  /** O ELITE (frente B): a máquina de estados que assume o voo e o tiro (ver `entities/elites`). */
+  elite?: ComportamentoElite;
+  /**
+   * MIÚDO: dirigido por um `ComportamentoElite`, mas NÃO é um elite — a pupa e a mosca da Larva (F4). Não atenua o
+   * primeiro plano (`temElite`).
+   */
+  miudo?: boolean;
 }
 
 /**
@@ -131,7 +165,11 @@ const DEFS: Record<EnemyKind, EnemyDef> = {
   // Um ANDADOR: entra pisando no casco do Leviatã (o y dela é cravado na linha do casco pelo
   // spawn), ESTACIONA no terço direito e cospe leques de 3 mirados. 50 HP (auditoria): grande
   // o bastante para pesar, curta o bastante para não roubar o clímax da serpente.
-  aranha: { texture: 'aranha', anim: 'aranha-walk', hp: 50, speed: 30, wave: 0, fireRate: 2.6, score: 500, scale: 0.62, tint: 0xffffff, homing: 0, spawnRate: 0 },
+  // ⚠️ 30/11: 50 → 70 (spec 2026-11-30-aranha-arena §2.4; ele: *"como elite, está sendo obliterada em fração de
+  // segundos"*, e a vida *"pode ser"*). Desde então ela é a ARENA do golfinho: o relógio da fase espera a morte dela
+  // (`seguraEm` no `STAGE_3`), então a vida pode subir sem a mão fraca perder a mesa — só leva mais tempo. Medido com a
+  // mão real na hora dela (~7/s): morre perto do fim do respiro (t72), depois do salto com o anel.
+  aranha: { texture: 'aranha', anim: 'aranha-walk', hp: 70, speed: 30, wave: 0, fireRate: 2.6, score: 500, scale: 0.62, tint: 0xffffff, homing: 0, spawnRate: 0 },
 
   // A ÁGUA-VIVA (Fase 3, Ato 1). A única coisa LENTA da nebulosa.
   //
@@ -162,6 +200,24 @@ const DEFS: Record<EnemyKind, EnemyDef> = {
   // `wave` é a gingada lateral. 264px de travessia a 34px/s = ~7,8s no quadro — tempo de sobra
   // para atirar ou desviar, que é o que a mudança comprou.
   aguaViva: { texture: 'aguaViva', anim: 'aguaviva-drift', hp: 10, speed: 34, wave: 26, fireRate: 0, score: 120, scale: 0.6, tint: 0xffffff, homing: 0, spawnRate: 0, travessia: 'vertical' },
+  // OS ELITES (frente B, spec 2026-10-05): a máquina de estados mora em `entities/elites`; `speed`/`fireRate` 0
+  // porque quem anda e atira é ela.
+  droneMineracao: { texture: 'eliteDrone', hp: ELITES.drone.hp, speed: 0, wave: 0, fireRate: 0, score: ELITES.drone.score, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: DRONE_MINERACAO },
+  sentinela: { texture: 'eliteSentinelaRoda', hp: ELITES.sentinela.hp, speed: 0, wave: 0, fireRate: 0, score: ELITES.sentinela.score, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: SENTINELA },
+  // A F3 (07/10): a LULA nasce escondida num posto — o `x`/`y` do roteiro não valem para ela (ver `Cacador.ts`).
+  cacador: { texture: 'eliteCacador', hp: ELITES.cacador.hp, speed: 0, wave: 0, fireRate: 0, score: ELITES.cacador.score, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: CACADOR },
+  // A F4: a LARVA MECÂNICA nasce dentro de um buraco, num posto — o `x`/`y` do roteiro não valem para ela (ver `Larva.ts`).
+  larva: { texture: 'eliteLarvaAPoeAnim0', hp: ELITES.larva.hp, speed: 0, wave: 0, fireRate: 0, score: ELITES.larva.score, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: LARVA },
+  // A F4: o TUBO PULSANTE vive preso à parede — o `y` do roteiro só escolhe qual (metade de cima = teto), e ele espera
+  // fora da tela um lugar entre duas mesas (ver `Tubo.ts`).
+  tubo: { texture: 'eliteTuboCPulsoAnim0', hp: ELITES.tubo.hp, speed: 0, wave: 0, fireRate: 0, score: ELITES.tubo.score, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: TUBO },
+  // A F4: os MIÚDOS da Larva. Nascem pelo `ctx.nascer` (a pupa, da Larva; a mosca, da pupa) — e, por morarem neste
+  // grupo, todas as cartas funcionam neles sem código novo (o míssil trava na pupa, o elétrico prende a mosca).
+  pupa: { texture: 'elitePupaAnim0', hp: ELITES.pupa.hp, speed: 0, wave: 0, fireRate: 0, score: ELITES.pupa.score, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: PUPA, miudo: true },
+  mosca: { texture: 'eliteMoscaAnim0', hp: ELITES.mosca.hp, speed: 0, wave: 0, fireRate: 0, score: ELITES.mosca.score, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: MOSCA, miudo: true },
+  // THE SONDA (spec 2026-11-20-bloco-f-sonda-design.md): his art, dark in the F2 (in place of the dart), rust in the F3
+  // (beside the batedores). A `miudo` with its own brain (`entities/sonda`): the path, one shot, the dodge.
+  sonda: { texture: TEXTURA_SONDA.f2, hp: 2, speed: 0, wave: 0, fireRate: 0, score: 60, scale: 1, tint: 0xffffff, homing: 0, spawnRate: 0, elite: SONDA_COMPORTAMENTO, miudo: true },
 };
 
 /**
@@ -201,7 +257,7 @@ const STAGE_2_SKIN: Partial<
     }
   >
 > = {
-  batedor: { texture: 'enemyScoutCinturao', anim: 'scout-cinturao-fly', scale: 0.28, tint: 0xffffff },
+  // (the batedor's DART skin left on 20/11: the sonda took its place in the F2 — the PNGs stay on disk)
   // 0.72 encolhe a arte (115×36, a caixa união do voo) até os 26px de ALTURA da canhoneira
   // biomec, não até os 45 de largura. A escolha é de balanceamento, não de enquadramento: o
   // jogador atira na HORIZONTAL, então quem decide "quão difícil é acertar" é o perfil VERTICAL
@@ -236,6 +292,29 @@ export class EnemySystem {
    */
   private readonly muzzleFlash: Phaser.GameObjects.Particles.ParticleEmitter;
 
+  /** Os padrões de tiro (mirado/leque/anel) sobre a piscina acima — os elites e a aranha atiram por aqui. */
+  readonly tiros: PadroesDeTiro;
+
+  /** As portas dos elites para fora (a rocha do drone, a explosão inimiga) — a cena liga em `ligarElites`. */
+  private ganchos: GanchosElite = {
+    criarRocha: () => null,
+    explodir: () => {},
+    vao: () => ({ teto: 10, chao: GAME_HEIGHT - 10 }),
+    parede: {
+      mundoDe: (x) => x,
+      telaDe: (x) => x,
+      superficie: (_x, teto) => (teto ? 10 : GAME_HEIGHT - 10),
+      faixa: () => '',
+      mesas: () => ({ timer: 0, rate: 0, vel: 0 }),
+    },
+    lugaresDeBuraco: () => [],
+    soltarEsporo: () => {},
+  };
+  /** Quantos de cada tipo já nasceram nesta cena — a `ordem` de cada um (as variações da F4 alternam por ela). */
+  private readonly nascidos = new Map<EnemyKind, number>();
+  /** A nave, guardada no `update` — o `iniciar` de um elite nasce no `spawn`, que não a recebe. */
+  private alvo: Phaser.Physics.Arcade.Sprite | null = null;
+
   constructor(
     private readonly scene: Phaser.Scene,
     /** A FASE atual (`GameScene.stage.id`) — só usada para a pele por fase (ver `STAGE_2_SKIN`). */
@@ -251,6 +330,8 @@ export class EnemySystem {
       // descartado em silêncio é uma luta mais fácil do que a desenhada.
       maxSize: 128,
       allowGravity: false,
+      // Depth 1 (07/10): a TINTA da lula (0,5) fica por cima dos inimigos e POR BAIXO de todo tiro (spec F3 §2.3).
+      createCallback: (o) => (o as Phaser.Physics.Arcade.Sprite).setDepth(1),
     });
 
     // O rosa claro é o mesmo do flash de dano do jogador (0xff7aa8) — a família de cor já
@@ -265,10 +346,49 @@ export class EnemySystem {
         emitting: false,
       })
       .setDepth(40);
+    this.tiros = new PadroesDeTiro(this.enemyBullets, this.muzzleFlash);
+    criarTexturasElites(scene);
+  }
+
+  /** Há um ELITE vivo em cena? (a cena atenua o primeiro plano enquanto houver — `Parallax.setForegroundElite`) */
+  temElite(): boolean {
+    return this.enemies.getChildren().some((o) => {
+      const e = o as Phaser.Physics.Arcade.Sprite;
+      const def = DEFS[e.getData('kind') as EnemyKind];
+      return e.active && def?.elite !== undefined && !def.miudo && e.x < GAME_WIDTH + 40;
+    });
+  }
+
+  /** A cena liga as portas dos elites (a rocha do drone, a explosão inimiga) — ver `GanchosElite`. */
+  ligarElites(g: GanchosElite): void {
+    this.ganchos = g;
+  }
+
+  private ctxElite(alvo: Phaser.Physics.Arcade.Sprite): CtxElite {
+    return { scene: this.scene, alvo, tiros: this.tiros, ganchos: this.ganchos, nascer: (kind, x, y) => this.spawn(kind, y, x), fase: this.stageId };
+  }
+
+  /** Este inimigo está INTOCÁVEL agora? (a lula escondida) — `GameScene.ferirInimigo`. */
+  intocavel(e: Phaser.Physics.Arcade.Sprite): boolean {
+    // 04/12: what is not on the screen is not hit — nor by the cards, nor by the bomb (`telaVisivel.ts`)
+    if (e.body && foraDaTela(e.body as Phaser.Physics.Arcade.Body)) return true;
+    const def = DEFS[e.getData('kind') as EnemyKind];
+    return def?.elite?.intocavel?.(e) ?? false;
+  }
+
+  /** O RABO do Leviatã chegou (F3): cada elite vivo decide (a lula some de vez — spec F3 §2.2). */
+  aoRabo(): void {
+    const alvo = this.alvo;
+    for (const obj of [...this.enemies.getChildren()]) {
+      const e = obj as Phaser.Physics.Arcade.Sprite;
+      if (!e.active) continue;
+      const def = DEFS[e.getData('kind') as EnemyKind];
+      def?.elite?.aoRabo?.(e, this.ctxElite(alvo ?? e));
+    }
   }
 
   /** `x` só é passado quando um inimigo PARE outro (o cargueiro cospe drones de dentro de si). */
-  spawn(kind: EnemyKind, y: number, x = GAME_WIDTH + 16): void {
+  spawn(kind: EnemyKind, y: number, x = GAME_WIDTH + 16): Phaser.Physics.Arcade.Sprite {
     const def = DEFS[kind];
 
     // A aranha ANDA — o y dela não é do roteiro, é da FÍSICA: os pés na linha do casco
@@ -346,13 +466,27 @@ export class EnemySystem {
     e.body!.setSize(e.width * 0.6, e.height * 0.55);
 
     e.setData('kind', kind);
-    e.setData('hp', def.hp);
+    // 28/11 — THE LIFE LADDER (`data/vidaInimigos.ts`): the batedor and the sonda climb phase by phase; the rest keep
+    // `def.hp`.
+    const hp = vidaNaFase(kind, this.stageId, def.hp);
+    e.setData('hp', hp);
+    // A vida cheia: os DESTROÇOS (26/10) medem os limiares das lascas por ela.
+    e.setData('hpMax', hp);
     e.setData('score', def.score);
     // Guardado para restaurar depois do flash branco de dano.
     // O tint DA PELE, não o do DEFS: é este valor que o flash branco de dano restaura ao
     // terminar (ver `damage`), e restaurar o do DEFS repintaria a arte do cinturão no 1º tiro.
     e.setData('tint', tint);
     e.setData('baseY', y);
+    // Os ESTADOS das cartas (queimando, eletrificado): o slot é reciclado, e um inimigo que morreu queimando há menos de
+    // 2s faria o próximo nascer em chamas.
+    e.setData('queimaAte', 0);
+    e.setData('eletrificadoAte', 0);
+    e.setData('eletricoImuneAte', 0);
+    e.setData('anelDesde', 0);
+    e.setData('anelAte', 0);
+    e.setData('tranco', 0);
+    e.setData('trancoPronto', 0);
     e.setData('t', Phaser.Math.FloatBetween(0, Math.PI * 2));
     // Espera antes do PRIMEIRO tiro: uma canhoneira não dispara no frame em que aparece.
     e.setData('cooldown', Phaser.Math.FloatBetween(1.2, 2.0));
@@ -390,6 +524,8 @@ export class EnemySystem {
     // O primeiro sai cedo (0,3–1,1s): a criatura tem ~7,8s de tela, e um estalo que só aparece
     // depois de metade da travessia chega tarde para mudar a decisão de quem vai passar por ela.
     if (kind === 'aguaViva') e.setData('estalo', Phaser.Math.FloatBetween(0.3, 1.1));
+    // the kamikaze's lock sounds ONCE, when it enters the screen (the pool reuses the sprite: reset here)
+    e.setData('travou', false);
 
     if (kind === 'aguaViva' && e.preFX) {
       const glow = e.preFX.addGlow(0x35b6ea, 0, 0, false, 0.1, 10);
@@ -415,9 +551,81 @@ export class EnemySystem {
       // aqui — quem sabe que morreu é o morto.
       e.once('destroy', () => pulso.remove());
     }
+
+    // A ORDEM de nascimento do tipo (0, 1, 2…): as variações de arte da F4 alternam por ela (`varianteDe`).
+    const ordem = this.nascidos.get(kind) ?? 0;
+    this.nascidos.set(kind, ordem + 1);
+    e.setData('ordem', ordem);
+
+    // O ELITE monta o próprio estado (e o drone, a rocha dele). Antes do 1º `update` não há nave guardada — o
+    // `iniciar` não mira ninguém, então o próprio sprite serve de alvo nesse instante.
+    if (def.elite) def.elite.iniciar(e, this.ctxElite(this.alvo ?? e));
+    return e;
+  }
+
+  /**
+   * O ELETRIFICADO (carta Elétrico, spec do catálogo §4.1b): congela movimento E tiro por `ms`. Chamado de novo
+   * enquanto travado, só ESTENDE — a velocidade guardada é a de antes do 1º choque, não o zero do travamento.
+   */
+  travar(e: Phaser.Physics.Arcade.Sprite, ms: number): void {
+    const agora = this.scene.time.now;
+    const ate = (e.getData('travadoAte') as number | undefined) ?? 0;
+    const body = e.body as Phaser.Physics.Arcade.Body;
+    if (ate <= agora) e.setData('velAntes', { x: body.velocity.x, y: body.velocity.y });
+    e.setData('travadoAte', Math.max(ate, agora + ms));
+    body.setVelocity(0, 0);
+    body.setAcceleration(0, 0);
+  }
+
+  /**
+   * O TRANCO (carta Tiro Pesado, 04/10 — ele: *"o eletrificado pausa o movimento e o tiro pesado dá uma jogada para
+   * trás"*): soma `dx` px ao recuo pendente, que o `update` gasta em ~0,15s (rápido no começo, assentando no fim — um
+   * tranco, não um teleporte). Mexe na POSIÇÃO, não na velocidade: o roteiro de cada inimigo reescreve a velocidade,
+   * e o recuo sumiria no quadro seguinte. Vale também travado (o eletrificado leva o tranco parado).
+   */
+  empurrar(e: Phaser.Physics.Arcade.Sprite, dx: number): void {
+    e.setData('tranco', ((e.getData('tranco') as number | undefined) ?? 0) + dx);
+    // (30/11: quando — a aranha volta ao lugar dela só depois que o tranco solta; ver `updateAranha`)
+    e.setData('empurradaEm', this.scene.time.now);
+  }
+
+  /**
+   * O golpe que veio de (deX, deY) é BLOQUEADO? (o escudo da Sentinela, spec frente B §2.2). Quem fere inimigo
+   * pergunta aqui antes — `GameScene.ferirInimigo`, o caminho único do tiro, da bomba e das cartas.
+   */
+  bloqueia(e: Phaser.Physics.Arcade.Sprite, deX: number, deY: number, dano: number): boolean {
+    const def = DEFS[e.getData('kind') as EnemyKind];
+    return def?.elite?.bloqueia?.(e, deX, deY, dano) ?? false;
+  }
+
+  /** THE SWARM (block SOUND, sheet 4): ONE buzz loop for all the flies, its level following how many are alive. */
+  private enxame: Laco | null = null;
+  private moscasVivas = -1;
+
+  private somDoEnxame(): void {
+    let n = 0;
+    for (const obj of this.enemies.getChildren()) {
+      const e = obj as Phaser.Physics.Arcade.Sprite;
+      if (e.active && e.getData('kind') === 'mosca') n++;
+    }
+    if (n === this.moscasVivas) return;
+    this.moscasVivas = n;
+    if (n === 0) {
+      this.enxame?.parar(500);
+      this.enxame = null;
+      return;
+    }
+    // one fly is already heard (0.45); six fill it (1)
+    const nivel = Math.min(1, 0.45 + 0.11 * (n - 1));
+    if (!this.enxame) {
+      this.enxame = Som.laco('mosca.zumbido', 0);
+    }
+    this.enxame?.volume(nivel, 300);
   }
 
   update(dt: number, target: Phaser.Physics.Arcade.Sprite): void {
+    this.alvo = target;
+    this.somDoEnxame();
     // SNAPSHOT do grupo. `getChildren()` devolve o array vivo: o cargueiro ACRESCENTA a ele
     // (cospe drones) e o culling REMOVE dele, os dois no meio da iteração. Percorrer o array
     // vivo enquanto ele muda de tamanho pula elementos — um inimigo perderia um frame de update
@@ -427,6 +635,43 @@ export class EnemySystem {
       if (!e.active) continue;
 
       const def = DEFS[e.getData('kind') as EnemyKind];
+
+      // O TRANCO (ver `empurrar`): ~95% do recuo em 0,15s. A água-viva escreve o X a partir do `baseX` — ele recua
+      // junto, senão a senóide a puxaria de volta no quadro seguinte.
+      const tranco = (e.getData('tranco') as number | undefined) ?? 0;
+      if (tranco) {
+        const passo = Math.abs(tranco) < 0.5 ? tranco : tranco * (1 - Math.exp(-20 * dt));
+        e.x += passo;
+        if (def.travessia === 'vertical') e.setData('baseX', (e.getData('baseX') as number) + passo);
+        e.setData('tranco', tranco - passo);
+      }
+
+      // O que anda COM A PAREDE anda sempre — até travado (ver `ComportamentoElite.noChao`). Ele pode sair da tela ali.
+      def.elite?.noChao?.(e, dt, this.ctxElite(target));
+      if (!e.active) continue;
+
+      // TRAVADO (eletrificado): nada anda, nada atira, nenhum relógio de tiro corre — o `continue` pula tudo abaixo.
+      // Ao destravar, volta a velocidade de antes (a do roteiro, ou a da deriva vertical da água-viva).
+      const travadoAte = e.getData('travadoAte') as number | undefined;
+      if (travadoAte) {
+        const body = e.body as Phaser.Physics.Arcade.Body;
+        if (this.scene.time.now < travadoAte) {
+          body.setVelocity(0, 0);
+          body.setAcceleration(0, 0);
+          continue;
+        }
+        e.setData('travadoAte', 0);
+        const v = e.getData('velAntes') as { x: number; y: number } | undefined;
+        if (v) body.setVelocity(v.x, v.y);
+      }
+
+      // O ELITE assume tudo (voo, tiro): nada do róster comum roda nele. O culling é largo nas quatro bordas — a
+      // sentinela sai rolando, o drone persegue para trás da nave.
+      if (def.elite) {
+        def.elite.atualizar(e, dt, this.ctxElite(target));
+        if (e.active && (e.x < -60 || e.x > GAME_WIDTH + 90 || e.y < -60 || e.y > GAME_HEIGHT + 60)) e.destroy();
+        continue;
+      }
 
       if (def.travessia === 'vertical') {
         // OS EIXOS TROCADOS: a física cuida da subida/descida, e aqui se escreve o X — a deriva
@@ -447,6 +692,7 @@ export class EnemySystem {
         const estalo = (e.getData('estalo') as number) - dt;
         if (estalo <= 0) {
           this.fx.estalo(e.x, e.y, e.displayWidth * 0.42);
+          Som.tocar('aguaviva.estalo', { x: e.x });
           e.setData('estalo', Phaser.Math.FloatBetween(1.1, 2.3));
         } else {
           e.setData('estalo', estalo);
@@ -458,6 +704,11 @@ export class EnemySystem {
       }
 
       if (def.homing > 0) this.updateChaser(e, def, target);
+      // the LOCK: the kamikaze enters the screen and marks you (block SOUND, sheet 3)
+      if (def.homing > 0 && !e.getData('travou') && e.x < GAME_WIDTH - 4) {
+        e.setData('travou', true);
+        Som.tocar('kamikaze.travar', { x: e.x });
+      }
       if (def.fireRate > 0) this.updateGunner(e, def, dt, target);
       if (def.spawns) this.updateCarrier(e, def, dt);
 
@@ -539,6 +790,7 @@ export class EnemySystem {
     // ⚠️ Este número vale para ESTA arte. Trocar o sprite do cargueiro obriga a re-medir a baia
     // (`scripts/_probe-cargueiro.mjs` mede a faixa e onde os drones de fato apareceram).
     this.spawn(def.spawns!, e.y + Phaser.Math.Between(5, 11), e.x - 6);
+    Som.tocar('cargueiro.largar', { x: e.x });
   }
 
   /**
@@ -575,6 +827,8 @@ export class EnemySystem {
     if (cd <= 0) {
       e.setData('cooldown', def.fireRate);
       e.setData('charging', EnemySystem.TELEGRAPH);
+      // the warning lasts the blink (0.45 s): the player READS it and leaves the line (block SOUND, sheet 3)
+      Som.tocar('inimigo.aviso', { x: e.x });
     } else {
       e.setData('cooldown', cd);
     }
@@ -584,6 +838,27 @@ export class EnemySystem {
 
   /** A linha do casco onde a aranha pisa (os pés dela; ver spawn). */
   private static readonly ARANHA_Y = 170;
+  /** Onde ela estaciona ao chegar (o terço direito); depois, o lugar dela passa a ser onde ela pousou. */
+  private static readonly ARANHA_POSTO_X = 306;
+  /** Quanto tempo sem tranco até ela voltar ao lugar (o Tiro Pesado empurra no máx. a cada 0,25 s). */
+  private static readonly ARANHA_VOLTA_MS = 600;
+  /** Daqui para a direita ela volta já, contra o tranco: o corpo dela (~75 px) fica inteiro na tela (384). */
+  private static readonly ARANHA_X_MAX = 340;
+  /**
+   * A volta ao posto (do pouso ou do tranco), px/s: mais rápida que a entrada (30) — do pouso mais fundo (x 150) ao posto
+   * são ~2,7 s, antes do próximo salto (6–8 s); a 30 ela passaria ~5 s colada na nave. As pernas andam na mesma proporção.
+   */
+  private static readonly ARANHA_VOLTA_VEL = 58;
+
+  private static andarAranha(e: Phaser.Physics.Arcade.Sprite, sentido: 1 | -1): void {
+    e.setVelocityX(sentido * EnemySystem.ARANHA_VOLTA_VEL);
+    e.anims.timeScale = EnemySystem.ARANHA_VOLTA_VEL / DEFS.aranha.speed;
+  }
+
+  private static pararAranha(e: Phaser.Physics.Arcade.Sprite): void {
+    e.setVelocityX(0);
+    e.anims.timeScale = 1;
+  }
 
   /**
    * A ARANHA: anda, estaciona, atira — e PULA (pedido do Henrique: um combo que justifique o
@@ -603,13 +878,44 @@ export class EnemySystem {
     if (estado === 'chao') {
       // Estaciona ao chegar no terço direito (um mini-boss que atravessa e some seria uma
       // canhoneira gorda; parada, ela nega o lado direito — prioridade de alvo, GDD §6).
-      if (e.x <= 306 && body.velocity.x < 0) e.setVelocityX(0);
+      //
+      // ⚠️ O LUGAR DELA (30/11, spec 2026-11-30-aranha-arena §2.2; ele: *"faça com que ela se movimente para o lugar
+      // dela, além de manter o comportamento atual"*): o POSTO DA CHEGADA (x ≤ 306). O tranco do Tiro Pesado continua
+      // empurrando a POSIÇÃO dela (`EnemySystem.empurrar`); empurrada para a direita do posto, ela volta andando quando o
+      // tranco solta. Antes ela ficava onde o tranco a largasse, e com o relógio da fase preso na arena dela uma mão com
+      // Tiro Pesado podia empurrá-la para fora da tela: inacertável, e a fase parada.
+      // ⚠️ E DEPOIS DO SALTO ELA VOLTA AO POSTO (30/11 (2), ele: *"ela está indo muito para frente, deixando o jogador um
+      // pouco encurralado no canto esquerdo"*): até ali ela ficava onde pousou (x 150–300), e com a vida 70 e a fase
+      // esperando, dois saltos a deixavam parada a ~80 px da nave. O salto segue mirando quem acampa na esquerda; agora é
+      // um bote, não uma mudança de lugar.
+      const posto = e.getData('aranhaPosto') as number | undefined;
+      // (parada já é estacionada — uma aranha posta parada por uma sonda, como antes, quando o salto pedia só `vx 0`)
+      if (posto === undefined) {
+        if (body.velocity.x === 0 || (e.x <= EnemySystem.ARANHA_POSTO_X && body.velocity.x < 0)) {
+          e.setVelocityX(0);
+          e.setData('aranhaPosto', e.x);
+        }
+      } else if (e.x < posto - 1) {
+        // (o pouso ficou à esquerda do posto: ela volta de costas, de olho na nave)
+        EnemySystem.andarAranha(e, 1);
+      } else if (e.x > posto + 1) {
+        // O empurrão corre como sempre (ela é jogada para trás a cada tranco); ela volta quando o tranco SOLTA — ou já,
+        // perto da borda, contra o empurrão: nunca sai da tela.
+        const solta = this.scene.time.now - ((e.getData('empurradaEm') as number | undefined) ?? -Infinity) > EnemySystem.ARANHA_VOLTA_MS;
+        if (solta || e.x > EnemySystem.ARANHA_X_MAX) EnemySystem.andarAranha(e, -1);
+        else if (body.velocity.x < 0) EnemySystem.pararAranha(e);
+      } else if (body.velocity.x !== 0) {
+        EnemySystem.pararAranha(e);
+      }
 
       const cd = ((e.getData('puloCd') as number) ?? 6) - dt;
       e.setData('puloCd', cd);
-      if (cd <= 0 && body.velocity.x === 0) {
+      // (30/11: a volta ao lugar não atrasa o salto — antes ele esperava ela estar parada; agora ela para e avisa)
+      if (cd <= 0 && posto !== undefined) {
+        EnemySystem.pararAranha(e);
         e.setData('aranhaEstado', 'telegrafo');
         e.setData('aranhaT', 0.5);
+        Som.tocar('aranha.aviso', { x: e.x });
       }
       return;
     }
@@ -628,6 +934,7 @@ export class EnemySystem {
         e.setVelocity(vx, -190);
         body.setAccelerationY(360); // a "gravidade" do salto — só existe no ar
         if (this.scene.anims.exists('aranha-jump')) e.play('aranha-jump');
+        Som.tocar('aranha.salto', { x: e.x });
       }
       return;
     }
@@ -638,28 +945,19 @@ export class EnemySystem {
       e.setVelocity(0, 0);
       body.setAccelerationY(0);
       e.setData('aranhaEstado', 'chao');
+      // (o posto NÃO muda no pouso: ela volta para ele — ver o lugar dela, acima)
       e.setData('puloCd', Phaser.Math.FloatBetween(6, 8));
       if (this.scene.anims.exists('aranha-walk')) e.play('aranha-walk');
 
       // O ANEL da aterrissagem: 6 tiros radiais. É o novo combo — o pulo não é fuga, é área.
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2 + Math.PI / 12;
-        const b = this.enemyBullets.get(e.x, e.y - 6) as Phaser.Physics.Arcade.Sprite | null;
-        if (!b) break;
-        b.setActive(true).setVisible(true);
-        b.body!.enable = true;
-        // A MESMA munição de cobre do leque dela (ver `municaoAranha`). O anel de aterrissagem é
-        // o segundo caminho de tiro da aranha, e os dois têm que cuspir a MESMA coisa — foi um
-        // par de caminhos com a mesma cópia de linhas que já fez a água-viva morrer em fogo por
-        // uma porta e em choque pela outra.
-        EnemySystem.municaoAranha(b);
-        b.setData('ox', e.x);
-        b.setData('oy', e.y);
-        b.setVelocity(Math.cos(ang) * 105, Math.sin(ang) * 105);
-        b.setRotation(ang);
-      }
+      // A MESMA munição de cobre do leque dela (ver `municaoAranha`). O anel de aterrissagem é o
+      // segundo caminho de tiro da aranha, e os dois têm que cuspir a MESMA coisa — foi um par de
+      // caminhos com a mesma cópia de linhas que já fez a água-viva morrer em fogo por uma porta e
+      // em choque pela outra. O clarão sai nos PÉS (o padrão o daria no centro do anel).
+      this.tiros.anel(e.x, e.y - 6, 6, 105, Math.PI / 12, (b) => EnemySystem.municaoAranha(b), false);
       this.muzzleFlash.explode(8, e.x, e.y + 16);
       this.scene.cameras.main.shake(110, 0.005);
+      Som.tocar('aranha.pouso', { x: e.x });
     }
   }
 
@@ -716,12 +1014,10 @@ export class EnemySystem {
         // A BOLA da pele do cinturão (Fase 2). Sem tint e sem blend aditivo: a arte já vem
         // magenta com núcleo branco, e somar luz por cima só estoura o núcleo e come a borda
         // escura que a separa do fundo — a borda é metade do motivo de ela ser visível.
-        b.setTexture(municao.texture).setScale(municao.scale).clearTint();
-        b.setBlendMode(Phaser.BlendModes.NORMAL);
+        PadroesDeTiro.vestirBola(b);
         // E ela PULSA. Mesma guarda do resto: sem a animação registrada, fica o estático (que é
         // o quadro 0 — mesma caixa união, então não salta ao começar). `release()` já para a
         // animação ao reciclar o slot, senão o próximo tiro a herdar a vaga sairia pulsando.
-        if (municao.anim && this.scene.anims.exists(municao.anim)) b.play(municao.anim);
         // A hitbox do slot é a do `bolt2` até alguém trocá-la (o pool é compartilhado, ver
         // `release`). Uma bola redonda com a caixa de um traço acerta pelo canto vazio — então
         // aqui ela é um CÍRCULO, como o cometa da Torre (mesma razão, ver `release`).
@@ -732,7 +1028,6 @@ export class EnemySystem {
         // ANTERIOR tinha (10.2×9.8) e que o balanceamento da Fase 2 já foi jogado em cima.
         // Manter o `0.7` do canvas aqui teria inflado a caixa vertical em 37% de graça: o canvas
         // novo é mais alto, e a fagulha teria virado hitbox.
-        (b.body as Phaser.Physics.Arcade.Body).setCircle(6.25, 10 - 6.25, 12 - 6.25);
       } else if (e.getData('kind') === 'aranha') {
         // A ARANHA TEM MUNIÇÃO PRÓPRIA (2026-08-29). Ver `municaoAranha` e `makeShotsChefes`.
         EnemySystem.municaoAranha(b);
@@ -756,6 +1051,8 @@ export class EnemySystem {
     // Pequeno clarão na BOCA, na cor do dono: o disparo vira um evento legível — o telégrafo
     // piscou, e AQUI está a prova de que o tiro saiu (e de onde).
     this.muzzleFlash.explode(3, e.x, e.y);
+    // ONE sound per volley: the spider's fan of 3 plays as one heavier shot (block SOUND, sheet 3)
+    Som.tocar(e.getData('kind') === 'aranha' ? 'aranha.tiro' : 'inimigo.tiro', { x: e.x });
   }
 
   /**
@@ -797,11 +1094,20 @@ export class EnemySystem {
     // um slot reciclado.
     b.setBlendMode(Phaser.BlendModes.NORMAL);
     b.setData('tracer', false);
+    // A marca do estilhaço do flak da Capitânia (a vida dele, `BossCapitania.detonate`): sem apagar, o tempo de um
+    // estilhaço antigo apagaria o projétil novo que herdou o slot.
+    b.setData('estilhaco', 0);
     b.setData('missile', false);
+    b.setData('rastroCasco', false);
     // E o ATIRADOR: sem apagar, o slot reciclado continuaria imune ao prop que disparou o tiro
     // ANTERIOR — um projétil que atravessa uma torre por herança de vaga. Ver
     // `TerrainSystem.fireAt` e `GameScene.enemyBulletHitCover`.
     b.setData('atirador', null);
+    // the sonda's orb pops when the player's shot hits it (spec 2026-11-20 §7): a recycled slot is solid again
+    b.setData('destrutivel', false);
+    // the Tower's comet wounds by its BODY (the ball's circle), never by its drawing (the tail): a recycled slot goes back
+    // to the drawing (27/11 — `colisaoPeloDesenho.tocaNave`)
+    b.setData('feresoCorpo', false);
   }
 
   private cullBullets(): void {

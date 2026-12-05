@@ -26,7 +26,110 @@ export interface ShipDef {
   tagline: string;
 }
 
+/**
+ * UMA NAVE POR LINHAGEM (25/10) — os tiers saíram. Ele: *"retirar os tiers e trabalhar apenas com 1 tipo de nave,
+ * exatamente como aparecem no primeiro hangar e depois a manta no seu tier maximo"* (a escada era só visual e não
+ * convencia). A ALIEN é a manta dos chifres abertos (a antiga T2), já na Doca. As peças (as estrelas) continuam caindo
+ * e dão só o 1-UP (src/pecas.ts).
+ *
+ * A HUMANA É ESCOLHIDA NO HANGAR (25/10, à noite): DOIS MODELOS, duas pinturas cada. Ele: *"uma delas vai ser a
+ * escolha da nave preta e laranja, o outro lado fica para a escolha da nossa nave principal, que era a T1 da nave
+ * humana antiga"*. O modelo "a" é a preta "a" do concept como MOLDE (`scripts/_naves/_nave-molde-preta.mjs`), em
+ * laranja ou preta; o JATO é a T1 antiga (inspirada no X-wing), na pintura dele ou na de osso
+ * (`scripts/_naves/_pintar-jato.mjs`). SÓ O VISUAL muda: a hitbox (21×9), a arma e as cartas são as mesmas — a escolha
+ * é de identidade, não de build (nada novo para balancear).
+ */
+export type Modelo = 'a' | 'jato';
+export type Pintura = 'laranja' | 'preta' | 'osso';
+export interface Escolha {
+  modelo: Modelo;
+  pintura: Pintura;
+}
+/** As escolhas do hangar, na ordem da tecla de teste do menu. A 1ª é a de quem ainda não escolheu. */
+export const ESCOLHAS: readonly Escolha[] = [
+  { modelo: 'a', pintura: 'laranja' },
+  { modelo: 'a', pintura: 'preta' },
+  { modelo: 'jato', pintura: 'laranja' },
+  { modelo: 'jato', pintura: 'osso' },
+];
+export const nomeDaEscolha = (e: Escolha): string => `${e.modelo}-${e.pintura}`;
+export const escolhaPorNome = (nome: unknown): Escolha | undefined => ESCOLHAS.find((e) => nomeDaEscolha(e) === nome);
+
+/** O registry do Phaser, só no que a escolha usa (este arquivo é dado — não importa o Phaser). */
+interface Registro {
+  get(chave: string): unknown;
+  set(chave: string, valor: unknown): unknown;
+}
+const CHAVE_MODELO = 'modeloNave';
+const CHAVE_PINTURA = 'pinturaNave';
+
+/** A humana escolhida no hangar (a 1ª de `ESCOLHAS` até ele existir ou até a escolha; sem modelo = a "a"). */
+export function naveEscolhida(reg: Registro): Escolha {
+  const modelo = reg.get(CHAVE_MODELO) ?? 'a';
+  const pintura = reg.get(CHAVE_PINTURA);
+  return ESCOLHAS.find((e) => e.modelo === modelo && e.pintura === pintura) ?? ESCOLHAS[0];
+}
+
+/** O que a cena do hangar chama quando o jogador escolhe a nave (e a tecla de teste do menu, e o sandbox). */
+export function escolherNave(reg: Registro, e: Escolha): void {
+  reg.set(CHAVE_MODELO, e.modelo);
+  reg.set(CHAVE_PINTURA, e.pintura);
+}
+
+/**
+ * OS NOMES (26/10, dele): o jato (o X-wing) é a **X-AELO** — Aelo, a harpia grega —, a "a" é a **TERMINUS**, e a manta
+ * é a **CHARYBDIS** (ele deixou "Charybdis ou Manta mesmo"; ficou Charybdis). O hangar e o painel da Doca leem daqui.
+ */
+export const NOME_MODELO: Record<Modelo, string> = { jato: 'X-AELO', a: 'TERMINUS' };
+export const NOME_ALIEN = 'CHARYBDIS';
+
+/** O nome da nave na tela: a humana pelo modelo escolhido no hangar, a alien pelo dela. */
+export function nomeDaNave(id: string, e: Escolha = ESCOLHAS[0]): string {
+  if (id === 'humana') return NOME_MODELO[e.modelo];
+  if (id === 'alienigena') return NOME_ALIEN;
+  return SHIPS[id]?.name ?? id;
+}
+
+const HUMANA: Record<string, { texture: string; anim: string }> = {
+  'a-laranja': { texture: 'naveHumana', anim: 'nave-humana-thrust' },
+  'a-preta': { texture: 'naveHumanaPreta', anim: 'nave-humana-preta-thrust' },
+  'jato-laranja': { texture: 'shipJato', anim: 'ship-jato-thrust' },
+  'jato-osso': { texture: 'naveJatoOsso', anim: 'nave-jato-osso-thrust' },
+};
+
+/**
+ * A nave na tela: a humana na escolha do hangar; as outras, a textura do cadastro. TODA cena que mostra a nave do
+ * jogador passa por aqui (a fase, as chegadas e as trocas das cutscenes, o painel da Doca, a final) — uma cena que
+ * lesse `SHIPS[id].texture` mostraria o jato a quem escolheu a "a".
+ */
+export function visualDaNave(id: string, e: Escolha = ESCOLHAS[0]): { texture: string; anim?: string } {
+  if (id === 'humana') return HUMANA[nomeDaEscolha(e)];
+  const nave = SHIPS[id];
+  return { texture: nave.texture, anim: nave.anim };
+}
+
 export const SHIPS: Record<string, ShipDef> = {
+  // ─── PROTÓTIPO DAS CARTAS (feat/cartas-preview, 27/09): DUAS LINHAGENS, uma nave cada. ───
+  // O poder vem das CARTAS; a nave não evolui (25/10: os tiers saíram — `visualDaNave`, acima).
+  humana: {
+    id: 'humana',
+    name: 'LINHAGEM HUMANA',
+    weapon: 'baseHumana',
+    texture: 'shipJato',
+    anim: 'ship-jato-thrust',
+    tagline: 'o jato da colônia',
+  },
+  alienigena: {
+    id: 'alienigena',
+    name: 'LINHAGEM ALIEN',
+    weapon: 'baseAlien',
+    // A manta dos chifres abertos (a antiga T2, 25/10): o painel da Doca, a nave parada na doca e a chegada da F3 a
+    // leem daqui — o jogador vê na doca exatamente a nave com que vai sair.
+    texture: 'naveAlienT2',
+    anim: 'nave-alien-t2-nado',
+    tagline: 'tecnologia do inimigo',
+  },
+
   // ─── O RÓSTER v2 (2026-07-17, direção do Henrique). ───
   //
   // O JATO é a nave "terrestre" — a Fase 1 inteira é jogada nele, ANTES de qualquer escolha.
@@ -136,7 +239,7 @@ export const SHIPS: Record<string, ShipDef> = {
 };
 
 /** A nave da Fase 1: ela acontece ANTES da escolha, então é sempre esta. O jato "terrestre". */
-export const DEFAULT_SHIP = 'jato';
+export const DEFAULT_SHIP = 'humana';
 
 /**
  * QUAIS NAVES CADA INTERLUDE OFERECE.
@@ -150,11 +253,13 @@ export const DEFAULT_SHIP = 'jato';
  * É por isso que o róster é DADO da cena, e não a lista inteira de `SHIPS`: a escolha cresce com
  * a campanha.
  */
-export const ROSTER_AURORA = ['jato', 'verde', 'creme', 'cinza'];
-export const ROSTER_DOCA = ['jato', 'verde', 'creme', 'cinza', 'branca', 'alien2', 'alien'];
+export const ROSTER_AURORA = ['humana'];
+// PROTÓTIPO DAS CARTAS: a Doca oferece o certo (a humana) e o incerto (a alien, largada ali).
+export const ROSTER_DOCA = ['humana', 'alienigena'];
+const ROSTER_DOCA_ANTIGO = ['jato', 'verde', 'creme', 'cinza', 'branca', 'alien2', 'alien'];
 /**
  * A nave de 4 canhões entra QUANDO A FASE FINAL EXISTIR — não ligue este róster a cena nenhuma
  * antes disso (a mesma regra do STAGES[3]: oferecer o que não existe despeja o jogador no lugar
  * errado sem aviso).
  */
-export const ROSTER_FINAL = [...ROSTER_DOCA, 'canhoes'];
+export const ROSTER_FINAL = [...ROSTER_DOCA_ANTIGO, 'canhoes'];

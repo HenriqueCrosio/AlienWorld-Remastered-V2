@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Os inimigos do jogo</title>
+<style>
+  :root { --fundo: #111318; --texto: #d8dce4; --fraco: #8a91a0; --linha: #2a2f3a; --ambar: #ffbe3c; --zero: #4a505c; }
+  body { background: var(--fundo); color: var(--texto); font: 15px/1.55 system-ui, sans-serif; margin: 0; padding: 24px 16px 64px; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 6px; border-bottom: 1px solid var(--linha); padding-bottom: 6px; }
+  .sub { color: var(--fraco); margin: 0 0 20px; }
+  .nota { color: var(--fraco); font-size: 14px; margin: 0 0 14px; }
+  img { image-rendering: pixelated; display: block; max-width: 100%; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .carta { background: #0b0c10; border: 1px solid var(--linha); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .palco { min-height: 150px; display: flex; align-items: center; justify-content: center; background: #15171d; border: 1px solid #1d2029; }
+  .nome { font-size: 18px; font-weight: 700; margin: 0; }
+  .nome small { color: var(--fraco); font-weight: 400; font-size: 13px; margin-left: 6px; font-family: ui-monospace, monospace; }
+  .faz { margin: 0; font-size: 14px; }
+  .dados { color: var(--fraco); font-size: 13px; margin: 0; }
+  table.fases { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.fases th, table.fases td { border: 1px solid var(--linha); padding: 3px 0; text-align: center; font-variant-numeric: tabular-nums; }
+  table.fases th { color: var(--fraco); font-weight: 600; }
+  table.fases td.z { color: var(--zero); }
+  table.fases td.v { color: var(--ambar); font-weight: 700; }
+  .regua { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; background: #0b0c10; border: 1px solid var(--linha); padding: 14px; }
+  .regua figure { margin: 0; }
+  .regua figcaption { color: var(--fraco); font-size: 12px; margin-top: 4px; text-align: center; }
+  code { font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Os inimigos do jogo</h1>
+<p class="sub">28/11/2026 · o rebalanceamento, etapa 3 (popular as fases) · a folha para nomearmos cada inimigo antes de decidir quais entram a mais. Nada mudou no jogo.</p>
+<p class="nota">Cada imagem é o 1º quadro da animação de voo, <b>como aparece no jogo</b>: com a escala e o tint do código e virada para a esquerda, como entra na tela. Tudo ampliado <b>4×</b>, então os tamanhos se comparam entre si. A contagem por fase é a soma das ondas do roteiro (<code>StageDirector.ts</code>); a vida e a velocidade vêm de <code>EnemySystem.ts</code>.</p>
+
+<h2>A régua: todos lado a lado, com a nave</h2>
+<div class="regua">
+  <figure><img src="nave-terminus.png" alt="Terminus"><figcaption>a sua nave (Terminus)</figcaption></figure>
+  <figure><img src="drone.png" alt=""><figcaption>drone</figcaption></figure>
+  <figure><img src="batedor.png" alt=""><figcaption>batedor</figcaption></figure>
+  <figure><img src="kamikaze.png" alt=""><figcaption>kamikaze</figcaption></figure>
+  <figure><img src="sonda-f2.png" alt=""><figcaption>sonda F2</figcaption></figure>
+  <figure><img src="sonda-f3.png" alt=""><figcaption>sonda F3</figcaption></figure>
+  <figure><img src="agua-viva.png" alt=""><figcaption>água-viva</figcaption></figure>
+  <figure><img src="canhoneira.png" alt=""><figcaption>canhoneira</figcaption></figure>
+  <figure><img src="cargueiro.png" alt=""><figcaption>cargueiro</figcaption></figure>
+</div>
+
+<h2>1. Os inimigos comuns (os que podem vir em maior número)</h2>
+<p class="nota">São os que vêm em ondas. Os números em âmbar mostram onde o inimigo aparece hoje, e o cinza mostra onde ele não existe.</p>
+<div class="grade">
+
+  <div class="carta">
+    <div class="palco"><img src="drone.png" alt="drone"></div>
+    <p class="nome">Drone <small>drone</small></p>
+    <p class="faz">O "pod" de olho magenta. Vem reto, em fila colada. É o inimigo mais comum do jogo.</p>
+    <p class="dados">vida 2 · 70 px/s em linha reta · não atira</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="v">62</td><td class="v">23</td><td class="v">31</td><td class="v">22</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="batedor.png" alt="batedor"></div>
+    <p class="nome">Batedor <small>batedor</small></p>
+    <p class="faz">As asas em flecha, roxo-rosado. É o mais rápido e voa ondulando. É ele que você pediu em enxames.</p>
+    <p class="dados">vida 2 · 95 px/s numa senoide de 28 px · não atira</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="v">31</td><td class="z">0</td><td class="v">24</td><td class="v">5</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="kamikaze.png" alt="kamikaze"></div>
+    <p class="nome">Kamikaze <small>kamikaze</small></p>
+    <p class="faz">O do espeto na proa e da crista laranja. Entra devagar, acelera e persegue a nave. Se ninguém o abate, ele volta a caçar.</p>
+    <p class="dados">vida 2 · 45 px/s e acelera na sua direção · bate, não atira</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="v">19</td><td class="v">19</td><td class="v">17</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="sonda-f2.png" alt="sonda F2"></div>
+    <p class="nome">Sonda escura <small>sonda · pele F2</small></p>
+    <p class="faz">O casulo de espinhos com olho vermelho. Entrou no lugar do dardo em 20/11. Assim que entra, já atira um tiro pequeno que dá para destruir, e segue um de 3 caminhos: o mergulho, o corte ou a dispersão em leque.</p>
+    <p class="dados">vida 2 · ondas de 3 · atira</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="v">18</td><td class="z">outra pele</td><td class="z">0</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="sonda-f3.png" alt="sonda F3"></div>
+    <p class="nome">Sonda de ferrugem <small>sonda · pele F3</small></p>
+    <p class="faz">A mesma sonda, com casca de ferrugem/bronze e patinhas. Na F3 ela tem ondas próprias, ao lado dos batedores.</p>
+    <p class="dados">vida 2 · ondas de 3 · atira</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="z">outra pele</td><td class="v">9</td><td class="z">0</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="agua-viva.png" alt="água-viva"></div>
+    <p class="nome">Água-viva <small>aguaViva</small></p>
+    <p class="faz">Atravessa a tela de baixo para cima ou de cima para baixo, de passagem. É obstáculo vivo, não alvo, e a única coisa lenta da nebulosa.</p>
+    <p class="dados">vida 10 · 34 px/s na vertical · não atira nem persegue</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="z">0</td><td class="v">7</td><td class="z">0</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="canhoneira.png" alt="canhoneira"></div>
+    <p class="nome">Canhoneira <small>canhoneira · biomec</small></p>
+    <p class="faz">O casco roxo pesado com canhão. Para na tela e mira. Em 14/07 você cortou de 4 para 2 na F1, porque várias mirando ao mesmo tempo saturavam o espaço de fuga.</p>
+    <p class="dados">vida 6 · 40 px/s · atira a cada 1,6 s</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="v">2</td><td class="z">outra pele</td><td class="v">1</td><td class="v">1</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="canhoneira-f2.png" alt="canhoneira do cinturão"></div>
+    <p class="nome">Canhoneira do cinturão <small>canhoneira · pele F2</small></p>
+    <p class="faz">A mesma canhoneira, com a arte da facção do cinturão e um tiro de bola. Só aparece na F2.</p>
+    <p class="dados">vida 6 · 40 px/s · atira a cada 1,6 s</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">outra pele</td><td class="v">1</td><td class="z">outra pele</td><td class="z">outra pele</td></tr></table>
+  </div>
+
+  <div class="carta">
+    <div class="palco"><img src="cargueiro.png" alt="cargueiro"></div>
+    <p class="nome">Cargueiro <small>cargueiro</small></p>
+    <p class="faz">Lento, gordo e com o hangar aberto na barriga. Não atira: cospe drones a cada 1,5 s, então é o alvo prioritário.</p>
+    <p class="dados">vida 24 · 20 px/s · solta drones (que não entram na contagem do drone)</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="v">1</td><td class="v">1</td><td class="v">1</td></tr></table>
+  </div>
+</div>
+
+<h2>2. Os elites (só para referência)</h2>
+<p class="nota">São mobs no fluxo, com regras próprias (frente B, fechada em 14/10), e pressionam sem punir. Mostro aqui para não confundirmos com os comuns.</p>
+<div class="grade">
+  <div class="carta">
+    <div class="palco"><img src="elite-drone.png" alt=""></div>
+    <p class="nome">Drone de mineração <small>droneMineracao</small></p>
+    <p class="faz">Trabalha num asteroide e acorda se ninguém o mata antes.</p>
+    <p class="dados">vida 10</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="v">3</td><td class="z">0</td><td class="z">0</td></tr></table>
+  </div>
+  <div class="carta">
+    <div class="palco"><img src="elite-sentinela.png" alt=""></div>
+    <p class="nome">Sentinela orbital <small>sentinela</small></p>
+    <p class="faz">Rola, abre, ergue o escudo e atira. Para vencer, dá para flanquear ou esperar ela fechar.</p>
+    <p class="dados">vida 18</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="v">2</td><td class="z">0</td><td class="z">0</td></tr></table>
+  </div>
+  <div class="carta">
+    <div class="palco"><img src="elite-lula.png" alt=""></div>
+    <p class="nome">Caçador de vácuo, a lula <small>cacador</small></p>
+    <p class="faz">Some na tinta e ressurge à frente. É o único elite da F3.</p>
+    <p class="dados">vida 10</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="z">0</td><td class="v">2</td><td class="z">0</td></tr></table>
+  </div>
+  <div class="carta">
+    <div class="palco"><img src="elite-larva.png" alt=""></div>
+    <p class="nome">Larva mecânica <small>larva</small></p>
+    <p class="faz">Sai de um buraco e põe pupas. Das pupas saem moscas.</p>
+    <p class="dados">vida 12</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="z">0</td><td class="z">0</td><td class="v">3</td></tr></table>
+  </div>
+  <div class="carta">
+    <div class="palco"><img src="elite-tubo.png" alt=""></div>
+    <p class="nome">Tubo pulsante <small>tubo</small></p>
+    <p class="faz">Fica preso na parede (no chão ou no teto) e solta o meio-anel.</p>
+    <p class="dados">vida 10</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="z">0</td><td class="z">0</td><td class="v">3</td></tr></table>
+  </div>
+  <div class="carta">
+    <div class="palco" style="gap:24px"><img src="elite-pupa.png" alt=""><img src="elite-mosca.png" alt=""></div>
+    <p class="nome">Pupa e mosca <small>pupa · mosca</small></p>
+    <p class="faz">Os miúdos da larva. A pupa eclode, e a mosca que sai dela persegue a nave.</p>
+    <p class="dados">vida 1 cada · nascem da larva, não do roteiro</p>
+    <table class="fases"><tr><th>F1</th><th>F2</th><th>F3</th><th>F4</th></tr><tr><td class="z">0</td><td class="z">0</td><td class="z">0</td><td class="v">da larva</td></tr></table>
+  </div>
+</div>
+
+<h2>3. O mini-chefão da F3 (só para referência)</h2>
+<div class="grade">
+  <div class="carta">
+    <div class="palco"><img src="aranha.png" alt=""></div>
+    <p class="nome">Sentinela do casco, a aranha <small>aranha</small></p>
+    <p class="faz">Anda sobre o casco do Leviatã, para no terço direito e cospe leques de 3.</p>
+    <p class="dados">vida 50 · uma por fase</p>
+  </div>
+</div>
+<p class="nota" style="margin-top:14px">O golfinho da F4 e os chefões não entram nesta folha.</p>
+</main>
+</body>
+</html>

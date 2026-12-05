@@ -150,9 +150,30 @@ por tempo (`lerp` entre `tempoFacil` e `tempoDificil`), pontuação por obstácu
 medalhas de **bronze / prata / ouro** ao morrer, recorde salvo em `localStorage`.
 Sem combate — é o jogo antigo, preservado.
 
+### Competitivo — escalada por níveis (IDEIA, anotada em 14/10/2026 — não desenhada ainda)
+> Pedido do Henrique: *"só anote e continuamos na altura certa"*. Não abrir antes de a campanha fechar.
+
+A ideia, nas palavras dele: o jogador sobe por **níveis**. O nível 1 é uma leva de inimigos comuns. No nível 2
+entram mais inimigos e **1 elite**. No nível 3, mais bichos, e assim por diante, até chegar a um nível **insano** de
+inimigos e de skills para desviar.
+
+- **De onde veio:** um teste dele no `?sandbox` (14/10), montando à mão os inimigos por onda: sentinela orbital ×1,
+  lula ×2, larva mecânica ×1 e tubo pulsante ×2, todos juntos na mesma onda. Ele achou *"muito divertido"*. O
+  sandbox já é o protótipo dessa escalada.
+- **O núcleo:** cada nível soma inimigos comuns e elites de todas as fases, misturados. A graça está em desviar das
+  skills sobrepostas.
+- **Para lapidar depois** (ele: *"depois podemos lapidar para deixar ainda mais atrativo"*): a curva de cada nível,
+  como as cartas entram, a pontuação/placar e o que conta como vitória. Ainda nada disso foi decidido.
+- ⚠️ Toca o §9: hoje "leaderboard online" está fora de escopo da v1. Se o competitivo pedir placar, a decisão é dele.
+
 ---
 
 ## 5. Armas (modelo Metal Slug)
+
+> ⚠️ **EM REVISÃO (27–28/09):** o protótipo `feat/cartas-preview` troca este modelo — as naves não dão mais arma
+> (duas linhagens com o mesmo tiro base), o poder vem de **cartas** (3 na mesa, escolhe 1) e as cápsulas de
+> HMG/Shotgun deram lugar às **peças** (coleção de 3 por fase). Ver
+> `superpowers/specs/2026-09-27-cartas-linhagens-pecas-design.md`. Esta seção vale até o protótipo ser fechado.
 
 Arma base infinita e fraca. Pickups dão armas especiais com **munição limitada**; ao esgotar,
 volta para a base. **Ao morrer, perde a arma.** Só uma arma especial equipada por vez —
@@ -168,7 +189,11 @@ pegar outra descarta a atual.
 | Plasma Torch | **F** | 120 | Jato curto e contínuo, DPS brutal, obriga a chegar perto. |
 | Drone | **D** | 30s | Companheiro que espelha seus tiros. Temporário, não é arma — acumula com a atual. |
 
-Bombas: recurso separado (3 por vida), limpa a tela e dá i-frames.
+Bombas: recurso separado — 3 por vida (+1 por Bomba Extra, máx. 2), repostas cheias a cada fase e a cada vida perdida,
+sem acumular. Desde 03/10 é a BOMBA DE QUEDA (cai na atmosfera, é arremessada no vácuo; raio 36, dano 12; não limpa
+tiros nem dá i-frames); desde 29/11 explode PERTO de quem pega pela frente (a espoleta de proximidade, 12 px) e na borda
+da tela em vez de sumir. A limpa-tela antiga (a de pânico) saiu em 29/11. Contra o chefão ela entra sempre inteira, mas
+ocupa a janela do teto de dano (spec `superpowers/specs/2026-11-29-teto-de-dano-e-bomba-design.md`).
 
 ### A mini-gun COBRA — giro e calor
 
@@ -288,7 +313,9 @@ obstáculo está errado, não a condução.
 
 ## 8. Progressão e feedback
 
-- **Vidas:** 3 por run na campanha. Morrer reinicia a fase (não a campanha).
+- **Vidas:** 3 por FASE (cada fase, e cada repetição dela, começa com 3), + 1 com a carta Vida Extra, + 1 na fase
+  seguinte a uma coleção de 3 estrelas (o 1-UP) — no máximo 5 na entrada. Perder todas reinicia a fase (não a campanha),
+  sem limite de repetições. (Corrigido em 29/11: dizia "3 por run".)
 - **Score:** por inimigo + bônus de no-hit + multiplicador de condução (Flap = ×1.25).
 - **Medalhas:** preservadas do v2 — bronze/prata/ouro por faixa de score, na tela de fim.
 - **Persistência:** `localStorage` (recorde por modo e por condução, fases desbloqueadas, opções).

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardião — a coleira</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #0a0c12; color: #e6e6ee; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 20px; color: #ffaa5a; margin: 28px 0 6px; }
+  h1:first-child { margin-top: 0; }
+  h2 { font-size: 16px; color: #ffcf8a; margin: 0 0 4px; }
+  p, li { max-width: 1000px; }
+  img { image-rendering: pixelated; max-width: 100%; height: auto; display: block; }
+  .nota { color: #ffcf8a; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 20px; margin: 14px 0; }
+  .card { background: #12151e; border: 1px solid #252a38; border-radius: 6px; padding: 12px; }
+  .card p { margin: 6px 0 0; font-size: 14px; color: #b9bccb; }
+  code { color: #9fd3ff; }
+  ol li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<h1>Passo 5, rodada 1: o teto que sangra (23/11)</h1>
+<p><b>O passo 4 fechou</b> (<i>"aprovado"</i>) e está commitado. <b>O que entrou</b> (a spec §7): aos <b>33–0 %</b>, depois da
+serra, ele <b>bombeia</b> pelos cabos. Um pulso aceso sobe por eles até o teto e corre a borda de cima, da direita para a
+esquerda. Depois, <b>4 pontos</b> da borda (nos 2/3 da esquerda) <b>incham e acendem</b> por 0,8 s, e de cada um pende uma
+gota que <b>estica</b> antes de soltar. Cada ponto solta uma <b>coluna reta</b> de 3 gotas grossas que caem com a gravidade,
+sem arco. A <b>2ª onda</b>, 0,7 s depois, cai nos <b>vãos</b> da 1ª. Na borda de baixo a gota respinga e segue, porque a
+parede não protege (a regra da lava). Cada gota tira 1 vida.</p>
+<ul>
+  <li><b>O sangue:</b> desenhado em pixel, vermelho mais escuro que a lava do miolo, com um brilho carmim fraco (a lava é
+  laranja forte). Sem o brilho, a gota sumia no vermelho do fundo no meio da tela.</li>
+  <li><b>A borda viva de novo:</b> os pontos incham na mesma camada do aperto e levam o <b>fio aceso</b>, então mordem: quem
+  se esconde na faixa do teto, em cima deles, não fica de fora. O pulso que corre a borda é <b>outra luz</b> (vermelha,
+  mais grossa) e não morde.</li>
+  <li><b>O rodízio dos 33–0 %:</b> investida → serpentes → aperto → serra → <b>teto que sangra</b>, como na spec §8. Na
+  estação, miolo aberto, sem salva.</li>
+</ul>
+<div class="grade">
+  <div class="card">
+    <h2>Os quatro momentos</h2>
+    <img src="teto-momentos.jpg" alt="Quatro quadros: o pulso subindo pelos cabos como contas acesas, o pulso correndo a borda de cima, os pontos inchados com gotas penduradas, as colunas de gotas caindo">
+    <p>O pulso sobe pelos cabos; corre a borda de cima; os pontos incham com a gota pendurada; as colunas caem.</p>
+  </div>
+  <div class="card">
+    <h2>Em jogo: lendo e parada</h2>
+    <img src="teto.gif" alt="O teto que sangra em jogo; em cima a nave lê as duas ondas e passa, embaixo fica parada debaixo de uma coluna e perde uma vida">
+    <p>Em cima a nave <b>lê</b>: fica no vão da 1ª onda enquanto ela cai e, quando a última gota passa da altura dela, vai
+    para a coluna velha (a 2ª cai nos vãos). <b>0 vidas.</b> Embaixo ela fica parada debaixo de uma coluna da 1ª onda:
+    <b>1 vida</b>.</p>
+  </div>
+</div>
+<p><b>Medido</b> (<code>test-guardiao-teto.mjs</code> e <code>test-guardiao-teto-jogo.mjs</code>): 24 gotas em 8 colunas
+alternadas a 32 px, cada uma reta e acelerando; dentro de uma onda, o vão entre colunas cabe a nave com 36 px de folga; da
+altura 60 para baixo, a troca de coluna tem uma janela de 0,35 s (a nave anda os 32 px em 0,29 s); a parada perde 1 vida,
+a que lê 0, a escondida na faixa do teto é mordida; ele não sai da estação e o miolo toma dano. A ação dura ~3,5 s.</p>
+<p class="nota"><b>As perguntas (decisões minhas):</b></p>
+<ol class="nota">
+  <li><b>A figura:</b> 4 pontos por onda, a cada 64 px (a 1ª em 32…224, a 2ª em 64…256), sempre os mesmos, como os pulsos.
+  Fica, ou quer 5–6 pontos (mais apertado)?</li>
+  <li><b>A troca é justa mas exige reflexo:</b> 0,35 s de janela para andar 32 px. Acima de y 60 (logo abaixo dos pontos) é
+  mais apertado; ali a gota ainda está lenta. Quer mais folga (2 gotas por coluna, ou a 2ª onda mais tarde)?</li>
+  <li><b>A cor:</b> o sangue escuro com o brilho carmim fraco. Mais aceso, ou assim?</li>
+</ol>
+
+<h1>Passo 4, rodada 2: a borda torcida morde, e o fio é o hitbox (23/11)</h1>
+<p><b>As suas respostas:</b> a alternância alto/baixo <b>fica</b>; o anel inchando no lugar antes de correr <b>fica</b>
+(<i>"é preciso uma primeira leitura justa, depois é reflexo do jogador"</i>). E o empurrão: o aperto é uma ação própria do
+rodízio, então <b>cobra 1 vida se relar</b> (<i>"normalmente a borda não cobra, essa mecânica é a borda retorcida"</i>). A
+resposta veio junto: <i>"caso coloque uma linha em torno da borda inchada, essa linha do contorno pode ser o hitbox que a
+borda convencional não tem"</i>.</p>
+<ul>
+  <li><b>O fio:</b> uma linha acesa de 2 px contorna a borda <b>só onde ela está torcida</b>, com a <b>mesma luz da parede que
+  morde no duto</b>. É a mesma regra de lá: a borda só morde onde a linha está acesa, e a linha só acende onde ela morde. A
+  borda parada continua sem cobrar.</li>
+  <li><b>Encostou no fio, perde 1 vida.</b> A parede também empurra a nave para fora, para ela não ficar presa dentro. Os
+  1,4 s de invulnerabilidade separam os toques: a lomba inteira passa por ela em ~0,7 s, então é <b>uma vida por aperto</b>.</li>
+  <li>O fio aparece no anel inchando à direita, então a primeira leitura justa também vale para o hitbox.</li>
+</ul>
+<div class="grade">
+  <div class="card">
+    <h2>O fio na borda torcida (três momentos)</h2>
+    <img src="aperto-fio.png" alt="Três momentos do aperto com o vão alto: o anel inchando à direita e correndo, contornado por uma linha laranja acesa">
+    <p>Inchando à direita, atrás dele; correndo; passando pela nave. A linha laranja é o hitbox.</p>
+  </div>
+</div>
+<div class="grade">
+  <div class="card">
+    <h2>O vão A, alto</h2>
+    <img src="aperto-r2-A.gif" alt="O aperto com o vão alto e o fio aceso; em cima a nave lê e passa, embaixo fica parada e perde uma vida">
+    <p>Em cima a nave lê e passa limpa (0 vidas). Embaixo, parada, ela encosta no fio: <b>1 vida</b> e é empurrada para o vão.</p>
+  </div>
+  <div class="card">
+    <h2>O vão B, baixo</h2>
+    <img src="aperto-r2-B.gif" alt="O aperto com o vão baixo e o fio aceso; em cima a nave lê, embaixo perde uma vida">
+    <p>A mesma coisa: lendo, 0; parada, <b>1</b>.</p>
+  </div>
+</div>
+<p><b>Medido em jogo:</b> o fio acende só nas colunas torcidas (nenhum pixel aceso fora delas); a parada perde 1 vida e a
+que lê, 0; o vão continua nunca abaixo de 50 px.</p>
+<p class="nota"><b>Os sons e os efeitos (o seu "obs."):</b> anotei no passo 6 da spec, que é o dos sons novos (o tranco, as
+serpentes, o aperto, o teto). Entra também a sua ideia para a onda: <b>notas de guitarra arranhando</b> enquanto o anel
+corre. Faço junto com os outros no passo 6, depois do teto que sangra (passo 5). Se quiser antes, eu adianto.</p>
+
+<h1>Passo 4, rodada 1: o aperto (23/11)</h1>
+<p><b>O passo 3 fechou</b> (<i>"aprovado"</i>) e está commitado. <b>O que entrou</b> (a spec §7): aos <b>33–0 %</b> ele opera
+o próprio Leviatã pela coleira. Primeiro vem o <b>puxão</b> (0,6 s): os cabos esticam e vibram, a tela treme e a borda
+inteira <b>estremece</b>. Depois uma <b>constrição</b> corre a arena da direita para a esquerda. A borda de cima e a de baixo
+<b>incham para dentro no mesmo ponto</b> e fecham o corredor num <b>vão de 50 px</b>, que nunca fica menor. A travessia
+leva 2,5 s.</p>
+<ul>
+  <li><b>A técnica que você pediu:</b> cada coluna da faixa desloca um número <b>inteiro</b> de pixels. É a própria pintura da
+  peça, lida pixel a pixel, sem esticar nem redesenhar. Quando a borda desce, aparece a continuação da peça, que fica fora
+  da tela.</li>
+  <li><b>O contato empurra, não tira vida.</b> Durante a onda não sai salva; o miolo fica aberto, a janela de dano.</li>
+  <li><b>O rodízio dos 33–0 %:</b> investida → serpentes → <b>aperto</b> → serra (o teto que sangra entra no passo 5).</li>
+</ul>
+<div class="grade">
+  <div class="card">
+    <h2>O vão A, alto</h2>
+    <img src="aperto-A.gif" alt="A borda de baixo incha muito e a de cima pouco, o vão alto; em cima a nave sobe para o vão, embaixo fica parada e é empurrada">
+    <p>Em cima a nave <b>lê</b>: quando o anel incha no lugar, à direita, ela vai para a altura do vão a 110 px/s e passa sem
+    encostar. Embaixo ela fica parada e a parede a <b>empurra</b> para o vão, sem dano.</p>
+  </div>
+  <div class="card">
+    <h2>O vão B, baixo (o aperto seguinte)</h2>
+    <img src="aperto-B.gif" alt="A borda de cima desce muito e a de baixo pouco, o vão baixo; em cima a nave lê, embaixo é empurrada">
+    <p>O vão alterna a cada aperto: A, B, A… Aqui é o teto que desce quase até o meio.</p>
+  </div>
+</div>
+<p><b>Medido em jogo</b> (<code>test-guardiao-aperto-jogo.mjs</code>): o vão nunca abaixo de 50 px, coluna a coluna, quadro a
+quadro; a borda incha até ~85 px; a nave parada é empurrada e fica sempre dentro do corredor, <b>sem dano</b>; a que lê passa
+sem encostar; nada de salva; ele não sai da estação; o miolo toma dano; no fim a faixa original volta inteira e os cabos
+soltam. A ação dura ~3,6 s.</p>
+<p class="nota"><b>As perguntas (decisões minhas):</b></p>
+<ol class="nota">
+  <li><b>O vão alterna alto/baixo</b> (A em y 80, B em y 138), uma figura fixa, como os pulsos. Ou prefere sempre no meio, ou
+  outra sequência?</li>
+  <li><b>O anel incha no lugar à direita (0,45 s) antes de correr</b>, que é quando se lê o vão. Depois corre a 175 px/s,
+  mais rápido que a nave: não dá para fugir à frente dele, só passar pelo vão.</li>
+  <li><b>O empurrão</b> é para fora da parede. No flanco da frente ele também leva a nave para a esquerda, junto com o anel.
+  Como não tira vida, quem não lê só é empurrado. Quer que custe mais (empurrar mais forte, ou um toque de dano na
+  frente do anel)?</li>
+  <li><b>A cara da borda inchada:</b> é a faixa D de metal, então incha como chapa, e a continuação da peça traz as
+  <b>luzes vermelhas</b> da parte de baixo dela. No escuro, a borda de cima descendo se destaca pouco do fundo. Fica assim,
+  ou acendo a linha da superfície enquanto ela aperta?</li>
+</ol>
+
+<h1>Passo 3, rodada 6: as serpentes acompanham o corpo dele, e 2 botes nos dois degraus (23/11)</h1>
+<p><b>O seu pedido:</b> <i>"antes das serpentes saírem, o guardião e os cabos estão balançando como devem ser, mas depois
+que saem, os cabos ficam presos e o guardião continua se movendo menos, quero que os cabos acompanhem essa reduzida de
+movimento, mas continuem acompanhando o guardião"</i>.</p>
+<p><b>A causa:</b> a raiz de cada serpente era calculada <b>uma vez só</b>, no instante em que ela saía, e ficava pregada ali.
+Enquanto isso o corpo dele continuava andando até assentar na altura da base (até 16 px), e as cordas ficavam presas no
+lugar antigo.</p>
+<ul>
+  <li><b>As raízes vão junto com o corpo</b>, quadro a quadro. O arraste é inteiro na raiz e some suave pelo arco até o
+  começo do pescoço. <b>A cabeça no posto não se mexe</b>, então o jogador continua sabendo de onde vem cada bote. O que
+  fere não muda.</li>
+  <li><b>Ele não para mais:</b> nas serpentes ele segue a <b>mesma onda do flutuar</b>, com o balanço <b>reduzido</b> de 16 px
+  para ~5 px. A amplitude desce quando elas saem e volta suave quando elas recolhem, sem emenda.</li>
+  <li><b>O último degrau:</b> como você escolheu, as duas serpentes com <b>2 botes cada</b>, igual aos 66–33 %. O que muda
+  do 1º para o 2º degrau é o ensaio mais curto (0,7 s com 1 finta, contra 1,1 s com 2).</li>
+</ul>
+<div class="grade">
+  <div class="card">
+    <h2>As cordas presas ao corpo enquanto ele balança (em verde)</h2>
+    <img src="serpentes-acompanham.png" alt="Três momentos com o Guardião em alturas diferentes; as duas cordas em verde continuam saindo dos mesmos pontos do corpo">
+    <p>Três momentos da mesma ação, com ele em alturas diferentes. A de cima continua saindo do domo e a de baixo de baixo da
+    carcaça, nos mesmos pontos do corpo.</p>
+  </div>
+</div>
+<div class="grade">
+  <div class="card">
+    <h2>66–33%: duas serpentes, 2 botes cada</h2>
+    <img src="serpentes-r6-d1.gif" alt="Duas serpentes acompanhando o balanço reduzido dele; em cima a nave lê, embaixo fica parada">
+    <p>Em cima a nave lê (sai de lado na trava), embaixo fica parada. A parada leva os <b>4</b> botes e a que lê, <b>0</b>.
+    A ação dura ~8,2 s.</p>
+  </div>
+  <div class="card">
+    <h2>33–0%: duas serpentes, 2 botes cada, ensaio mais curto</h2>
+    <img src="serpentes-r6-d2.gif" alt="As mesmas duas serpentes com ensaio mais curto; em cima a nave lê, embaixo fica parada">
+    <p>A parada leva os <b>4</b> botes e a que lê, <b>0</b>. A ação dura ~7,8 s.</p>
+  </div>
+</div>
+<p><b>Medido em jogo:</b> a raiz de baixo fica a menos de 0,5 px do mesmo ponto do corpo do começo ao fim da ação; ele balança
+de 4 a 14 px de ponta a ponta (antes, 0); nunca duas atacando ao mesmo tempo; nada de salva nem lava no meio.</p>
+
+<h1>Passo 3, rodada 5: a de baixo sai de trás da carcaça, e o último degrau com duas (23/11)</h1>
+<p><b>O seu pedido:</b> <i>"quero que ela saia de trás do guardião, como eu disse"</i>. Na rodada 4 a corda nascia na
+<b>faixa de tentáculos</b> de baixo. Era opaca, mas escura como o fundo, e a corda continuava lendo como se saísse do vazio.
+Medi de novo o seu traço: ele sobe da corda até <b>(332, 148)</b> na tela. Na arte, esse ponto é a <b>borda de baixo da
+carcaça</b>, entre os pingos do miolo e os tentáculos. Agora a raiz fica <b>dentro da carcaça</b>, opaca nos 9 quadros da
+respiração. A corda desce escondida atrás dela e <b>aparece saindo de baixo da borda</b>, na vertical. Depois varre o chão
+para a esquerda, até o posto.</p>
+<div class="grade">
+  <div class="card">
+    <h2>Antes (rodada 4): nascia na faixa de tentáculos</h2>
+    <img src="serpente-raiz-baixo.png" alt="Rodada 4: a corda em verde nascendo na faixa escura de tentáculos, abaixo e à direita da carcaça">
+  </div>
+  <div class="card">
+    <h2>Agora: sai de baixo da carcaça (em verde)</h2>
+    <img src="serpente-raiz-baixo-r5.png" alt="Rodada 5: a corda em verde saindo de baixo da borda da carcaça, à direita do miolo, e descendo até o chão">
+    <p>A camada das serpentes pintada de verde só nesta foto, em três momentos: saindo, correndo pelo arco e chegando ao
+    posto. Os pingos do miolo passam <b>na frente</b> dela.</p>
+  </div>
+  <div class="card">
+    <h2>Agora, no tom de verdade (75 %)</h2>
+    <img src="serpente-raiz-baixo-r5-tom.png" alt="Os mesmos momentos sem o verde: a corda escura subindo para trás da carcaça">
+    <p>Os mesmos três momentos sem o verde. No 1º a corda ainda está escondida, crescendo atrás da carcaça.</p>
+  </div>
+</div>
+
+<p><b>As suas respostas da rodada 2, já no jogo:</b></p>
+<ul>
+  <li><b>A cabeça:</b> fica como está, a ponta afilada da corda.</li>
+  <li><b>O tom do corpo:</b> fica (75 %).</li>
+  <li><b>O último degrau:</b> a 3ª serpente <b>saiu</b>. São as mesmas duas, com mais botes. <b>2 botes por serpente aos
+  66–33 %</b> (como você aprovou) e <b>3 por serpente aos 33–0 %</b>, com o ensaio mais curto (0,7 s, 1 finta).</li>
+</ul>
+<div class="grade">
+  <div class="card">
+    <h2>66–33%: duas serpentes, 2 botes cada</h2>
+    <img src="serpentes-r5-d1.gif" alt="Duas serpentes com a de baixo saindo de trás da carcaça; em cima a nave lê, embaixo fica parada">
+    <p>Em cima a nave lê (sai de lado na trava, a 110 px/s), embaixo fica parada. Medido: a parada leva os <b>4</b> botes e a
+    que lê, <b>0</b>. A ação dura ~8,2 s.</p>
+  </div>
+  <div class="card">
+    <h2>33–0%: as mesmas duas, 3 botes cada</h2>
+    <img src="serpentes-r5-d2.gif" alt="As mesmas duas serpentes, 3 botes cada e ensaio mais curto; em cima a nave lê, embaixo fica parada">
+    <p>Ensaio de 0,7 s com 1 finta, um bote por vez. A parada leva os <b>6</b> botes e a que lê, <b>0</b>. A ação dura ~10,2 s.</p>
+  </div>
+</div>
+<p class="nota"><b>Fechado na rodada 6:</b> você escolheu <b>2 botes cada</b> também no último degrau (o 3 desta rodada saiu).</p>
+
+<h1>Passo 3, rodada 4: a de baixo sai de trás do corpo (23/11) — a raiz foi para a carcaça na rodada 5</h1>
+<p><b>O seu pedido</b> (circulando no GIF): <i>"a serpente de baixo sai do nada, quero ela na posição que desenhei, atrás do
+corpo"</i>. A causa, medida na arte: a raiz antiga caía num pixel <b>transparente</b>, o vão entre os tentáculos, e a corda
+nascia à vista, cortada no ar. Agora ela nasce <b>dentro da faixa de tentáculos opaca</b> (opaca nos 9 quadros da respiração),
+no ponto que você circulou, e sai por baixo dela, para baixo e para a esquerda.</p>
+<div class="grade">
+  <div class="card">
+    <h2>A camada das serpentes pintada de verde (só nesta foto)</h2>
+    <img src="serpente-raiz-baixo.png" alt="A serpente de baixo, em verde, saindo de trás da faixa de tentáculos e descendo até o chão">
+    <p>Três momentos: saindo, correndo pelo arco e chegando ao posto. A faixa de tentáculos cobre o começo da corda. Os GIFs
+    da rodada 3, abaixo, já são esta versão.</p>
+  </div>
+</div>
+
+<h1>Passo 3, rodada 3: mais finas, e cobra de verdade (23/11)</h1>
+<p><b>O seu pedido:</b> <i>"um pouco mais finas… vejo que os ataques quebram, formam ângulos retos e quebrado, ela precisa
+ter comportamento de serpente, mais natural e fluido"</i>.</p>
+<ul>
+  <li><b>Mais finas:</b> 7 → 5 px (a coleira não muda).</li>
+  <li><b>Sem quina:</b> o pescoço era uma curva até o começo do bote e, dali, uma reta, e era nessa emenda que nascia o ângulo.
+  Agora o corpo é <b>uma curva só</b>: o arco e, dele, um pescoço com a direção contínua até a cabeça. No bote a cabeça vai
+  reta e o corpo dobra suave atrás dela. Medido quadro a quadro: o corpo dobra no máximo 20–30° a cada 4 px (~40° só com a
+  nave no canto de baixo), contra 70–90° antes.</li>
+  <li><b>O seu traço final:</b> os dois arcos agora chegam ao posto <b>na horizontal, apontados para a esquerda</b>, como no
+  fim das suas linhas. Antes, a de baixo chegava subindo e, com a nave lá embaixo, o pescoço precisava dar meia-volta.</li>
+  <li><b>Cobra:</b> no ensaio ela <b>se enrola para dentro do próprio corpo</b> (o S), o pescoço <b>serpenteia</b> de lado
+  e uma <b>onda corre o corpo inteiro</b> da cabeça para a raiz. As fintas entram e saem suaves. A direção da cabeça vira
+  devagar de uma fase para a outra, sem estalo. Ao recolher, o trecho do bote <b>relaxa e volta ondulando</b>.</li>
+</ul>
+<p>Os GIFs abaixo já são esta versão. Medido: a nave parada leva todos os botes (4 e 6), a que lê, 0.</p>
+
+<h1>Passo 3, rodada 2: do jeito do seu desenho (23/11)</h1>
+<p><b>A sua correção</b> (o desenho por cima da rodada 1): <i>"as serpentes saem do próprio guardião"</i>. Na rodada 1 elas
+corriam pela borda até a nave, e saiu. Agora cada uma <b>sai do corpo dele num arco largo</b>. A de cima sai do alto do domo,
+sobe quase até o teto e desce. A de baixo sai de baixo do corpo, desce quase até o chão e sobe. As cabeças ficam
+<b>postadas à frente dele</b>, armadas na direção da nave. Medi o seu desenho na tela: a cabeça de cima em (183, 54) e a de baixo em
+(178, 128). <b>O posto é fixo</b>: o jogador aprende de onde vem cada bote. Do posto, o resto é como antes: ensaio, trava 0,4 s
+e bote reto até onde a nave estava, um bote por vez. O alcance agora cobre a metade esquerda inteira, até os cantos.</p>
+<p><b>Os GIFs abaixo já são esta versão</b> (em cima a nave lê e sai da reta do bote na trava, de lado; embaixo ela fica parada).
+<b>Medido:</b> a parada leva todos os botes (4 e 6); a que lê, 0. A ação dura ~7,7 s (66–33%) e ~9,1 s (33–0%).</p>
+<p class="nota"><b>As perguntas desta rodada:</b> (1) a cabeça (abaixo, a 1); (2) <b>a 3ª serpente</b> (33–0%), que não está
+no seu desenho: pus do feixe de trás, num arco mais alto, com a cabeça em (150, 90), entre as duas. Fica, ou o último degrau
+tem só as duas com mais botes? (3) os números e (4) o tom, abaixo. A pergunta "estacionar à esquerda da nave" caiu com o
+seu desenho.</p>
+
+<h1>Passo 3, rodada 1: os cabos-serpente (23/11) — o caminho pela borda SAIU</h1>
+<p><b>O passo 2 fechou</b> com as suas duas respostas: o bolsão colado nele <b>fica</b> (<i>"é muito arriscado ir para esse
+spot pequeno"</i>), e o último degrau ficou <b>igual aos outros</b>, 160 px/s e 0,4 s (<i>"exatamente por conta da dificuldade
+da parede"</i>).</p>
+<p><b>O que entrou</b> (a spec §6): de 66% em diante, os cabos saem <b>dele</b>. As de cima saem do feixe do alto das costas e as de baixo dos tentáculos
+de baixo. Correm pela borda como cobra na parede, ondulando, até ficar à frente da nave. Lá a cabeça <b>se ergue, balança
+e finta</b> (o ensaio), <b>para e enrijece 0,4 s</b> (a trava, com um recuo curto, a mesma linguagem da investida) e dá o
+<b>bote reto até onde a nave estava na trava</b>. Depois recolhe pela mesma reta e, depois do último bote, volta pelo caminho
+para dentro do corpo. É a <b>mesma corda</b> da coleira, com a textura amostrada da pintura. <b>Só fere a cabeça e o trecho
+esticado do bote</b>: o corpo encostado na borda vai mais escuro e não machuca, como o cabo da serra.</p>
+<p><b>O rodízio</b> (§8): 100–66% serra ↔ investida, como sempre; <b>66–33%</b> investida → serra → <b>serpentes</b>;
+<b>33–0%</b> investida → <b>serpentes</b> → serra. Nas serpentes ele fica na estação operando os cabos: o miolo aberto (a
+janela de dano) e sem salva.</p>
+<div class="grade">
+  <div class="card">
+    <h2>66–33%: duas serpentes (uma de cima, uma de baixo)</h2>
+    <img src="serpentes-d1.gif" alt="Duas serpentes; em cima a nave sai de lado na trava, embaixo ela fica parada e leva os botes">
+    <p>Em cima, a nave LÊ: na trava ela anda de lado, na velocidade real (110 px/s), e sai da reta do bote. Embaixo, ela
+    fica parada. Botes alternados (uma ataca enquanto a outra ensaia), 2 por serpente, ensaio de 1,1 s com 2 fintas.</p>
+  </div>
+  <div class="card">
+    <h2>33–0%: três serpentes, ensaio mais curto</h2>
+    <img src="serpentes-d2.gif" alt="Três serpentes; em cima a nave lê, embaixo fica parada">
+    <p>A 3ª sai da raiz de trás do feixe do alto e corre mais rente à tela, estacionando mais à esquerda. Ensaio de 0,7 s
+    com 1 finta. Ainda um bote por vez.</p>
+  </div>
+</div>
+<p><b>Medido em jogo</b> (<code>test-guardiao-serpente-jogo.mjs</code>): nunca duas atacando ao mesmo tempo; 4 botes
+(66–33%) e 6 (33–0%); a ação dura ~8 s e ~10 s; a nave <b>parada</b> leva <b>todos</b> os botes (4 e 6); a que <b>sai de lado na
+trava</b> leva <b>0</b>; ele não sai da estação; o miolo toma dano; nada de salva nem lava no meio; no fim nada mais fere.</p>
+<p class="nota"><b>As perguntas (decisões minhas):</b></p>
+<ol class="nota">
+  <li><b>A cabeça.</b> Hoje é a ponta da própria corda, afilada (14 px). A spec falava em "a ponta pintada do tentáculo
+  recortada do desenho", mas <b>no desenho os tentáculos de baixo saem todos pela borda do quadro</b> (medi na grade
+  ampliada): não há ponta para recortar. Fica assim? Ou faço uma cabeça (um trecho recortado e fechado, ou 3–4 conceitos
+  no PixelLab)?</li>
+  <li><b>"As cabeças vindo da esquerda".</b> Li o seu desenho assim: a cabeça estaciona na borda <b>30 px à esquerda</b> da
+  nave (a 3ª, 80 px), e o bote desce ou sobe em diagonal para a direita. É isso?</li>
+  <li><b>Os números:</b> o bote a 400 px/s (até 190 px), o recolher a 260, correr pela borda a 170, acompanhar a nave no
+  ensaio a 80 (mais devagar que ela, 110), 2 botes por serpente, o ensaio de 1,1 s / 0,7 s.</li>
+  <li><b>O tom do corpo:</b> 75% da faixa (a 55% sumia contra as placas, a mesma lição do cabo da serra).</li>
+</ol>
+
+<h1>Passo 2, rodada 3: a SEGURA a 160 px/s, e a lava atravessando a parede</h1>
+<p><b>As suas escolhas:</b> a <b>SEGURA</b>, e a velocidade que você achou jogando (<code>?lavaVel=160&amp;lavaEntre=0.4</code>):
+<b>160 px/s e 0,4 s entre pulsos</b>. O último degrau mantém a proporção de antes: <b>190 px/s e 0,32 s</b>. A RECUA saiu do código.</p>
+<p><b>A parede</b> (o seu pedido: <i>"a nave pode ir até na linha da tela, ou seja, as lavas precisam passar a parede para punir
+quem tenta ficar embaixo ou em cima"</i>): na borda da arena a gota <b>respinga e segue</b> (as brasas e o som do impacto,
+como antes) até sair da tela. A faixa entre a parede e a linha da tela não é mais esconderijo.</p>
+<div class="grade">
+  <div class="card">
+    <h2>160 px/s · 0,4 s, a nave no meio e depois colada no alto</h2>
+    <img src="pulsos-160.gif" alt="Os pulsos de lava a 160 px/s; na segunda investida a nave começa colada no alto da tela e as gotas passam da parede">
+    <p>O degrau do meio (3 pulsos). A nave lê o padrão na velocidade real dela. Na segunda investida ela começa colada no
+    alto: as gotas de cima respingam na parede e continuam.</p>
+  </div>
+</div>
+<p><b>Medido em jogo:</b> a nave <b>parada</b> leva lava em todas as alturas, inclusive colada na linha da tela (y = 8 e
+y = 208). A nave <b>lendo</b>: 0 toques nos degraus do meio e do último (no alto, no meio e embaixo). No degrau cheio o
+robô levou 2 toques no limite exato (a gota encostando no canto do nariz, 0 px de sobreposição): é falta de precisão do
+robô, não um vão que falte. O seu teste jogando é o que vale.</p>
+<p class="nota"><b>Um achado para você decidir:</b> a figura de 7 raios cobre a tela inteira até x ≈ 80, onde a nave fica
+(o maior fio parado seguro é de 7 px, nos cantos). <b>Colado no Guardião</b>, de x ≈ 90 em diante, ela não alcança os cantos
+de cima e de baixo da tela: sobra um bolsão parado de 10 a 39 px na cara dele. Deixo como está (encostar nele durante a
+investida já é risco)? Ou abro o leque (9 raios, mais gotas por pulso) para fechar esse canto?</p>
+<p class="nota"><b>E uma decisão minha para você confirmar:</b> o último degrau (33–0%) a 190 px/s e 0,32 s entre pulsos (a
+proporção de antes sobre os seus 160/0,4). Confirma, ou o último fica igual aos outros?</p>
+
+<h1>Passo 2, rodada 2: os pulsos alternados (o protótipo)</h1>
+<p><b>A sua direção:</b> <i>"eu priorizo muito a perspectiva de bullet hell, ou seja, são formatos mais geométricos que induzem
+o jogador a ler o ataque, cobra quem demora ou não percebe o padrão"</i>. O leque com vão sorteado saiu. No lugar dele:</p>
+<ul>
+  <li><b>A figura fixa:</b> raios <b>retos</b> (sem gravidade), em ângulos fixos a partir do miolo. O pulso <b>A</b> tem 7 raios, o
+  <b>B</b> tem 8 e sai deslocado meio passo, caindo nos vãos do A. Por degrau são 2 pulsos (A, B), depois 3 (A, B, A),
+  depois 3 mais rápidos.</li>
+  <li><b>Nenhum ponto parado escapa</b> na metade esquerda: quem fica parado é atingido; quem lê desloca meio passo
+  (~12 px) e passa. Na coluna da nave, o vão livre entre gotas é de 11 a 18 px (a nave tem 9). Perto do Guardião, os raios se
+  fecham num muro: encostar nele custa caro.</li>
+  <li>O eixo da figura aponta para o <b>meio da borda esquerda</b> da arena. Com o eixo horizontal e o miolo baixo, o alto da
+  tela inteiro ficava seguro.</li>
+  <li><b>A brasa</b> no vermelho do miolo (amostrado da arte: <code>#e4270f</code>, <code>#ce1c0b</code>, <code>#8f150e</code>, realce
+  <code>#f85732</code>), e metade da densidade no raio reto, para o rastro não borrar a figura.</li>
+</ul>
+<p><b>A decisão em aberto: a parada.</b> No filme, as duas versões no degrau do meio (3 pulsos, 200 px/s, 0,3 s entre eles).
+A nave <b>lê o padrão</b>: a cada pulso que chega, ela desliza até o vão mais perto, na velocidade real dela (110 px/s).</p>
+<div class="grade">
+  <div class="card">
+    <h2>SEGURA (em cima) · RECUA (embaixo)</h2>
+    <img src="pulsos-segura-recua.gif" alt="Os pulsos de lava: em cima o Guardião segura na parada, embaixo os pulsos saem enquanto ele volta">
+    <p><b>SEGURA:</b> ele fica preso na parada com a coleira tensa, um mini-tranco a cada pulso, e só depois volta. A investida
+    fica ~0,6 s mais longa. <b>RECUA:</b> os pulsos saem do miolo enquanto os cabos o puxam de volta.</p>
+  </div>
+</div>
+<p><b>Medido em jogo</b> (2 investidas por versão, a nave invulnerável contando os toques de lava):</p>
+<ul>
+  <li><b>Lendo o padrão: 0 toques nas duas</b>, no degrau do meio e no último (240 px/s, 0,24 s entre pulsos).</li>
+  <li><b>Parada: SEGURA acerta nas 2 investidas; RECUA só em 1.</b> Como a fonte recua, a figura deforma: os arcos deixam de
+  ser concêntricos, o espaço entre eles cresce, e às vezes abre um ponto parado seguro. Isso quebra a regra do "cobra quem não
+  percebe o padrão".</li>
+</ul>
+<p class="nota">A minha recomendação é a SEGURA: arcos concêntricos e igualmente espaçados, a figura que se ensina, e o
+Guardião preso puxando a coleira em cada pulso. A RECUA é mais curta e mais solta, mas a geometria varia a cada investida.</p>
+
+<h1>Passo 2, rodada 1: o leque de lava e a salva mirada (substituído)</h1>
+<p><b>O leque, no tranco:</b> a inércia arranca a lava do miolo. São 5 gotas (6 a partir de 66% de vida, 7 a partir de 33%),
+em arco com a gravidade da lava da F4, e <b>um vão sorteado</b> a cada investida.</p>
+<ul>
+  <li><b>Centrado na altura da nave</b> no tranco. Sem isso, com 5 gotas o leque cobre 108 dos 160 px da arena e a nave
+  escaparia sempre pela mesma borda.</li>
+  <li><b>A geometria:</b> perto da nave, as gotas ficam a 18 px uma da outra, e entre duas vizinhas sobram 8 px (a nave tem 9:
+  não passa). No vão sobram <b>26 px</b>. Cruzam a metade esquerda em ~1 s.</li>
+  <li>A gota é a bola de lava da Besta, menor, com a luz e as brasas dela. Na borda, só respinga (não vira estilhaço que fere).</li>
+  <li>Os arcos de cima nunca sobem até o teto: com a nave alta, o leque desce o necessário.</li>
+</ul>
+<p><b>A salva mirada:</b> a mesma abertura, o mesmo número (3/4/5) e a mesma cadência; o centro aponta para a nave. Com 4,
+o meio seria um vão em cima da nave, então o leque anda meio passo para um lado sorteado e um glóbulo vai nela.</p>
+<div class="grade">
+  <div class="card">
+    <h2>A · seco, com o leque</h2>
+    <img src="lava-A.gif" alt="A investida com o tranco, o leque de lava com um vão e a nave desviando por ele">
+    <p>Duas investidas (nave alta, depois baixa). Depois do tranco, a nave desliza até o vão a 150 px/s para mostrar o
+    corredor (invulnerável e parada, ela só "comeria" as gotas). Na volta à estação, a salva mira a nave.</p>
+  </div>
+</div>
+<p><b>Perguntas:</b> o leque lê bem e é justo? O vão está largo o bastante? A velocidade (~1 s para cruzar) está boa?</p>
+
+<h1>✅ Rodada 2: o tranco A e os cabos de trás</h1>
+<p><b>A escolha: o tranco A, seco</b> (o mais natural). Ele já é o padrão do jogo.</p>
+<p><b>Os cabos soltos que você marcou</b> são os que a arte arrasta para a <b>direita</b>. Eles acabavam na borda do quadro
+de 256 px: na estação ficavam fora da tela, mas na parada apareciam presos em nada. Agora cada ponta vira corda, com a
+mesma textura, na direção em que o cabo pintado sai, até o hospedeiro: fora da tela à direita, ou no teto (os dois de cima
+sobem para o canto). Eles também esticam na investida e vibram no tranco.</p>
+<ul>
+  <li>São 5 pontas na borda direita. A raiz de cada corda segue a <b>respiração</b> (as pontas sobem e descem até 4 px entre os quadros).</li>
+  <li>A grossura de cada corda é a do cabo pintado em que ela emenda.</li>
+</ul>
+<div class="grade">
+  <div class="card">
+    <h2>A · seco, com os cabos de trás</h2>
+    <img src="investida-A-tras.gif" alt="Investida com o tranco A e os cabos de trás continuando como corda">
+    <p>A nave alta, depois baixa. Na parada, os cabos de trás saem esticados para a direita e para o canto de cima.</p>
+  </div>
+</div>
+
+<h1>Rodada 1: o recorte, a corda e o tranco</h1>
+<p>Na velocidade real, no treino da F4 (nave invulnerável e parada). Cada GIF tem duas investidas: a nave <b>alta</b>, depois
+<b>baixa</b>. No jogo: <code>http://localhost:5174/?tranco=A</code> (ou <code>B</code>, <code>C</code>) e o treino <code>K</code>.</p>
+
+<div class="grade">
+  <div class="card">
+    <h2>A · seco</h2>
+    <img src="investida-A.gif" alt="Investida com o tranco A, seco">
+    <p>Passa 3 px da parada e volta em 0,12 s. Vibração média, tremor de câmera leve.</p>
+  </div>
+  <div class="card">
+    <h2>B · elástico</h2>
+    <img src="investida-B.gif" alt="Investida com o tranco B, elástico">
+    <p>Passa 8 px e quica duas vezes em 0,45 s. Vibração menor, a coleira "mola".</p>
+  </div>
+  <div class="card">
+    <h2>C · vibrante</h2>
+    <img src="investida-C.gif" alt="Investida com o tranco C, vibrante">
+    <p>Passa 4 px e volta em 0,15 s. Os cabos vibram forte e a câmera treme mais.</p>
+  </div>
+</div>
+
+<h1>A entrada: o glitch corrigido</h1>
+<p>O que você viu: na chegada, o Guardião ainda está à direita da estação, além do alcance da coleira. Os cabos ficavam
+presos no máximo, chegavam <b>retos e deitados</b> na raiz, e a ponta cortada da corda saía para fora do toco pintado: o
+picotado perto do casco.</p>
+<ul>
+  <li><b>A coleira só segura na investida.</b> Fora dela, o teto solta o cabo que precisar: na entrada ele chega frouxo.</li>
+  <li><b>A folga é em pixels</b> (a da estação), não proporcional ao vão: com 15 %, o vão longo da entrada pendurava laços abaixo do casco.</li>
+  <li><b>O cabo sai do toco para cima</b> (5 px pelo eixo do toco) antes de seguir para a âncora, como um cabo embutido: a ponta nunca fica deitada.</li>
+</ul>
+<div class="grade">
+  <div class="card">
+    <h2>A entrada, agora</h2>
+    <img src="entrada.gif" alt="A entrada do Guardião com os cabos frouxos">
+    <p>Do nascimento à estação, e ~2 s parado.</p>
+  </div>
+</div>
+
+<h1>O recorte</h1>
+<p>Os cabos do alto saíram das quatro artes (o estático, a respiração, a morte e o destruído). Prova pixel a pixel:
+<b>0 pixels diferentes fora da máscara</b> nas quatro. Os originais estão em <code>assets/raw/guardiao-com-cabos/</code>.</p>
+<img src="recorte.png" alt="Antes e depois do recorte dos cabos, ampliado 3×" style="margin:14px 0">
+
+<h1>As perguntas</h1>
+<ol>
+  <li><b>Qual tranco: A, B ou C?</b> Ou uma mistura (por exemplo, o quique da B com a vibração da C).</li>
+  <li><b>O ponto de parada</b> (a ~1/3 da tela, x ≈ 200 na altura da base): está bom, ou ele deve chegar mais perto / ficar mais longe?</li>
+  <li><b>A corda lê como o cabo pintado?</b> Largura, contorno, cor, o leque das âncoras. O que destoar?</li>
+</ol>
+</body>
+</html>

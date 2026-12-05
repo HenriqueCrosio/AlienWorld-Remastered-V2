@@ -1,0 +1,102 @@
+{
+ "torre.luta4": {
+  "id": "1a6ca544-f0c9-4032-b456-99d857ad4e85",
+  "seconds": 3.5,
+  "prompt": "a colossal alien war machine horn, two short menacing brass blasts like a giant didgeridoo, metallic distortion, long echo over a city, no music"
+ },
+ "guardiao.corpo5": {
+  "id": "8a48d181-6491-4260-96fe-b17dbddd352f",
+  "seconds": 4,
+  "prompt": "a colossal armored cyborg taking one step: hydraulics, chains dragging, plates slamming, wet breathing inside a steel helmet, no music"
+ },
+ "enguia.rugido3": {
+  "id": "54762859-7e70-4937-b440-9de8e3b4cb13",
+  "seconds": 4.5,
+  "prompt": "a titanic eel monster roaring, deep whale-like bellow torn by a piercing scream, wet gurgle at the end, no music"
+ },
+ "serpente.conversa2": {
+  "id": "a83de2af-0ca5-4290-8375-8945dc57e8ea",
+  "seconds": 5,
+  "prompt": "three enormous dragons calling to each other in the dark, one high rattling call, one low croak, one rumbling answer, huge throats, no roar, no music"
+ },
+ "torre.luta5": {
+  "id": "64569c48-5c4e-4c17-bc7d-d55672876132",
+  "seconds": 4,
+  "prompt": "a giant mechanical walker growls through its horn, low rattling brass rising like a question and stopping, long echo, no music"
+ },
+ "serpente.conversa3": {
+  "id": "e1f1ecd6-0944-4cee-bac5-990b2ca59afd",
+  "seconds": 4,
+  "prompt": "a gigantic serpent hissing and clicking deep in its throat, a threat, then another one answers from farther away, no music"
+ },
+ "enguia.rosnado5": {
+  "id": "c28b566e-8534-470d-88d8-826421a358a9",
+  "seconds": 4,
+  "prompt": "a colossal sea monster growling under water and steel, slow bubbling rumble rising to a snarl, close, no music"
+ },
+ "torre.raiva2": {
+  "id": "a4186f07-7a6a-425d-a4dd-352d78f40faa",
+  "seconds": 4.5,
+  "prompt": "a furious alien war machine horn screaming, huge distorted brass rising higher and higher with a metallic shriek, terrifying, no music"
+ },
+ "serpente.raiva2": {
+  "id": "9a96a58b-e010-4dfe-897c-3721c24bab71",
+  "seconds": 4,
+  "prompt": "two furious dragons roaring together, layered shriek and deep bellow, huge chest, no music"
+ },
+ "guardiao.corpo6": {
+  "id": "19906449-ebf3-47e5-ab24-698a411829bf",
+  "seconds": 4,
+  "prompt": "a giant bionic creature straining against huge chains, steel cables creaking, pistons shaking, a muffled growl, no music"
+ },
+ "guardiao.urro3": {
+  "id": "09bc9f7c-6f92-47ae-ac6e-a432fd127294",
+  "seconds": 4,
+  "prompt": "a giant chained cyborg monster howling in rage through a metal mask, distorted, resonating in a steel chamber, no music"
+ },
+ "besta.provoca6": {
+  "id": "040310df-c812-4109-8ea4-dfc61da2e6f6",
+  "seconds": 3,
+  "prompt": "an ancient demon boss laughing cruelly and growling one word in an unknown language, extremely deep layered voice, no music"
+ },
+ "besta.provoca7": {
+  "id": "68ba9e4e-78fa-4a9a-8232-7076c65ccb3c",
+  "seconds": 3.5,
+  "prompt": "a monstrous demon speaking slowly and threateningly in an unknown guttural language, deep layered voice, wet breathing, unintelligible, no music"
+ },
+ "besta.provoca8": {
+  "id": "7e69d6e1-4ccd-42bf-bf67-2902dca4bdbd",
+  "seconds": 2.5,
+  "prompt": "an arcade game final boss shouting a short taunt in a demonic unknown language, huge distorted voice, unintelligible, no music"
+ },
+ "besta.fase2b": {
+  "id": "eda75dab-66e3-4ff9-82c5-09f6b1d591d6",
+  "seconds": 4.5,
+  "prompt": "an ancient demon roaring a furious curse in an unknown language, voice rising into a monstrous scream, layered, unintelligible, no music"
+ },
+ "capitania.klaxon": {
+  "id": "7c090ffd-61ab-4122-8e6f-ece7855ebd03",
+  "seconds": 4,
+  "prompt": "a giant battleship klaxon ordering battle stations, old harsh metallic horn repeated three times, echoing through steel decks, no voices, no music"
+ },
+ "capitania.torres": {
+  "id": "b02209bc-5be3-4dae-ba3d-e76293cd2a41",
+  "seconds": 5,
+  "prompt": "massive battleship gun turrets rotating: huge gears engage, heavy steel grinding, hydraulic push and a locking boom, no shots, no music"
+ },
+ "capitania.ponte1": {
+  "id": "99e4881e-546e-4729-8bbe-46b5af3cd583",
+  "seconds": 4.5,
+  "prompt": "the bridge of an enemy warship giving orders through a huge distorted loudspeaker, harsh commanding voice, unintelligible, echoing over steel decks, no music"
+ },
+ "capitania.casco4": {
+  "id": "f8e21b76-a85c-4732-8c94-a7c6ce280446",
+  "seconds": 5,
+  "prompt": "the hull of a colossal battleship groaning as it turns, deep long steel moan with rivets popping, close, no music"
+ },
+ "capitania.ponte2": {
+  "id": "aaf23be4-157f-438c-82a4-58e76935ae0f",
+  "seconds": 4,
+  "prompt": "a warship loudspeaker barking a short threat, deep distorted metallic voice, unintelligible, feedback squeal at the end, no music"
+ }
+}

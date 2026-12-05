@@ -1,0 +1,139 @@
+{
+ "_": "Stage 5 of the rebalance (04/12): the serpent into the eel, the Guardian into the Beast, the divers",
+ "serp.agonia": [
+  4,
+  "a colossal biomechanical serpent dying, its throat rattling and choking, metal ribs cracking, steam hissing out of it, deep, cinematic, no music"
+ ],
+ "serp.tranco1": [
+  2.5,
+  "a gigantic heavy body dropping and jamming against the torn metal rim of a pit, one hard metal slam, sparks, debris falling, deep, no music"
+ ],
+ "serp.tranco2": [
+  2.5,
+  "a huge carcass slipping and scraping down a steel shaft then catching with a violent clang, deep groan of metal, no music"
+ ],
+ "serp.gases": [
+  6,
+  "dense pressurized gas venting out of a ruptured spaceship hull, several jets, low rumble under it, slowly growing thicker, no music"
+ ],
+ "serp.silencio": [
+  5,
+  "something enormous moving under a metal floor in the dark, slow low rumble, distant hull creaks, ominous quiet, no music"
+ ],
+ "serp.suga": [
+  2,
+  "air and smoke violently sucked into a hole, a reverse whoosh that rises and stops dead, no music"
+ ],
+ "enguia.irrompe": [
+  4,
+  "a colossal sea monster bursts out of a metal pit: huge explosion of debris and gas with a terrifying roar on top, instant attack, jump scare, no music"
+ ],
+ "guar.apaga": [
+  3,
+  "a huge power failure inside an alien facility: breakers slam off one after another, the electric hum dies down to silence, no music"
+ ],
+ "guar.sirene": [
+  5,
+  "a low muffled emergency alarm horn repeating slowly in a huge dark hall, distant, menacing, spinning beacon motor hum, no music"
+ ],
+ "guar.giro": [
+  4,
+  "small electric motor of a rotating emergency beacon, squeaky bearing, steady, close, no music"
+ ],
+ "guar.passos": [
+  5,
+  "something huge walking unseen in the dark on a metal and flesh floor, slow heavy claws, wet breathing, chains dragging, no music"
+ ],
+ "guar.osso": [
+  3,
+  "bones and wet armor plates unfolding in the dark, cracking, a low growl starting, close, horror, no music"
+ ],
+ "guar.acende": [
+  2.5,
+  "big industrial lights turning back on one after another with heavy clunks, electric hum rising, no music"
+ ],
+ "rasante.passa1": [
+  3,
+  "an alien dive bomber screaming down from the sky and passing overhead very close, doppler, tearing air, no music"
+ ],
+ "rasante.passa2": [
+  3,
+  "a fast spacecraft diving past the camera, deep engine roar with doppler, heavy low end, no music"
+ ],
+ "rasante.passa3": [
+  3,
+  "a biomechanical flying creature swooping past with a shriek and the rush of membrane wings, doppler, no music"
+ ],
+ "rasante.aviso": [
+  2.5,
+  "a distant rising siren whistle of an alien dive bomber starting its dive, far away getting closer, no music"
+ ],
+ "rasante.tiro": [
+  1.5,
+  "a short burst of three alien plasma cannon shots from a diving fighter, punchy, dry, no music"
+ ],
+ "motor.f3a": [
+  6,
+  "a huge biomechanical moth in flight, enormous membrane wings beating very fast, constant steady buzz, with a low organic thruster rumble under it, close, dark, no music"
+ ],
+ "laser.f1a": [
+  1.5,
+  "heavy twin alien laser cannons firing two quick shots, deep electric zap with a low thump, science fiction, dry, close, no music"
+ ],
+ "laser.f1b": [
+  1.5,
+  "a pair of violet energy bolts fired by an alien ship, fat descending pew with a punchy low end, dry, no music"
+ ],
+ "laser.f2a": [
+  1.5,
+  "a rapid burst of four sharp plasma laser bolts from a space fighter, tight electric snaps with a low kick, dry, no music"
+ ],
+ "laser.f2b": [
+  1.5,
+  "a fast space fighter laser repeater firing a short burst, hard metallic blaster shots, weighty, dry, no music"
+ ],
+ "laser.f3a": [
+  1.5,
+  "a biomechanical creature firing three thin searing energy needles, wet electric screech with a deep throb, dark, dry, no music"
+ ],
+ "laser.f3b": [
+  1.5,
+  "three piercing alien beam shots, ragged hot sizzling laser with a low growl, dark, dry, no music"
+ ],
+ "nave.uivo1": [
+  5,
+  "a long sustained harsh elephant bellow, held, rough and brassy, very close, dry, no music"
+ ],
+ "nave.uivo2": [
+  5,
+  "a giant metallic creature howling one long held note, rough, throaty, very close, dry, no music"
+ ],
+ "nave.uivo3": [
+  5,
+  "a deep whale-like alien moan held for a long time, growling harmonics, close, dry, no music"
+ ],
+ "nave.molhado": [
+  6,
+  "a car rolling very fast on a wet road, only the tires hissing and tearing the water, steady, close, no music"
+ ],
+ "nave.zumbe": [
+  6,
+  "a science fiction energy core humming, thick warbling electric drone with a slow throb, steady, close, no music"
+ ],
+ "nave.membrana": [
+  6,
+  "enormous leathery insect wings fluttering very fast, steady buzz, close, dry, no music"
+ ],
+ "nave.f1": [
+  4,
+  "an alien starship sweeps past in a classic space opera movie, a deep howling energy drive whose pitch falls as it passes, no music"
+ ],
+ "nave.f2": [
+  4,
+  "a small evil starfighter shrieks past in a classic space opera movie, a tearing metallic howl whose pitch falls as it passes, no music"
+ ],
+ "nave.f3": [
+  4,
+  "a living biomechanical starship glides past, a ghostly wailing howl with fluttering membranes, its pitch falls as it passes, dark science fiction, no music"
+ ]
+}

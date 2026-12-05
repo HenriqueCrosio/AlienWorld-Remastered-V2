@@ -1,8 +1,14 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH, SCROLL_SPEED } from '../config';
-import { pickVariant } from '../art';
+import { pickVariant, variantsOf } from '../art';
+import { ELITES } from '../data/numerosElites';
+import { Som } from '../som/Som';
+import { alturaMaisPerto, alturaSorteada, raioDe, seEncontram, type Trilho } from './vagaDosDestrocos';
 
-export type HazardKind = 'asteroid' | 'destroco' | 'mina' | 'sensor';
+/** The heights a hazard is born in: clear of the HUD at the top and of the bottom edge. */
+const FAIXA_Y: [number, number] = [30, GAME_HEIGHT - 24];
+
+export type HazardKind = 'asteroid' | 'destroco' | 'mina' | 'sensor' | 'mineravel';
 
 /**
  * O SENSOR DE PROXIMIDADE — o que faltava na Fase 2.
@@ -70,7 +76,9 @@ interface HazardDef {
  *              puro controle de espaço (docs/GDD.md §6).
  */
 const HAZARDS: Record<HazardKind, HazardDef> = {
-  asteroid: { texture: 'asteroid', hp: 3, score: 15, scale: [0.7, 1.9], spin: [-40, 40], drift: 10 },
+  // (20/11) the new family carries its sizes in its art (24 to 32 px): a scale of 0.85–1.0, NEVER above 1 — the old
+  // [0.7, 1.9] blew a 26-px rock up to 49 and its pixels into blocks and straight faces
+  asteroid: { texture: 'asteroid', hp: 3, score: 15, scale: [0.85, 1], spin: [-40, 40], drift: 10 },
 
   // O destroço usa a arte `destroco` — casco RASGADO à deriva, sem base nenhuma.
   //
@@ -98,6 +106,41 @@ const HAZARDS: Record<HazardKind, HazardDef> = {
     drift: 3,
     sensor: { radius: 46, fuse: 0.7, shards: 8, shardSpeed: 105 },
   },
+
+  // O ASTEROIDE MINERÁVEL (frente B §3.1): a rocha do Drone de Mineração. Só nasce COM o drone (`spawnEm`, nunca no
+  // `mix` do roteiro), não gira nem deriva na vertical — o drone está encaixado nela — e não espelha: o cristal e o
+  // encaixe ficam à esquerda.
+  mineravel: { texture: 'eliteRocha', hp: ELITES.rocha.hp, score: ELITES.rocha.score, scale: [1, 1], spin: [0, 0], drift: 0 },
+};
+
+/**
+ * A PELE DA FASE 4 (17/10, item 8 do polimento). Dentro do Leviatã o destroço é *"o que ele engoliu"* (o cabeçalho do
+ * `STAGE_4`), mas usava a arte da F2: placas de nave cinza-claras, a coisa mais clara da fase, ampliadas até 1,6×. O
+ * `casco engolido` é a MESMA frota, digerida — aço quase preto tomado de tecido vinho e veias acesas —, escolhido por
+ * ele entre quatro conceitos em jogo: *"o casco engulido e suas variações ficaram ótimas"*. Folha:
+ * `docs/superpowers/folhas/2026-10-17/destroco-f4/`.
+ *
+ * ⚠️ UM ATLAS, NÃO VARIANTES `destroco2…`: as 14 peças (7 inteiras e as mesmas reduzidas por 2) têm tamanhos
+ * diferentes, e o sorteio do quadro é um `GetRandom` — o `Math.random` do `pickVariant`, não o dado do jogo.
+ *
+ * ⚠️ ESCALA 1, E É A LEI DA ARTE (item 7): a peça nasce no tamanho em que aparece; reduzir pode, aumentar nunca. O
+ * `FloatBetween(1, 1)` continua sendo chamado, então o dado do jogo anda o mesmo tanto que antes. Somadas as inteiras
+ * e as reduzidas, a média (55×47px) fica perto da de hoje (61×44px a 0,9–1,6): a caixa de colisão não muda de lado.
+ *
+ * A F2 fica intocada: o destroço dela é do item 7, junto do bloco F.
+ */
+const STAGE_4_SKIN: Partial<Record<HazardKind, { atlas: string; scale: [number, number] }>> = {
+  destroco: { atlas: 'f4Engolido', scale: [1, 1] },
+};
+
+/**
+ * THE AMBER CRYSTALS OF THE F3 (21/11, him: *"um asteroide de cristal ambar...sem pedra, só um aglomerado de cristal
+ * de ambar [...] uma boa adição para a fase 3"*; his choice P17 and M2, sheet `folhas/2026-11-21/ambar/`). A second
+ * family drawn TOGETHER with the asteroid's in that stage — every variant of both weighs the same (today 6 grey + 2
+ * amber: one rock in four is amber). Just visual: the same `asteroid` hazard (life, score, the rock's death).
+ */
+const VARIANTES_DA_FASE: Partial<Record<number, Partial<Record<HazardKind, string>>>> = {
+  3: { asteroid: 'asteroidAmbar' },
 };
 
 /** Raio (px) em que a mina fere ao explodir. Generoso o bastante para ENSINAR, não para punir. */
@@ -137,6 +180,8 @@ export class DebrisSystem {
     private readonly scene: Phaser.Scene,
     bullets: Phaser.Physics.Arcade.Group,
     onBlast: (x: number, y: number) => void,
+    /** A FASE atual (`GameScene.stage.id`) — só usada para a pele por fase (ver `STAGE_4_SKIN`). */
+    private readonly stageId: number,
   ) {
     this.hazards = scene.physics.add.group({ allowGravity: false });
     this.bullets = bullets;
@@ -144,14 +189,81 @@ export class DebrisSystem {
   }
 
   spawn(kind: HazardKind): void {
-    const def = HAZARDS[kind];
-
     // Nasce em qualquer altura: é o vácuo, não há linha do chão a respeitar.
     // A faixa evita o HUD no topo e a borda de baixo.
-    const y = Phaser.Math.Between(30, GAME_HEIGHT - 24);
+    const h = this.spawnEm(kind, GAME_WIDTH + 40, Phaser.Math.Between(...FAIXA_Y));
+    // (21/11) the height is drawn AGAIN until the whole crossing is clear of who already shares this column (the
+    // drift included — `vagaDosDestrocos.ts`); a full column skips this birth instead of stacking two rocks
+    const y = alturaSorteada(Math.random, FAIXA_Y, this.trilho(h), this.outros(h), this.travessia(h));
+    if (y === null) h.destroy();
+    else this.mover(h, y);
+  }
 
-    const texture = pickVariant(this.scene, def.texture);
-    const h = this.hazards.create(GAME_WIDTH + 40, y, texture) as Phaser.Physics.Arcade.Sprite;
+  /** Um destroço num ponto dado — o roteiro sorteia a altura (`spawn`); o drone de mineração pede a rocha dele aqui. */
+  spawnEm(kind: HazardKind, x: number, y: number): Phaser.Physics.Arcade.Sprite {
+    const h = this.criar(kind, x, y);
+    if (kind === 'mineravel') {
+      // (21/11) the miner's rock has the script's height and the drone is placed on it AFTER this returns: on a busy
+      // column it steps aside as little as it must (the asteroids born before it are already there)
+      const yy = alturaMaisPerto(y, FAIXA_Y, this.trilho(h), this.outros(h), this.travessia(h));
+      if (yy !== null && yy !== y) this.mover(h, yy);
+      // no room left in the column: the rock keeps its height and the pieces in its way that are still OFF the screen
+      // (never seen yet) give way to it
+      if (yy === null) {
+        const rocha = this.trilho(h);
+        for (const o of [...this.hazards.getChildren()] as Phaser.Physics.Arcade.Sprite[]) {
+          if (o === h || !o.active) continue;
+          const t = this.trilho(o);
+          if (t.x - t.r > GAME_WIDTH && seEncontram(rocha, t, this.travessia(h))) o.destroy();
+        }
+      }
+    }
+    return h;
+  }
+
+  /** The hazard as the room check sees it. */
+  private trilho(h: Phaser.Physics.Arcade.Sprite): Trilho {
+    return { x: h.x, y: h.y, vy: (h.body as Phaser.Physics.Arcade.Body).velocity.y, r: raioDe(h.displayWidth, h.displayHeight) };
+  }
+
+  /** Every other live hazard. */
+  private outros(h: Phaser.Physics.Arcade.Sprite): Trilho[] {
+    return this.hazards
+      .getChildren()
+      .filter((o) => o !== h && o.active)
+      .map((o) => this.trilho(o as Phaser.Physics.Arcade.Sprite));
+  }
+
+  /** Seconds until it leaves by the left edge (the `update` cull). */
+  private travessia(h: Phaser.Physics.Arcade.Sprite): number {
+    return (h.x + 50) / SCROLL_SPEED;
+  }
+
+  /** A new height, keeping the velocity (`body.reset` zeroes it). */
+  private mover(h: Phaser.Physics.Arcade.Sprite, y: number): void {
+    const body = h.body as Phaser.Physics.Arcade.Body;
+    const vx = body.velocity.x;
+    const vy = body.velocity.y;
+    h.setY(y);
+    body.reset(h.x, y);
+    body.setVelocity(vx, vy);
+  }
+
+  private criar(kind: HazardKind, x: number, y: number): Phaser.Physics.Arcade.Sprite {
+    const def = HAZARDS[kind];
+    // Sem o atlas (guarda de textura), cai na arte de sempre — ver STAGE_4_SKIN.
+    const skin = this.stageId === 4 ? STAGE_4_SKIN[kind] : undefined;
+    const atlas = skin && this.scene.textures.exists(skin.atlas) ? skin.atlas : undefined;
+    const extra = VARIANTES_DA_FASE[this.stageId]?.[kind];
+    const texture =
+      atlas ??
+      (extra
+        ? Phaser.Utils.Array.GetRandom([...variantsOf(this.scene, def.texture), ...variantsOf(this.scene, extra)])
+        : pickVariant(this.scene, def.texture));
+    const frame = atlas
+      ? Phaser.Utils.Array.GetRandom(this.scene.textures.get(atlas).getFrameNames())
+      : undefined;
+    const h = this.hazards.create(x, y, texture, frame) as Phaser.Physics.Arcade.Sprite;
 
     // A animação SÓ toca na variante BASE. Numa variante ela trocaria a textura pelos quadros da
     // base — e a segunda mina sensora viraria a primeira no primeiro frame (é a mesma armadilha
@@ -167,9 +279,9 @@ export class DebrisSystem {
     h.setData('hp', def.hp);
     h.setData('score', def.score);
 
-    h.setScale(Phaser.Math.FloatBetween(...def.scale));
-    // Espelhar metade dobra a variedade de graça.
-    h.setFlipX(Math.random() < 0.5);
+    h.setScale(Phaser.Math.FloatBetween(...(atlas ? skin!.scale : def.scale)));
+    // Espelhar metade dobra a variedade de graça (menos a rocha minerável: o encaixe do drone é à esquerda).
+    if (kind !== 'mineravel') h.setFlipX(Math.random() < 0.5);
 
     const body = h.body as Phaser.Physics.Arcade.Body;
     // Hitbox derivada da arte e um pouco justa: no vácuo o jogador passa RENTE aos destroços,
@@ -190,6 +302,7 @@ export class DebrisSystem {
 
     // -1 = adormecida. O pavio só passa a contar quando o jogador chega perto.
     if (def.sensor) h.setData('fuse', -1);
+    return h;
   }
 
   /** A mina explode ao morrer — quem estiver perto leva junto. */
@@ -241,6 +354,9 @@ export class DebrisSystem {
       // O sacudir da câmera é o aviso periférico: o jogador está olhando para a frente da nave,
       // não para a mina que entrou no raio dela por baixo.
       this.scene.cameras.main.shake(60, 0.002);
+      // the eye waking + the fuse: its beeps speed up over the same 0.7 s, the last one on the blast (block SOUND, sheet 3)
+      Som.tocar('sensor.acordar', { x: h.x });
+      Som.tocar('sensor.pavio', { x: h.x });
       return;
     }
 

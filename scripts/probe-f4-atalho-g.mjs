@@ -28,6 +28,12 @@ await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await page.keyboard.press('L');
 await page.waitForTimeout(700);
+// ⚠️ DESDE O DRAFT (29/11) A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do meio em t93: o atalho (a tecla 5, o
+// antigo `G`) salta para o chefão (t122), passa dela e ela abria no 1º quadro, pausando a fase (e `getScenes(true)[0]` virava a cena da mesa: a
+// `moldura` lida dela era `undefined`). Esta sonda não mede mesa: desliga as mesas desta partida, como o sandbox faz
+// (`semMesas`).
+await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+await page.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
 
 // ─── O SALTO PARA DENTRO DO DUTO: o pior estado possível para saltar de novo ───
 await page.evaluate(() => {
@@ -35,9 +41,9 @@ await page.evaluate(() => {
   s.lives = 99;
   s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
   setInterval(() => { s.lives = 99; s.invulnerableUntil = Number.MAX_SAFE_INTEGER; }, 150);
-  s.elapsed = 72;
-  s.director.skipTo(72);
-  s.aplicaCorredorEMoldura(72);
+  s.elapsed = 77;
+  s.director.skipTo(77);
+  s.aplicaCorredorEMoldura(77);
 });
 await page.waitForTimeout(1200);
 
@@ -50,7 +56,7 @@ ok(noDuto.espessura >= 50, `o teste parte do duto de verdade (parede ${noDuto.es
 ok(noDuto.duto === true, 'e com a parede MORDENDO (duto=true)');
 
 // ─── O `G` ───
-await page.keyboard.press('G');
+await page.keyboard.press('5');
 // ⚠️ 6,5s DE ESPERA, E O NÚMERO É UMA CONTA: a parede não salta, ela PERSEGUE o alvo a
 // `Moldura.RAMPA` = 8px/s (ver `avanca`). De 54 para 16 são 38px, ou 4,75s. Medir antes disso
 // pega a rampa no meio e reprova uma parede que está apenas a caminho — foi o que aconteceu na

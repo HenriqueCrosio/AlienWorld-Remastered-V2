@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
+import { controleNoMenu } from '../entrada/menu';
+import { DICA } from '../entrada/dicas';
+import { aoMudarAparelho } from '../entrada/controle';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { pixelText } from '../ui';
-import { SHIPS } from '../ships';
+import { SHIPS, naveEscolhida, nomeDaNave, visualDaNave } from '../ships';
 import { WEAPONS } from '../systems/WeaponSystem';
 
 /**
@@ -103,6 +106,7 @@ export class ShipPanel {
         size: 7,
         color: COLORS.hot,
         align: 'left',
+        voz: 'piloto',
       }).setDepth(102),
     );
 
@@ -119,15 +123,16 @@ export class ShipPanel {
     this.objetos.push(this.preview);
 
     // ─── Coluna da esquerda: nome + ficha ───
-    this.nome = pixelText(s, 48, 54, '', { size: 13, color: COLORS.playerBright, align: 'left' })
+    // A VOZ DO PILOTO (29/09): o painel é uma DECISÃO, mesmo morando dentro de uma cutscene (que fala como a nave).
+    this.nome = pixelText(s, 48, 54, '', { size: 13, color: COLORS.playerBright, align: 'left', voz: 'piloto' })
       .setDepth(101);
-    this.tag = pixelText(s, 48, 68, '', { size: 7, color: COLORS.metalLight, align: 'left' })
+    this.tag = pixelText(s, 48, 68, '', { size: 7, color: COLORS.metalLight, align: 'left', voz: 'piloto' })
       .setDepth(101);
     this.objetos.push(this.nome, this.tag);
 
     for (const f of FICHA) {
       this.objetos.push(
-        pixelText(s, 48, f.y, f.rotulo, { size: 8, color: COLORS.metalLight, align: 'left' })
+        pixelText(s, 48, f.y, f.rotulo, { size: 8, color: COLORS.metalLight, align: 'left', voz: 'piloto' })
           .setDepth(101),
       );
 
@@ -148,9 +153,10 @@ export class ShipPanel {
     const slotW = Math.min(SLOT.w, step - 6);
 
     this.naves.forEach((id, i) => {
-      const nave = SHIPS[id];
+      // A humana aparece no modelo e na pintura do hangar: o painel mostra a nave que o jogador tem (25/10).
+      const visual = visualDaNave(id, naveEscolhida(s.registry));
       const x = GAME_WIDTH / 2 + (i - (this.naves.length - 1) / 2) * step;
-      const tex = s.textures.exists(nave.texture) ? nave.texture : 'ship';
+      const tex = s.textures.exists(visual.texture) ? visual.texture : 'ship';
 
       const caixa = s.add
         .rectangle(x, SLOT.y, slotW, SLOT.h, COLORS.bgDeep, 0.9)
@@ -161,7 +167,7 @@ export class ShipPanel {
       this.objetos.push(caixa, s.add.image(x, SLOT.y, tex).setDepth(101));
     });
 
-    this.rodape = pixelText(s, GAME_WIDTH / 2, 158, '', { size: 7, color: COLORS.metalLight })
+    this.rodape = pixelText(s, GAME_WIDTH / 2, 158, '', { size: 7, color: COLORS.metalLight, voz: 'piloto' })
       .setDepth(101);
     this.objetos.push(this.rodape);
   }
@@ -186,6 +192,23 @@ export class ShipPanel {
 
     kb.on('keydown-ENTER', () => this.enter());
     kb.on('keydown-BACKSPACE', () => this.voltar());
+    // THE CONTROLLER (14/11, block M2): the bottom face button selects and confirms, the right one steps back.
+    const soltar = controleNoMenu(this.scene, {
+      esquerda: () => this.mover(-1),
+      cima: () => this.mover(-1),
+      direita: () => this.mover(1),
+      baixo: () => this.mover(1),
+      ok: () => this.enter(),
+      voltar: () => this.voltar(),
+    }, () => this.vivo);
+    // the footer follows the device in use
+    const soltarDica = aoMudarAparelho(() => {
+      if (this.vivo) this.marcar();
+      else {
+        soltar();
+        soltarDica();
+      }
+    });
     kb.on('keydown-ESC', () => this.onSair());
   }
 
@@ -213,10 +236,12 @@ export class ShipPanel {
       s.setStrokeStyle(sel ? 2 : 1, sel ? COLORS.hotBright : COLORS.metalMid);
     });
 
-    this.nome.setText(nave.name);
+    // O nome é o da nave (26/10: X-AELO, TERMINUS, CHARYBDIS), não o da linhagem.
+    this.nome.setText(nomeDaNave(nave.id, naveEscolhida(this.scene.registry)));
     this.tag.setText(nave.tagline);
 
-    if (this.scene.textures.exists(nave.texture)) this.preview.setTexture(nave.texture);
+    const visual = visualDaNave(nave.id, naveEscolhida(this.scene.registry));
+    if (this.scene.textures.exists(visual.texture)) this.preview.setTexture(visual.texture);
 
     // Barras de 5 casas: um número solto ("dano 3") não diz nada sem a escala. A barra é a
     // COMPARAÇÃO — e comparar é a única coisa que este painel existe para fazer.
@@ -239,8 +264,10 @@ export class ShipPanel {
 
     this.rodape.setText(
       this.confirmando
-        ? '[ENTER] confirmar  ·  [BACKSPACE] voltar  ·  [ESC] sair'
-        : '[←→] escolher  ·  [ENTER] selecionar  ·  [ESC] sair',
+        ? `[${DICA.ok()}] confirmar  ·  [${DICA.apagar()}] voltar  ·  [${DICA.pausa()}] pausa`
+        // ⚠️ < >, NÃO ←→ (17/10, item 16 do polimento): a Chakra Petch não tem as setas, e o navegador as desenhava
+        // na serifada de reserva. ‹ › ela tem, mas saem miúdas; < > leem como as teclas. A mesa de cartas usa as mesmas.
+        : `[<  >] escolher  ·  [${DICA.ok()}] selecionar  ·  [${DICA.pausa()}] pausa`,
     );
   }
 
@@ -252,7 +279,7 @@ export class ShipPanel {
 
     if (!this.confirmando) {
       this.confirmando = true;
-      this.onAviso(`${nave.name} — CONFIRMAR?`, COLORS.hotBright);
+      this.onAviso(`${nomeDaNave(nave.id, naveEscolhida(this.scene.registry))} — CONFIRMAR?`, COLORS.hotBright);
       this.marcar();
       return;
     }

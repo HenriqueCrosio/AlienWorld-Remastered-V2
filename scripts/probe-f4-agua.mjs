@@ -30,6 +30,12 @@ await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await page.keyboard.press('L');
 await page.waitForTimeout(800);
+// ⚠️ DESDE O DRAFT (29/11) A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do golfinho 400 ms depois da morte dele e a
+// do meio em t93 (um salto além dela a abre no 1º quadro). Esta sonda não mede mesa: desliga as mesas desta partida,
+// como o sandbox faz (`semMesas`). Sem isto a fase ficava pausada esperando uma escolha (a água não drenava) e
+// `getScenes(true)[0]` virava a cena da mesa — a sonda quebrou assim de 29/11 a 01/12.
+await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+await page.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
 
 // ─── A ÁGUA NASCE SECA, e fora da arena ela não existe ───
 const antes = await page.evaluate(() => {
@@ -64,9 +70,9 @@ await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
   s.lives = 99;
   s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
-  s.elapsed = 34.5;
-  s.director.skipTo(34.5);
-  s.aplicaCorredorEMoldura(34.5);
+  s.elapsed = 39.5;
+  s.director.skipTo(39.5);
+  s.aplicaCorredorEMoldura(39.5);
   s.hazardRate = 0;
   s.propRate = 0;
 });
@@ -174,16 +180,16 @@ ok(secou?.e?.alpha === 0, `e não deixa véu nenhum para trás (alpha=${secou?.e
 // ─── O `G` PARA O CHEFÃO: a água some na hora, sem drenar por cima do salto ───
 await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
-  s.elapsed = 39.6;
-  s.director.skipTo(39.6);
-  s.spawnGolfinho(undefined, 49.5);
+  s.elapsed = 44.6;
+  s.director.skipTo(44.6);
+  s.spawnGolfinho(undefined, 54.5);
 });
 await page.waitForTimeout(700);
 const antesDoG = await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
   return s.agua?.estadoAtual ?? null;
 });
-await page.keyboard.press('G');
+await page.keyboard.press('5');
 await page.waitForTimeout(200);
 const depoisDoG = await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
@@ -195,7 +201,7 @@ const depoisDoG = await page.evaluate(() => {
 console.log('G        ', JSON.stringify({ antesDoG, depoisDoG }));
 // ⚠️ O `encher()` do `spawnGolfinho` é a REDE para quem chega à arena por um caminho que pulou o
 // t=36 — o treino, o `G`, ou uma sonda com `skipTo`. Arena sem água seria golfinho no seco.
-ok(antesDoG?.estado !== 'seco', `a rede do spawnGolfinho enche quem pulou o t=36 (${antesDoG?.estado})`);
+ok(antesDoG?.estado !== 'seco', `a rede do spawnGolfinho enche quem pulou o t=41 (era 36 até 01/12) (${antesDoG?.estado})`);
 ok(
   depoisDoG.agua?.estado === 'seco' && depoisDoG.agua?.alpha === 0 && depoisDoG.canos === 0,
   `o G para o chefão APAGA a água e os canos na hora, sem drenar (${depoisDoG.agua?.estado})`,

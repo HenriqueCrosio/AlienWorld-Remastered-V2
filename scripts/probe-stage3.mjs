@@ -26,7 +26,9 @@ const abort = async (msg) => {
   process.exit(1);
 };
 
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+// (03/11: `networkidle` estourava os 30 s — o boot carrega ~3100 arquivos e leva ~33 s; espera o menu como a `_sonda-hab`)
+await page.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => window.__game?.scene?.isActive('Menu'), null, { timeout: 90000 });
 await page.waitForTimeout(1500);
 
 // ─── PARTE 1: a fase real ───
@@ -82,8 +84,10 @@ ok(f.nebulaDim >= 0.95, `dentro da nuvem (nebulaDim=${f.nebulaDim})`);
 ok(f.casco === 1 && f.alphaCasco < 0.05, `casco ainda escondido (${f.casco} camada, alpha=${f.alphaCasco.toFixed(2)})`);
 await page.screenshot({ path: 'probe-stage3-nebulosa.png' });
 
-// Espera a VIRADA (evento aos 42s + fade de 6s) e a aranha (53s). Blindagem renovada no meio.
-for (let i = 0; i < 6; i++) {
+// Espera a VIRADA (evento aos 49s + fade de 6s) e a aranha (60s). Blindagem renovada no meio.
+// ⚠️ 7 VOLTAS DE 9s, E NÃO 6, DESDE 17/10: o rabo andou de 38 para 45 e o ato 2 inteiro andou +7s junto (ver o
+// `STAGE_3`). Com 6 voltas a sonda olhava o casco em t≈54, antes da aranha de t=60.
+for (let i = 0; i < 7; i++) {
   await page.waitForTimeout(9000);
   await blindar();
 }
@@ -91,7 +95,7 @@ for (let i = 0; i < 6; i++) {
 f = await estadoFase();
 console.log('ato 2    ', JSON.stringify(f));
 if (f.cena !== 'Game') await abort(`a sonda morreu no caminho (cena=${f.cena})`);
-if (f.elapsed < 50) await abort(`o relógio não chegou ao Ato 2 (t=${f.elapsed})`);
+if (f.elapsed < 57) await abort(`o relógio não chegou ao Ato 2 (t=${f.elapsed})`);
 ok(f.nebulaDim <= 0.05, `saiu da nuvem (nebulaDim=${f.nebulaDim})`);
 ok(f.alphaCasco > 0.7, `o CASCO apareceu (alpha=${f.alphaCasco.toFixed(2)})`);
 ok(f.aranha, 'a ARANHA nasceu no casco');
@@ -104,6 +108,15 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(6500);
 await blindar();
+// (28/10, S1: a entrada nova — o casco freia com o rombo no posto e ela SOBE dele — leva ~8 s de jogo: espera ela chegar)
+await page.evaluate(async () => {
+  for (let i = 0; i < 1800; i++) {
+    const s = window.__game.scene.getScenes(true)[0];
+    if (s.boss && !s.boss.entering) return;
+    if (s.lives !== undefined) s.lives = 9;
+    await new Promise((res) => requestAnimationFrame(res));
+  }
+});
 
 // ⚠️ A ANIMAÇÃO SOBRESCREVE A TEXTURE.KEY (armadilha 26, versão sonda): com o idle tocando, a
 // key é 'serpenteAnim7', nunca 'serpente'. A FORMA se lê por PREFIXO — do mais específico
@@ -139,6 +152,18 @@ const estadoBoss = () =>
  * que cair — se o corpo absorver tudo no caminho, a fase é invencível e a campanha trava.
  */
 async function alcancavelPorBala(nome) {
+  // ⚠️ 28/10 (S1): ela se MOVE (postos no rombo) e INVESTE em toda forma — o que este teste mede é se o corpo bloqueia a
+  // bala no caminho da cabeça, não se a nave sobrevive à investida. Espera ela estar no rombo (fora da investida) e
+  // segura os padrões dela durante o teste (os relógios voltam depois).
+  await page.evaluate(async () => {
+    const s = window.__game.scene.getScenes(true)[0];
+    for (let i = 0; i < 600 && s.boss && (s.boss.entering || (s.boss.ciclo && s.boss.ciclo.estado !== 'pausa') || s.boss.imune > 0); i++) {
+      await new Promise((res) => requestAnimationFrame(res));
+    }
+    const b = s.boss;
+    if (b) window.__relogios = [b.cdPrincipal, b.cdSecundario, b.cdInvestida];
+    if (b) b.cdPrincipal = b.cdSecundario = b.cdInvestida = 99;
+  });
   const antes = await page.evaluate(() => {
     const s = window.__game.scene.getScenes(true)[0];
     return s.boss?.hpTotal ?? -1;
@@ -159,7 +184,9 @@ async function alcancavelPorBala(nome) {
   await page.keyboard.up('Space');
   const depois = await page.evaluate(() => {
     const s = window.__game.scene.getScenes(true)[0];
-    return s.boss?.hpTotal ?? -1;
+    const b = s.boss;
+    if (b && window.__relogios) [b.cdPrincipal, b.cdSecundario, b.cdInvestida] = window.__relogios;
+    return b?.hpTotal ?? -1;
   });
   ok(antes - depois >= 3, `${nome}: a cabeça é ALCANÇÁVEL por bala (dano real ${antes - depois})`);
 }
@@ -230,7 +257,9 @@ async function matarCabeca(formaEsperada) {
             ? '1c'
             : 'base';
       if (forma === alvo) return { fim: false, forma };
-      b.damage(4);
+      // (30/11: the lock per form holds the head until its skills end — a dev hit bigger than the form passes it, the
+      // Guardian's rule; the per-hit cap makes it three hits)
+      b.damage(999);
       return { fim: false, forma };
     }, formaEsperada);
     if (r.fim) return 'morto';

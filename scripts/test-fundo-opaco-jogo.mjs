@@ -1,0 +1,23 @@
+// 03/12 — AN EMPTY LIGHT CHANGES NOTHING (him, on the Leviathan's hangar: *"a explosao que cruza o cenario deixa quadrados de sombra"*). Phaser's ADD is (ONE, DST_ALPHA): where what is behind is
+// not opaque, the whole quad of a light — its transparent part too — multiplies it down. Behind the hangar's cut-out windows there was only the nebula, half transparent. So: in every scene, a
+// transparent image the size of the screen, in ADD at the depth of the blasts (50), behind what is in front of them, and over everything, must leave the picture exactly as it was.
+//   npm run dev, then  node scripts/test-fundo-opaco-jogo.mjs [--porta 5173]
+import { chromium } from 'playwright';
+const porta = process.argv.includes('--porta') ? process.argv[process.argv.indexOf('--porta') + 1] : '5173'; let falhas = 0; const ok = (c, m, e) => { console.log(`${c ? '✔' : '✘'} ${m}${!c && e !== undefined ? `  ${JSON.stringify(e)}` : ''}`); if (!c) falhas++; };
+const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); const page = await browser.newPage({ viewport: { width: 1152, height: 648 } }); const erros = []; page.on('pageerror', (e) => erros.push(String(e)));
+await page.goto(`http://localhost:${porta}/`, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__game?.scene?.isActive('Menu'), null, { timeout: 120000 }); await page.waitForTimeout(800);
+const CASOS = [['Interlude', {}, [3000]], ['Interlude2', { stage: 3, ship: 'humana' }, [3000]], ['Interlude3', { stage: 4, ship: 'humana' }, [3000, 9000]], ['Interlude4', { ship: 'humana', stage: null, stageDone: 4 }, [1000, 3000, 9500, 17500, 21500, 27000]], ['Game', { stage: 1, handling: 'diegetico' }, [4000]], ['Game', { stage: 2, handling: 'diegetico' }, [4000]], ['Game', { stage: 3, handling: 'diegetico' }, [4000]], ['Game', { stage: 4, handling: 'diegetico' }, [4000]], ['Game', { stage: 2, handling: 'diegetico', practice: true }, [6000]], ['Game', { stage: 3, handling: 'diegetico', practice: true }, [6000]], ['Game', { stage: 4, handling: 'diegetico', practice: true }, [6000]], ['Hangar', { handling: 'diegetico' }, [2500]]];
+for (const [cena, dados, tempos] of CASOS) {
+  await page.evaluate(([c, d]) => { const g = window.__game.scene; if (g.isActive('Pausa')) g.stop('Pausa'); if (g.isActive('Cartas')) g.stop('Cartas'); const s = g.getScene(c); if (s.escolha) s.escolha = () => {}; g.getScenes(false).find((x) => !['IrmaHD', 'Pausa', 'Cartas'].includes(x.scene.key) && (x.scene.isActive() || x.scene.isPaused())).scene.start(c, { score: 1, handling: 'diegetico', ...d }); }, [cena, dados]); await page.waitForFunction((c) => window.__game.scene.isActive(c), cena, { timeout: 60000 }); let antes = 0;
+  for (const t of tempos) {
+    await page.waitForTimeout(t - antes); antes = t;
+    const r = await page.evaluate(async (c) => {
+      const g = window.__game; if (g.scene.isActive('Cartas')) { g.scene.stop('Cartas'); g.scene.resume(c); } const s = g.scene.getScene(c); g.loop.sleep(); s.scene.pause(); let T = g.loop.now; const snap = () => new Promise((ok) => { g.renderer.snapshot((img) => { const k = document.createElement('canvas'); k.width = img.width; k.height = img.height; const x = k.getContext('2d'); x.drawImage(img, 0, 0); ok(x.getImageData(0, 0, k.width, k.height)); }); T += 0.001; g.step(T, 0.001); });
+      if (!s.textures.exists('vazioAdd')) { const k = s.textures.createCanvas('vazioAdd', 8, 8); k.refresh(); } await snap(); const A = await snap(); let n = 0, pior = 0, onde = null, caixa = [1e9, 1e9, -1, -1];
+      for (const prof of [0, 50, 9999]) { const o = s.add.image(192, 108, 'vazioAdd').setDisplaySize(384, 216).setScrollFactor(0).setDepth(prof).setBlendMode(1); const B = await snap(); o.destroy(); let m = 0; for (let i = 0; i < A.data.length; i += 4) { const d = A.data[i] + A.data[i + 1] + A.data[i + 2] - B.data[i] - B.data[i + 1] - B.data[i + 2]; if (Math.abs(d) > 4) { m++; pior = Math.max(pior, Math.abs(d)); const x = (i / 4) % A.width, y = (i / 4 / A.width) | 0; caixa = [Math.min(caixa[0], x), Math.min(caixa[1], y), Math.max(caixa[2], x), Math.max(caixa[3], y)]; } } if (m > n) { n = m; onde = prof; } }
+      s.scene.resume(); g.loop.wake(); return { n, onde, pior, caixa, total: A.width * A.height };
+    }, cena);
+    ok(r.n < 20, `${cena}${dados.stage && cena === 'Game' ? ` F${dados.stage}${dados.practice ? ' (chefão)' : ''}` : ''} aos ${(t / 1000).toFixed(1)} s: nada muda`, r);
+  }
+}
+ok(!erros.length, 'no errors', erros); await browser.close(); console.log(falhas ? `\n${falhas} falha(s)` : '\ntudo certo'); process.exitCode = falhas ? 1 : 0;

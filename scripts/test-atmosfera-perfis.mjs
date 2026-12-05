@@ -8,9 +8,9 @@ const ok = (cond, msg) => {
   if (!cond) falhas++;
 };
 
-// os seis da cutscene final + os três das outras cutscenes (Task 5)
-const nomes = ['viscera', 'visceraSuccao', 'vacuo', 'vacuoQueda', 'superficie', 'apagando', 'aurora', 'doca', 'hangar'];
-ok(nomes.every((n) => PERFIS[n]?.nome === n), `os nove perfis existem com o próprio nome (${Object.keys(PERFIS).join(',')})`);
+// os seis da cutscene final + os três das outras cutscenes (Task 5) + o do menu (bloco E, 19/10)
+const nomes = ['viscera', 'visceraSuccao', 'vacuo', 'vacuoQueda', 'superficie', 'apagando', 'aurora', 'doca', 'hangar', 'menu'];
+ok(nomes.every((n) => PERFIS[n]?.nome === n), `os dez perfis existem com o próprio nome (${Object.keys(PERFIS).join(',')})`);
 ok(PISO_DENSIDADE === 0.6, `o piso é 0,6 (${PISO_DENSIDADE})`);
 for (const n of nomes) {
   ok(PERFIS[n].nevoa.densidade >= PISO_DENSIDADE, `${n}: densidade ${PERFIS[n].nevoa.densidade} >= piso`);
@@ -34,6 +34,10 @@ ok(ini.nevoa.densidade === PERFIS.superficie.nevoa.densidade, 'k = 0 começa na 
 const PINTURAS = {
   paintBgF1: 'faseF1', paintBgZeroG: 'faseZeroG', paintBgF2: 'faseF2', paintBgF3: 'faseF3',
   paintBgF4a: 'faseF4a', paintBgF4b: 'faseF4b', paintBgF4c: 'faseF4c', paintBgF4d: 'faseF4d',
+  // a caverna da F1 (21/10)
+  paintBgCaverna: 'faseCaverna',
+  // o céu do casco da F3 (08/11)
+  paintBgF3Casco: 'faseF3Casco', paintBgF3Arena: 'faseF3Arena',
 };
 for (const [pintura, nome] of Object.entries(PINTURAS)) {
   ok(PERFIL_DA_PINTURA[pintura]?.nome === nome, `${pintura} → ${nome} (${PERFIL_DA_PINTURA[pintura]?.nome})`);
@@ -41,7 +45,7 @@ for (const [pintura, nome] of Object.entries(PINTURAS)) {
   ok(PERFIS_FASE[nome].nevoa.densidade >= PISO_DENSIDADE, `${nome}: densidade ${PERFIS_FASE[nome].nevoa.densidade} >= piso`);
   ok(PERFIS_FASE[nome].nevoa.altura === 2, `${nome}: névoa baixa (altura ${PERFIS_FASE[nome].nevoa.altura})`);
 }
-ok(Object.keys(PERFIL_DA_PINTURA).length === 8, `o mapa cobre as 8 pinturas (${Object.keys(PERFIL_DA_PINTURA).length})`);
+ok(Object.keys(PERFIL_DA_PINTURA).length === 11, `o mapa cobre as 11 pinturas (com a caverna da F1 e o céu do casco da F3) (${Object.keys(PERFIL_DA_PINTURA).length})`);
 const perto = (a, b) => Math.abs(a - b) < 1e-9;
 ok(perto(PERFIS_FASE.faseF1.nevoa.densidade, 0.8 * 0.75) && perto(PERFIS_FASE.faseF1.grao, 0.7 * 0.75), 'as abertas são −25% da base (névoa 0,6, grão 0,525)');
 ok(perto(PERFIS_FASE.faseF4a.nevoa.densidade, 0.8 * 0.85) && perto(PERFIS_FASE.faseF4a.vinheta, 0.55 * 0.85), 'as densas são −15% da base (névoa 0,68, vinheta 0,4675)');

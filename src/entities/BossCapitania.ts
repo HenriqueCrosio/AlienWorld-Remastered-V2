@@ -1,7 +1,11 @@
 import Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { claraoDe } from '../systems/clarao/Clarao';
+import { CLARAO } from '../systems/clarao/claraoRegras';
+import { BARRA_CHEFAO_Y, COLORS, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { EnemySystem } from '../systems/EnemySystem';
 import type { StageBoss } from './Boss';
+import { Som } from '../som/Som';
+import type { VozDoChefe } from '../som/regrasPresenca';
 
 /** Uma bateria do casco: de onde sai o tiro, medido a partir do CENTRO do sprite. */
 interface Battery {
@@ -21,6 +25,8 @@ interface Beat {
 interface Flak {
   shell: Phaser.Physics.Arcade.Sprite;
   fuse: number;
+  /** The fuse's warning already sounded (block SOUND). */
+  avisou?: boolean;
 }
 
 /**
@@ -47,7 +53,7 @@ interface Flak {
  * ─── DUAS FASES, DOIS SKILL SETS ───
  *
  *  inteira (100–50%)  salva rolante + 2 kamikazes. A luta se ENSINA.
- *  fúria    (<50%)    onda mais rápida + 3 kamikazes + BARRAGEM DE FLAK + rajada mirada.
+ *  fúria    (<50%)    onda mais rápida + 1 kamikaze + BARRAGEM DE FLAK + rajada mirada.
  *
  * O flak só aparece na fúria de propósito. Ele pergunta "onde você VAI estar" (a granada estoura
  * num ponto, não te acerta em movimento) — uma pergunta diferente da onda, e cara demais para
@@ -61,6 +67,7 @@ export class BossCapitania implements StageBoss {
   private readonly maxHp: number;
   private t = 0;
   private entering = true;
+  private recargas = 0;
   private dead = false;
 
   /** Relógio do COMPASSO (não da luta): volta a zero a cada ciclo. */
@@ -90,6 +97,19 @@ export class BossCapitania implements StageBoss {
 
   /** Teto de interceptadores vivos. Sem ele, o acúmulo mata o jogador — não a luta. */
   private static readonly MAX_KAMIKAZES = 5;
+
+  /** O FLAK da fúria (21/11, ver `beats`): a 3ª cápsula sai este tanto depois das duas; o estouro solta
+   * `ESTILHACOS`, e cada um se apaga em `ESTILHACO_VIDA_MS`. */
+  private static readonly FLAK_RETARDATARIA_MS = 900;
+  /** O voo das DUAS e o da RETARDATÁRIA (s; o tempo de voo é o telégrafo). A retardatária viaja ~35% mais devagar
+   * (21/11, ele: *"reduzir a velocidade do terceiro flak, para além do atraso, viajar mais lentamente. Assim dá mais
+   * respiro"*) — ela é a pergunta que volta, e chega sem pressa. */
+  private static readonly FLAK_VOO: readonly [number, number] = [1.1, 1.35];
+  private static readonly FLAK_VOO_RETARDATARIA: readonly [number, number] = [1.7, 1.85];
+  private static readonly ESTILHACOS = 6;
+  private static readonly ESTILHACO_VIDA_MS = 1200;
+  /** A marca de cada estilhaço (ver `detonate`). */
+  private estilhacoSeq = 0;
 
   /**
    * As três baterias, a partir do CENTRO do sprite (124×65).
@@ -184,11 +204,17 @@ export class BossCapitania implements StageBoss {
       })
       .setDepth(40);
 
-    this.barBg = scene.add.rectangle(GAME_WIDTH / 2, 16, 160, 4, COLORS.enemyDark).setDepth(100);
+    this.barBg = scene.add.rectangle(GAME_WIDTH / 2, BARRA_CHEFAO_Y, 160, 4, COLORS.enemyDark).setDepth(100);
     this.bar = scene.add
-      .rectangle(GAME_WIDTH / 2 - 80, 16, 160, 4, COLORS.enemyBright)
+      .rectangle(GAME_WIDTH / 2 - 80, BARRA_CHEFAO_Y, 160, 4, COLORS.enemyBright)
       .setOrigin(0, 0.5)
       .setDepth(101);
+  }
+
+  get voz(): VozDoChefe | null {
+    if (this.dead) return null;
+    // (her engine and her horn come in with her)
+    return { quem: this.enraged ? 'capitaniaFuria' : 'capitania', x: this.sprite.x, vida: this.hp / this.maxHp, livre: !this.entering };
   }
 
   get isDead(): boolean {
@@ -207,17 +233,24 @@ export class BossCapitania implements StageBoss {
 
   /** Duração do ciclo. O que sobra depois do último tempo é o SILÊNCIO — e ele é a mecânica. */
   private get cycleLength(): number {
-    return this.enraged ? 3.4 : 4.2;
+    return this.enraged ? 4.0 : 4.2;
   }
 
   /**
    * A partitura do ciclo.
    *
    * INTEIRA (4.2s): larga 2 kamikazes → a onda varre o casco (0.8s…1.4s) → **2.8s de silêncio**.
-   * FÚRIA   (3.4s): larga 3 → onda mais apertada → BARRAGEM DE FLAK → rajada mirada → 1.3s.
+   * FÚRIA   (4.0s): larga 1 → onda mais apertada → BARRAGEM DE FLAK (a 3ª cápsula aos 2.4s) → rajada mirada
+   *                 → **1.6s sem tiro novo**.
    *
    * A pausa encolhe na fúria mas NUNCA some: sem ela o jogador não tem quando matar os
    * interceptadores, e a luta deixa de ser uma luta e vira uma maré.
+   *
+   * ⚠️ 21/11 (o rebalanceamento, frente 0; ele: *"é tranquilo até o momento do enfurecer, após isso, o campo fica
+   * repleto de minas explodindo, kamikazes"*): a fúria era de 3.4s e a 3ª cápsula saía 3s depois das outras — já
+   * DENTRO do ciclo seguinte —, e os estilhaços (8, cruzando a tela) viviam 3–4s: a barragem de um ciclo caía em cima da
+   * onda do outro e o silêncio sumia. Medido (`scripts/_rebalance/medir-capitania.mjs`): 18,8 ameaças na tela em
+   * média, 33 no pico. Agora: 4.0s, a 3ª cápsula no mesmo ciclo, 6 estilhaços que se apagam em 1.2s — 12,8 e 21.
    */
   private get beats(): Beat[] {
     const [b0, b1, b2] = BossCapitania.BATTERIES;
@@ -231,11 +264,17 @@ export class BossCapitania implements StageBoss {
         { at: 0.8, run: () => { this.playFire(); this.burst(b0, 3, 26); } },
         { at: 1.1, run: () => this.burst(b1, 3, 26) },
         { at: 1.4, run: () => this.burst(b2, 3, 26) },
+        // 02/12: THE SILENCE LOADS — the rails and the shells, the last clunk just before the hangar opens again (the pause was mute,
+        // and it is where the next salvo is announced)
+        { at: 2.6, run: () => Som.tocar(this.recargas++ % 2 ? 'presenca.capitania.recarga2' : 'presenca.capitania.recarga', { x: this.sprite.x }) },
       ];
     }
 
     return [
-      { at: 0.0, run: () => this.launch(3) },
+      // UM só (21/11, ele: *"na segunda fase do boss, sai apenas 1 kamikaze. Assim o respiro continua, o kamikaze
+      // sozinho pode cobrar quem não abater logo"*). Eram 3: o kamikaze não abatido volta a caçar (o comportamento
+      // dele no jogo todo, que fica), e com 3 por ciclo a fúria vivia no teto de 5 caçando a nave.
+      { at: 0.0, run: () => this.launch(1) },
       { at: 0.5, run: () => { this.playFire(); this.burst(b0, 4, 34); } },
       { at: 0.7, run: () => this.burst(b1, 4, 34) },
       { at: 0.9, run: () => this.burst(b2, 4, 34) },
@@ -270,9 +309,11 @@ export class BossCapitania implements StageBoss {
     // em que a antiga estava — e os primeiros tempos dela (o lançamento!) seriam pulados.
     if (this.enraged !== this.wasEnraged) {
       this.wasEnraged = this.enraged;
+      // the frenzy (block SOUND, sheet 5a)
+      if (this.enraged) Som.tocar('chefe.capitania.furia', { x: this.sprite.x });
       this.cycleT = 0;
       this.beatIdx = 0;
-      this.scene.cameras.main.flash(180, 232, 48, 107);
+      claraoDe(this.scene).sinal(this.sprite.x, this.sprite.y, 0xe8306b, CLARAO.sinal.raioChefe);
     }
 
     this.cycleT += dt;
@@ -308,6 +349,7 @@ export class BossCapitania implements StageBoss {
     // Clarão no hangar: o lançamento tem que ser TELEGRAFADO. Um kamikaze que aparece do nada
     // atrás de você é injusto; um que você viu sair da barriga dela é uma escolha sua.
     this.muzzleFx.explode(10, hx, hy);
+    Som.tocar('chefe.capitania.hangar', { x: hx });
     this.scene.cameras.main.shake(90, 0.003);
 
     for (let i = 0; i < cabe; i++) {
@@ -355,6 +397,8 @@ export class BossCapitania implements StageBoss {
     }
 
     this.scene.cameras.main.shake(60, 0.003);
+    // ONE battery's burst; the three roll in sequence = the broadside (block SOUND, sheet 5a)
+    Som.tocar('chefe.capitania.bordada', { x: this.muzzleOf(battery).x });
   }
 
   /**
@@ -423,19 +467,25 @@ export class BossCapitania implements StageBoss {
    */
   private flakVolley(target: Phaser.Physics.Arcade.Sprite): void {
     // TRÊS cápsulas, mas em DOIS tempos (pedido do Henrique, 2026-07-18): DUAS agora, e a
-    // TERCEIRA 3s depois. Três estouros no mesmo instante liam como uma parede única; a
+    // TERCEIRA depois. Três estouros no mesmo instante liam como uma parede única; a
     // retardatária reabre a pergunta do flak ("onde você VAI estar") quando o jogador acha que
     // a barragem já acabou — sem acrescentar dano, só ritmo.
+    // ⚠️ 21/11: a retardatária era 3s depois — caía no ciclo SEGUINTE, em cima da onda dele. Agora 0.9s: ela estoura
+    // ainda neste ciclo, antes do silêncio (ver `beats`).
     this.lancarCapsulas(target, 2);
-    this.scene.time.delayedCall(3000, () => {
+    this.scene.time.delayedCall(BossCapitania.FLAK_RETARDATARIA_MS, () => {
       // Chefão morto não atira do túmulo (a mesma regra do die(): granada póstuma mata o
       // jogador na tela de vitória). E se a luta reiniciou (treino), o sprite já morreu junto.
       if (this.dead || !this.sprite.active) return;
-      this.lancarCapsulas(target, 1);
+      this.lancarCapsulas(target, 1, BossCapitania.FLAK_VOO_RETARDATARIA);
     });
   }
 
-  private lancarCapsulas(target: Phaser.Physics.Arcade.Sprite, quantas: number): void {
+  private lancarCapsulas(
+    target: Phaser.Physics.Arcade.Sprite,
+    quantas: number,
+    vooS: readonly [number, number] = BossCapitania.FLAK_VOO,
+  ): void {
     const m = this.muzzleOf(BossCapitania.BATTERIES[0]);
 
     // Cada cápsula nega uma ÁREA (o estouro tem raio): áreas sorteadas cobrem mais tela do que
@@ -457,8 +507,9 @@ export class BossCapitania implements StageBoss {
       const alvoX = Phaser.Math.Between(40, Math.min(GAME_WIDTH - 70, this.sprite.x - 40));
 
       // Tempo de voo FIXO: é ele que o jogador aprende a ler. Com tempo variável, a mesma
-      // distância daria pressas diferentes e não haveria o que aprender.
-      const voo = Phaser.Math.FloatBetween(1.1, 1.35);
+      // distância daria pressas diferentes e não haveria o que aprender. (A retardatária tem o SEU tempo, também
+      // fixo: mais longo — ver `FLAK_VOO_RETARDATARIA`.)
+      const voo = Phaser.Math.FloatBetween(vooS[0], vooS[1]);
 
       shell.setActive(true).setVisible(true);
       shell.body!.enable = true;
@@ -493,6 +544,7 @@ export class BossCapitania implements StageBoss {
     }
 
     this.muzzleFx.explode(8, m.x, m.y);
+    Som.tocar('chefe.capitania.flak', { x: m.x });
   }
 
   /**
@@ -528,6 +580,11 @@ export class BossCapitania implements StageBoss {
       // Pisca antes de estourar — a mesma gramática de telégrafo da torre e da canhoneira.
       if (f.fuse <= 0.35) {
         f.shell.setTint(Math.floor(f.fuse * 30) % 2 === 0 ? 0xffffff : COLORS.hotBright);
+        // the fuse's last 0.35 s, once per shell (block SOUND, sheet 5a)
+        if (!f.avisou) {
+          f.avisou = true;
+          Som.tocar('chefe.capitania.flakPavio', { x: f.shell.x });
+        }
       }
 
       if (f.fuse > 0) {
@@ -560,9 +617,12 @@ export class BossCapitania implements StageBoss {
     // O clarão vem ANTES dos estilhaços saírem, e é grande: o olho tem que ser puxado para o
     // ponto do estouro no frame em que ele acontece, senão o anel parece ter vindo do nada.
     this.muzzleFx.explode(22, x, y);
+    Som.tocar('chefe.capitania.flakEstouro', { x });
     this.scene.cameras.main.shake(110, 0.005);
 
-    const shards = 8;
+    // O ESTOURO É LOCAL (21/11): 6 estilhaços que se apagam em `ESTILHACO_VIDA_MS` (~115px de alcance) — eram 8
+    // cruzando a tela inteira, e o flak deixava de negar um PONTO para virar uma parede que varre tudo.
+    const shards = BossCapitania.ESTILHACOS;
     const offset = Phaser.Math.FloatBetween(0, Math.PI * 2);
 
     for (let i = 0; i < shards; i++) {
@@ -587,12 +647,24 @@ export class BossCapitania implements StageBoss {
       // Estilhaço é RÁPIDO (a cápsula é que era lenta). O perigo do flak é o instante do estouro:
       // um anel arrastado seria só mais uma nuvem para contornar, e o ataque perderia o susto.
       s.setVelocity(Math.cos(angle) * 96, Math.sin(angle) * 96);
+
+      // A VIDA do estilhaço. O slot é do pool compartilhado: a marca (`estilhaco`, um número só deste estilhaço)
+      // diz se ele ainda é o mesmo quando o tempo acaba — o `release()` a apaga, então um slot já reciclado (um tiro
+      // de drone, um traçante) não é apagado por engano. Ele se apaga com duas fagulhas: queimou, não sumiu.
+      const marca = ++this.estilhacoSeq;
+      s.setData('estilhaco', marca);
+      this.scene.time.delayedCall(BossCapitania.ESTILHACO_VIDA_MS, () => {
+        if (!s.active || s.getData('estilhaco') !== marca) return;
+        this.muzzleFx.explode(2, s.x, s.y);
+        this.enemies.release(s);
+      });
     }
   }
 
   /** Tiro mirado: pune quem fica parado. Só na fúria — antes disso, ela é só padrão. */
   private aimed(target: Phaser.Physics.Arcade.Sprite): void {
     const m = this.muzzleOf(BossCapitania.BATTERIES[0]);
+    Som.tocar('chefe.capitania.mirado', { x: m.x });
     const angle = Phaser.Math.Angle.Between(m.x, m.y, target.x, target.y);
 
     // Rajada de 3 levemente abertas: uma bala mirada só se esquiva andando de lado; três abrem
@@ -605,6 +677,29 @@ export class BossCapitania implements StageBoss {
   }
 
   // ─── Dano ───────────────────────────────────────────────────────────────────
+
+  /** Os DESTROÇOS (26/10): os limiares mordem o casco, e a morte o parte nos próprios pixels (D1). */
+  get destrocos(): { quem: string; vida: number } {
+    return { quem: 'capitania', vida: this.hp / this.maxHp };
+  }
+
+  /** DEV (the fight recorder): the fury or the base cycle. */
+  get devAtaque(): string {
+    return this.enraged ? 'furia' : 'base';
+  }
+
+  /** DEV (spec 2026-11-24 §7): above half life = 'capitania1'; enraged = 'capitania2'. */
+  get devFaseAtual(): string {
+    return this.enraged ? 'capitania2' : 'capitania1';
+  }
+
+  /** DEV: to half life (the `update` sees the fury turn on, with its sound, next frame). */
+  devProximaFase(): string | null {
+    if (this.dead || this.entering || this.enraged) return null;
+    this.hp = this.maxHp / 2;
+    this.bar.width = 160 * (this.hp / this.maxHp);
+    return 'capitania2';
+  }
 
   /** @returns true se este dano matou o chefão. */
   damage(amount: number): boolean {

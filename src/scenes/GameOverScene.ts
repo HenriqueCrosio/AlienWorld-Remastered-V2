@@ -1,17 +1,17 @@
 import Phaser from 'phaser';
+import { controleNoMenu } from '../entrada/menu';
+import { DICA, dicaViva } from '../entrada/dicas';
 import { COLORS, GAME_WIDTH } from '../config';
 import { pixelText } from '../ui';
 import { Music } from '../systems/Music';
+import { Som } from '../som/Som';
+
+/** ms: the new record's run comes after the stage-cleared sting (sheet 6). */
+const RECORDE_NA_TELA_MS = 900;
 import type { HandlingMode } from './GameScene';
+import { mapaAtivo, rotuloDaTecla } from '../controles';
 
-type Medal = 'ouro' | 'prata' | 'bronze' | null;
-
-/** Faixas de medalha — herdadas do v2 (InterfaceGameOver.cs). */
-const MEDALS: { min: number; medal: Exclude<Medal, null>; color: number }[] = [
-  { min: 3000, medal: 'ouro', color: 0xffd447 },
-  { min: 1500, medal: 'prata', color: 0xd0d0dc },
-  { min: 600, medal: 'bronze', color: 0xff8c1a },
-];
+import { medalhaDe, registrarRecorde } from '../placar';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -42,17 +42,20 @@ export class GameOverScene extends Phaser.Scene {
       baseScore = 0,
     } = data;
 
-    // Recorde por modificador — herdeiro do PlayerPrefs do v2.
-    // O TREINO não grava recorde: ele pula 68s de fase, o score não é comparável.
-    const key = `alienworld:record:${handling}`;
-    const previous = Number(localStorage.getItem(key) ?? 0);
-    const isRecord = !practice && score > previous;
-    if (isRecord) localStorage.setItem(key, String(score));
+    // O recorde por modificador e a medalha: `src/placar.ts` (o resultado do fim da campanha usa o mesmo).
+    const { anterior: previous, novo: isRecord } = registrarRecorde(localStorage, handling, score, practice);
 
-    // Volta à faixa da fase: a música do chefão não deve sobreviver ao chefão.
-    Music.play(this, 'stage1', 1200);
+    // A faixa da fase segue, no nível das telas de resultado.
+    Music.situacao('cena', 1200);
 
-    const medal = MEDALS.find((m) => score >= m.min);
+    const medal = medalhaDe(score);
+
+    // THE SOUND (block SOUND, sheet 6): the stage cleared has its sting (and a new record its run, after it); a loss
+    // only lands here when the SHIP LOST window could not open — then it carries that window's sting
+    if (victory) {
+      Som.tocar('resultado.fase');
+      if (isRecord) this.time.delayedCall(RECORDE_NA_TELA_MS, () => Som.tocar('resultado.recorde'));
+    } else Som.tocar('ui.navePerdida');
 
     if (victory) {
       // O subtítulo é o GANCHO para o que vem depois — por fase, porque a campanha é uma
@@ -93,29 +96,50 @@ export class GameOverScene extends Phaser.Scene {
       this.text(GAME_WIDTH / 2, 202, 'UM JOGO DE HENRIQUE CROSIO', 7, COLORS.metalMid);
     }
 
-    this.text(
+    // A tecla de TIRO do perfil repete (Espaço no padrão, Z no clássico).
+    const tiro = mapaAtivo().tiro[0];
+    const tecla = rotuloDaTecla(tiro);
+    const dica = this.text(
       GAME_WIDTH / 2,
       180,
       practice
-        ? 'ESPAÇO repete o CHEFÃO · ESC menu'
+        ? `${tecla} repete o CHEFÃO · ESC menu`
         : victory
-          ? 'ESPAÇO joga de novo · ESC menu'
-          : `ESPAÇO tenta a FASE ${stage} de novo · ESC menu`,
+          ? `${tecla} joga de novo · ESC menu`
+          : `${tecla} tenta a FASE ${stage} de novo · ESC menu`,
       6,
       COLORS.metalMid,
     );
 
     const kb = this.input.keyboard!;
-    // No treino, ESPAÇO volta direto para a luta — sem a fase antes dela. Fora do treino,
+    // No treino, o TIRO volta direto para a luta — sem a fase antes dela. Fora do treino,
     // o retry é da FASE em que o jogador caiu (com a mesma nave e o placar do checkpoint):
     // morrer reinicia a fase, não a campanha (GDD §8).
-    kb.once('keydown-SPACE', () =>
-      this.scene.start('Game', { stage, handling, practice, ship, score: baseScore }),
-    );
+    // ⚠️ SÓ TOQUE NOVO: quem morre segurando o tiro manda a repetição do sistema — e a fase recomeçaria sozinha.
+    let saiu = false;
+    kb.on(`keydown-${tiro}`, (ev: KeyboardEvent) => {
+      if (ev.repeat || saiu) return;
+      saiu = true;
+      this.scene.start('Game', { stage, handling, practice, ship, score: baseScore });
+    });
     kb.once('keydown-ESC', () => this.scene.start('Menu'));
+    // THE CONTROLLER (14/11, block M2): the bottom face button repeats, the right one goes to the menu.
+    controleNoMenu(this, {
+      ok: () => {
+        if (saiu) return;
+        saiu = true;
+        this.scene.start('Game', { stage, handling, practice, ship, score: baseScore });
+      },
+      voltar: () => this.scene.start('Menu'),
+    });
+    // the hint follows the device in use
+    dicaViva(this, dica, () => {
+      const t = DICA.tiro(), m = DICA.voltar();
+      return practice ? `${t} repete o CHEFÃO · ${m} menu` : victory ? `${t} joga de novo · ${m} menu` : `${t} tenta a FASE ${stage} de novo · ${m} menu`;
+    });
   }
 
-  private text(x: number, y: number, value: string, size: number, color: number): void {
-    pixelText(this, x, y, value, { size, color });
+  private text(x: number, y: number, value: string, size: number, color: number): Phaser.GameObjects.Text {
+    return pixelText(this, x, y, value, { size, color });
   }
 }

@@ -92,6 +92,14 @@ await page.evaluate(() => {
     });
     return r;
   };
+  // A CONTA DOS ATIRADORES, quadro a quadro (17/10): quantos lança-mísseis a regra do roteiro PROMETE —
+  // `dt / propRate × fatia do lança na mistura`, somado enquanto há props. Ver o assert dos atiradores.
+  window.__lancaEsperado = 0;
+  s.events.on('update', (_t, dt) => {
+    if (s.propRate > 0 && s.propMix.length) {
+      window.__lancaEsperado += (dt / 1000 / s.propRate) * (s.propMix.filter((k) => k === 'lancaMisseis').length / s.propMix.length);
+    }
+  });
 });
 
 const e = await estado();
@@ -185,7 +193,13 @@ const morte = await page.evaluate(() => {
   // pool é desligado durante a chamada: a bala é falsa e devolvê-la ao pool faria o
   // `WeaponSystem` mexer no corpo físico de um objeto que não tem nenhum. O que se está medindo
   // é o caminho da MORTE, não o do projétil.
-  const b = { x: av.x, y: av.y, active: true, getData: (k) => (k === 'damage' ? 99 : undefined) };
+  // ⚠️ `body.velocity` e `rotation` porque o `bulletHitEnemy` lê de onde o tiro VEIO (o escudo decide por aí)
+  // antes do `release`: sem eles a bala falsa derrubava o probe inteiro.
+  const b = {
+    x: av.x, y: av.y, rotation: 0, active: true,
+    body: { velocity: { x: 300, y: 0 } },
+    getData: (k) => (k === 'damage' ? 99 : undefined),
+  };
   const rel = s.weapons.release.bind(s.weapons);
   s.weapons.release = () => {};
   try {
@@ -244,6 +258,9 @@ await page.screenshot({ path: 'scripts/_f3/probe-anuncio.png' });
 
 // ─── A TRANSIÇÃO: o RABO do Leviatã atravessa a tela ───
 //
+// ⚠️ DESDE 17/10 TUDO DAQUI PARA BAIXO ANDOU +7s: o rabo entra em t=45 (era 38) e o ato 2 inteiro foi junto (ver o
+// `STAGE_3`). As esperas abaixo já são as novas; os horários nos comentários são os de antes, +7.
+//
 // Ele entra em t=38 — ANTES da nuvem abrir em t=42 — e leva ~11s até sumir. A ordem é o
 // desenho todo: primeiro o jogador vê O QUE alcançou, e só depois o casco se revela como o
 // corpo daquilo. Um assert que só perguntasse "o rabo existe" passaria com ele entrando DEPOIS
@@ -251,7 +268,7 @@ await page.screenshot({ path: 'scripts/_f3/probe-anuncio.png' });
 // ⚠️ O QUADRO TEM QUE ESTAR VAZIO QUANDO O RABO CHEGA. A água-viva demora ~13,7s para atravessar
 // — é o inimigo mais lento do jogo, e o único capaz de sobrar para dentro da virada. O vazio é o
 // que faz a chegada do rabo pesar; se alguém empurrar as ondas dela para a frente, reprova aqui.
-while ((await estado()).t < 38) {
+while ((await estado()).t < 45) {
   await page.waitForTimeout(500);
   await respirar();
 }
@@ -259,9 +276,9 @@ const naEntrada = await page.evaluate(() => {
   const s = window.__game.scene.getScene('Game');
   return s.enemies.enemies.getChildren().filter((o) => o.active && o.getData('kind') === 'aguaViva').length;
 });
-ok(naEntrada === 0, `a água-viva LIMPOU a tela antes do rabo entrar (achei ${naEntrada} em t=38)`);
+ok(naEntrada === 0, `a água-viva LIMPOU a tela antes do rabo entrar (achei ${naEntrada} em t=45)`);
 
-while ((await estado()).t < 39.5) {
+while ((await estado()).t < 46.5) {
   await page.waitForTimeout(800);
   await respirar();
 }
@@ -269,11 +286,11 @@ const naVirada = await page.evaluate(async () => {
   const s = window.__game.scene.getScene('Game');
   const r = s.children.list.find((o) => o.texture && o.texture.key === 'raboLeviata');
   if (!r) return { n: 0 };
-  // A BATIDA é rotação em torno do pedúnculo, feita em código. Amostra o ângulo duas vezes:
-  // se ele não se move, o rabo está pregado; se passar de |90|, virou hélice de novo.
-  const a1 = r.angle;
+  // A BATIDA são os 16 quadros assados (16/10, nadadeira de tubarão), não rotação. Amostra o
+  // quadro e o ângulo duas vezes: o quadro tem de andar e o ângulo tem de ficar em 0.
+  const a1 = r.angle, q1 = Number(r.frame.name);
   await new Promise((res) => setTimeout(res, 700));
-  const a2 = r.angle;
+  const a2 = r.angle, q2 = Number(r.frame.name);
   return {
     t: Number((s.elapsed ?? 0).toFixed(1)),
     nebulaDim: Number(s.parallax.nebulaDim.toFixed(2)),
@@ -286,19 +303,16 @@ const naVirada = await page.evaluate(async () => {
     base: Math.round(r.y + r.displayHeight / 2),
     a1: Number(a1.toFixed(1)),
     a2: Number(a2.toFixed(1)),
+    q1,
+    q2,
     corpo: r.body ?? null,
   };
 });
 console.log('rabo    ' + JSON.stringify(naVirada));
 ok(naVirada.n === 1, `o RABO está na tela na virada (achei ${naVirada.n})`);
-ok(naVirada.a1 !== naVirada.a2, `a nadadeira está BATENDO (ângulo ${naVirada.a1}° → ${naVirada.a2}°)`);
-// ⚠️ O ASSERT QUE PAGA A LIÇÃO DA HÉLICE. A animação gerada pelo PixelLab rodava a nadadeira em
-// torno do próprio eixo, e "o rabo existe e se move" passava numa versão que estava errada. A
-// batida de uma baleia é um ARCO CURTO — nunca uma volta.
-ok(
-  Math.abs(naVirada.a1) <= 20 && Math.abs(naVirada.a2) <= 20,
-  `e o arco é CURTO, não um giro (|${naVirada.a1}| e |${naVirada.a2}| ≤ 20°)`,
-);
+ok(naVirada.q1 !== naVirada.q2, `a nadadeira está BATENDO (quadro ${naVirada.q1} → ${naVirada.q2})`);
+// ⚠️ E SEM GIRO NENHUM POR CIMA: a peça inteira girando descola o corte da direita da borda.
+ok(naVirada.a1 === 0 && naVirada.a2 === 0, `e a peça NÃO gira (ângulo ${naVirada.a1}° e ${naVirada.a2}°)`);
 // ELE SE SEGURA NA DIREITA, com o corpo sangrando para fora da borda. ⚠️ ISTO É O *HOLD*, e ele
 // continua valendo depois da travessia nova (2026-08-29): o rabo chega, PARA na quina, e só
 // muito depois sai pela esquerda. Amostrar aqui em t=39,5 é amostrar a chegada, não a saída.
@@ -349,7 +363,7 @@ await page.screenshot({ path: 'scripts/_f3/probe-rabo.png' });
 
 // A amostra do MEIO da saída (t≈46,5; ela corre de 45,8 a 47,6). O passo é curto de propósito:
 // passar de 47,6 pegaria o sprite já destruído e o teste mediria a coisa errada.
-while ((await estado()).t < 46.5) {
+while ((await estado()).t < 53.5) {
   await page.waitForTimeout(200);
   await respirar();
 }
@@ -427,7 +441,7 @@ await page.screenshot({ path: 'scripts/_f3/probe-travessia.png' });
 //
 // A conta: destroy em 47,6 → preto cheio em 47,95 → casco em 1 e nome na tela → preto segura
 // até 48,37 → clareia até 48,72.
-while ((await estado()).t < 48.2) {
+while ((await estado()).t < 55.2) {
   await page.waitForTimeout(150);
   await respirar();
 }
@@ -472,7 +486,7 @@ await page.screenshot({ path: 'scripts/_f3/probe-escuro.png' });
 
 // E A TELA VOLTA. Um escurecimento que não clareia é uma fase preta, e o retângulo tem de ser
 // DESTRUÍDO: deixado em alpha 0 ele fica de pé para sempre em cima do Ato 2 inteiro.
-while ((await estado()).t < 49.4) {
+while ((await estado()).t < 56.4) {
   await page.waitForTimeout(200);
   await respirar();
 }
@@ -495,7 +509,7 @@ await page.screenshot({ path: 'scripts/_f3/probe-saiu.png' });
 // de pé desde t=21. Agora ele NASCE da SAÍDA do rabo e só fecha em t=48 — amostrar em 47 pegava a
 // revelação no meio (cascoReveal=0,38) e reprovava um casco que estava correto, só inacabado.
 // O assert media a coisa certa na hora errada; quem mudou foi a hora.
-while ((await estado()).t < 50) {
+while ((await estado()).t < 57) {
   await page.waitForTimeout(1500);
   await respirar();
 }
@@ -590,10 +604,27 @@ const coluna = (x) => {
   }
   return l / n;
 };
-let riscos = 0;
-for (let x = 3; x < info.width - 3; x++) {
-  if (coluna(x) < 0.035 && coluna(x - 3) > 0.06 && coluna(x + 3) > 0.06) riscos++;
+const contaRiscos = (col) => {
+  let n = 0;
+  for (let x = 3; x < info.width - 3; x++) if (col(x) < 0.035 && col(x - 3) > 0.06 && col(x + 3) > 0.06) n++;
+  return n;
+};
+// ⚠️ TRÊS FOTOS, E VALE A MENOR (17/10). Um risco de emenda é da ARTE: ele está em toda foto, a cada ~60px.
+// O ruído descrito abaixo é do INSTANTE: o que cai sob a janela numa foto não cai na seguinte. O limiar não muda.
+const contagens = [contaRiscos(coluna)];
+for (let k = 0; k < 2; k++) {
+  await page.waitForTimeout(700);
+  const f = await sharp(await page.screenshot()).ensureAlpha().raw().toBuffer();
+  contagens.push(contaRiscos((x) => {
+    let l = 0;
+    for (let y = faixaY[0]; y <= faixaY[1]; y++) {
+      const i = (y * info.width + x) * 4;
+      l += (0.2126 * f[i] + 0.7152 * f[i + 1] + 0.0722 * f[i + 2]) / 255;
+    }
+    return l / (faixaY[1] - faixaY[0] + 1);
+  }));
 }
+const riscos = Math.min(...contagens);
 // ⚠️ ESTE ASSERT É RUIDOSO — O TERCEIRO DA SONDA, e ele não estava na lista até 2026-08-29.
 // Reprova com `riscos = 1` em torno de uma execução em quatro. MEDIDO no código de `HEAD`, sem
 // o plantio dos props, justamente porque o plantio pôs sombras dentro da janela que ele amostra
@@ -602,7 +633,7 @@ for (let x = 3; x < info.width - 3; x++) {
 // A causa é a mesma dos outros dois: ele fotografa UM instante de uma fase que rola, e o que cai
 // sob a janela muda a cada execução. RODE DE NOVO ANTES DE CONCLUIR — e nunca afrouxe o 0.035
 // para calar: o dia em que um risco de emenda voltar de verdade, é este número que o pega.
-ok(riscos === 0, `nenhum RISCO de emenda na faixa (${riscos} colunas pretas de 1px entre vizinhos claros)`);
+ok(riscos === 0, `nenhum RISCO de emenda na faixa (${riscos} colunas pretas de 1px entre vizinhos claros; fotos: ${contagens.join('/')})`);
 
 // ─── A MÉTRICA DO CASCO: onde no bicho o jogador está ───
 //
@@ -613,7 +644,7 @@ ok(riscos === 0, `nenhum RISCO de emenda na faixa (${riscos} colunas pretas de 1
 // ⚠️ ISTO NÃO É UM ASSERT DE TEXTURA, É UM ASSERT DE PERCURSO. Ele passa se, e só se, a mesma
 // faixa mostrar coisas DIFERENTES em lugares diferentes do corpo — que é a coisa toda. Um
 // sorteio uniforme (o `pickVariant` cru) reprovaria aqui: ele poria costela na cauda.
-while ((await estado()).t < 68) {
+while ((await estado()).t < 75) {
   await page.waitForTimeout(1500);
   await respirar();
 }
@@ -640,7 +671,7 @@ ok(
 // geometria, nunca do dado.
 // A janela de props do Ato 2 fecha em t=82 (o silêncio que telegrafa a serpente). Esperar até lá
 // é o que torna a contagem uma contagem, e não uma amostra.
-while ((await estado()).t < 82) {
+while ((await estado()).t < 89) {
   await page.waitForTimeout(1500);
   await respirar();
 }
@@ -652,9 +683,18 @@ while ((await estado()).t < 82) {
 const proa = await estado();
 const texProa = proa.camadas.find((c) => c.casco)?.texturas ?? [];
 console.log(`proa     t=${proa.t} dist=${proa.cascoDist}px ${JSON.stringify(texProa)}`);
+// ⚠️ A FOTO DA TELA NÃO BASTA AQUI (17/10). Em t≈83 o percurso passou dos 68% há só ~550px, ~5 peças, e cada uma
+// é duto com chance de 1/2: uma foto sem duto nenhum sai ~1 vez em 30, com o código certo (medido: os dutos
+// dominam a partir daí). Então quem responde é o SORTEADOR, na distância real: 40 escolhas. Ele usa
+// `Math.random`, não o `RND` do jogo (ver `familiaDoCasco`), então perguntar não mexe no dado da fase.
+const sorteioProa = await page.evaluate(() => {
+  const p = window.__game.scene.getScene('Game').parallax;
+  return Array.from({ length: 40 }, () => p.familiaDoCasco());
+});
+const dutosProa = sorteioProa.filter((k) => k.startsWith('cascoDuto')).length;
 ok(
-  texProa.some((k) => k.startsWith('cascoDuto')),
-  `perto da CABEÇA a faixa vira maquinário (${texProa.join(', ')})`,
+  dutosProa >= 10,
+  `perto da CABEÇA a faixa vira maquinário (${dutosProa}/40 escolhas são duto; na tela: ${texProa.join(', ')})`,
 );
 
 const nasc = await page.evaluate(() => window.__nasc);
@@ -664,20 +704,19 @@ const pares = respiradouros.slice(1).map((t, i) => Number((t - respiradouros[i])
 console.log('respiradouros nasceram em ' + JSON.stringify(respiradouros));
 console.log('intervalos ' + JSON.stringify(pares));
 console.log('lanca-misseis: ' + lancas.length);
-ok(
-  respiradouros.length > 0 && respiradouros.length <= 6,
-  `POUCOS respiradouros no Ato 2 (${respiradouros.length} — eram ~13 antes da carência)`,
-);
-ok(
-  pares.every((d) => d >= 5),
-  `e BEM ESPAÇADOS: nenhum par a menos de 5s (o menor foi ${pares.length ? Math.min(...pares) : 'n/a'}s)`,
-);
+// ⚠️ 10/11: AS CHAMINÉS SAÍRAM DO JOGO (ele: "quero que as chaminés saiam do jogo, fique só os lançadores de mísseis").
+// A vaga delas no sorteio ficou como `'vago'` (casco liso), e é isso que mantém a conta dos atiradores logo abaixo.
+ok(respiradouros.length === 0, `NENHUM respiradouro no Ato 2 (${respiradouros.length}): as chaminés saíram em 10/11`);
 // ⚠️ O ASSERT QUE PROTEGE O BALANCEAMENTO. O corte no respiradouro foi desenhado para NÃO mexer
 // no volume de tiro do Ato 2 (a cadência caiu pela metade e a mistura dobrou a favor do lança,
 // e os dois se cancelam). Se alguém "melhorar" a mistura depois, é aqui que reprova.
+// ⚠️ A REGRA, NÃO UM SORTEIO (17/10). Cada vaga é 50/50 e são ~8 vagas: contar os que nasceram reprovava ~1 vez
+// em 5 com o roteiro intacto (saiu 1 numa execução). O que o balanceamento protege é a PROMESSA do roteiro —
+// cadência × fatia do lança —, somada quadro a quadro no gancho lá de cima. A contagem real fica no log.
+const lancaEsperado = await page.evaluate(() => window.__lancaEsperado);
 ok(
-  lancas.length >= 3 && lancas.length <= 6,
-  `e os ATIRADORES não mudaram: ${lancas.length} lança-mísseis (a conta antiga dava ~4,2)`,
+  lancaEsperado >= 3.5 && lancaEsperado <= 5,
+  `e os ATIRADORES não mudaram: o roteiro promete ${lancaEsperado.toFixed(2)} lança-mísseis (a conta antiga dava ~4,2; nasceram ${lancas.length})`,
 );
 
 // ─── A MUNIÇÃO DA ARANHA: ela não cospe mais o tiro da NAVE DO JOGADOR ───
@@ -741,18 +780,17 @@ ok(casco.length >= 3, `há props de casco para medir (${casco.length})`);
 // ⚠️ O ASSERT DA FILA. `every(dentro da faixa)` sozinho passaria numa versão que plantasse
 // TODOS em 195 — o defeito original com outro número. O que se está medindo é a VARIAÇÃO.
 ok(new Set(pes).size > 1, `e eles NÃO estão todos no mesmo y (${new Set(pes).size} plantios distintos em ${pes.length})`);
+// ⚠️ 10/11 (2): O PLANTIO DESCEU PARA A BORDA DE BAIXO (ele: "colocar ele quase na borda de baixo da tela, para dar a
+// impressão que ele está colado abaixo da linha da tela de baixo"). O pé fica ABAIXO da tela (224–228): a base some.
 ok(
-  pes.every((y) => y >= 186 && y <= 199),
-  `e todo pé cai DENTRO da faixa do casco, nunca na crista nem abaixo dela (${JSON.stringify(pes)})`,
+  pes.every((y) => y >= 224 && y <= 228),
+  `e todo pé cai ABAIXO da borda da tela, a base escondida (${JSON.stringify(pes)})`,
 );
 // ⚠️ COROAR É O PONTO, E O PIOR CASO É O PROP MAIS BAIXO. 6px era o número do defeito. O
 // `lancaMisseis` tem 59px e é ele quem define o teto do PLANTIO: em 199 ele coroa 10px, e o
 // respiradouro (62px) no fundo da faixa coroa 26. Este assert JÁ REPROVOU uma vez — o teto
 // nasceu 204, calculado sobre o prop mais ALTO, e o lança coroava 5px, pior que o defeito.
-ok(
-  casco.every((n) => n.coroa >= 10),
-  `e todo prop QUEBRA a linha da crista (coroa mínima ${Math.min(...casco.map((n) => n.coroa))}px, o defeito eram 6)`,
-);
+// (10/11 (2): com o plantio na borda de baixo a peça NÃO quebra mais a crista, de propósito — o assert da coroa saiu.)
 // ⚠️ A PROFUNDIDADE ACOMPANHA O PLANTIO, senão quem fica na frente é decidido pela ordem de
 // criação — empate de profundidade renderiza certo por acidente.
 const ordenado = [...casco].sort((a, b) => a.pe - b.pe);

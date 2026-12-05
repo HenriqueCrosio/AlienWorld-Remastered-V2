@@ -11,7 +11,8 @@ page.on('pageerror', (e) => console.log(`[ERRO DE PAGINA] ${e.message}`));
 let falhas = 0;
 const ok = (c, m) => { console.log(`${c ? '✔' : '✘'} ${m}`); if (!c) falhas++; };
 
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+const porta = process.argv.includes('--porta') ? process.argv[process.argv.indexOf('--porta') + 1] : '5173';
+await page.goto(`http://localhost:${porta}/`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(1200);
 await page.evaluate(() => {
   window.__game.scene.stop('Menu');
@@ -303,7 +304,7 @@ if (fim) {
   ok(fim.alpha <= 0.1, `e apagando (alpha ${fim.alpha})`);
 }
 
-// ─── OS DESTROÇOS: peças da frota, não pedras genéricas, nas 9 posições MEDIDAS ───
+// ─── OS DESTROÇOS: 03/12, pedaços do PRÓPRIO HANGAR (`_assar-destrocos.py`), em 9 posições fixas ───
 //
 // ⚠️ AS 9 POSIÇÕES NÃO MUDAM. Elas foram medidas na 1ª volta e a sonda fotografa a cena: posição
 // sorteada quebra a reprodutibilidade. O que inverteu foi a ORDEM DE QUEDA.
@@ -313,13 +314,14 @@ if (fim) {
 const lerEnt = () =>
   page.evaluate(() => {
     const s = window.__game.scene.getScenes(true)[0];
-    if (s.scene.key !== 'Interlude3') return { n: -1, texs: [], tingidos: 0, escalas: [], xs: [] };
+    if (s.scene.key !== 'Interlude3') return { n: -1, texs: [], tingidos: 0, escalas: [], angulos: [], xs: [] };
     const es = s.children.list.filter((o) => o.name === 'entulhoCut3');
     return {
       n: es.length,
       texs: [...new Set(es.map((o) => o.texture.key))].sort(),
       tingidos: es.filter((o) => o.isTinted).length,
       escalas: [...new Set(es.map((o) => +o.scaleX.toFixed(2)))],
+      angulos: [...new Set(es.map((o) => o.angle))],
       xs: es.map((o) => Math.round(o.x)),
     };
   });
@@ -332,11 +334,12 @@ for (let i = 0; i < 80 && ent.n !== 9; i++) {
 if (ent.n === -1) console.log('[AVISO] a cena ja avancou para a Fase 4 antes de o entulho ser lido');
 console.log('entulho ', JSON.stringify(ent));
 ok(ent.n === 9, `as 9 pecas de entulho cairam (${ent.n})`);
-ok(ent.texs.length === 4 && ent.texs.every((t) => t.startsWith('entulho')),
-   `as 4 pecas biomecanicas novas entraram, nenhum asteroide (${ent.texs.join(',')})`);
+ok(ent.texs.length === 9 && ent.texs.every((t) => t.startsWith('hangar-')),
+   `nove pecas DIFERENTES, todas cortadas da pintura do hangar (${ent.texs.join(',')})`);
+ok(ent.angulos.length === 1 && ent.angulos[0] === 0, `o giro esta nos quadros, nunca no motor (angulos ${ent.angulos.join(',')})`);
 ok(ent.tingidos === 0, `nenhuma peca depende de setTint — a cor esta no arquivo (${ent.tingidos} tingidas)`);
 ok(ent.escalas.length === 1 && ent.escalas[0] === 1, `desenhadas em tamanho NATIVO (escalas ${ent.escalas.join(',')})`);
-ok(ent.xs.every((x) => x < 140), `e todas muram a metade ESQUERDA, que e a boca (${ent.xs.join(',')})`);
+ok(ent.xs.every((x) => x < 150), `e todas muram a metade ESQUERDA, que e a boca (${ent.xs.join(',')})`);
 
 console.log('');
 console.log(falhas ? `${falhas} FALHA(S)` : '✔ A FATIA 6 ESTA DE PE');

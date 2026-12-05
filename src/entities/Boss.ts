@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
-import { COLORS, GAME_WIDTH } from '../config';
+import { claraoDe } from '../systems/clarao/Clarao';
+import { CLARAO } from '../systems/clarao/claraoRegras';
+import { BARRA_CHEFAO_Y, COLORS, GAME_WIDTH } from '../config';
 import type { Fx } from '../systems/Fx';
+import { Som, type Laco } from '../som/Som';
+import type { VozDoChefe } from '../som/regrasPresenca';
+import { explosaoDaQueda, montarPlumas, type Plumas } from '../f1/chefeF1';
 
 /**
  * O que a GameScene precisa saber de um chefão — e nada mais.
@@ -27,20 +32,133 @@ export interface StageBoss {
    */
   readonly armaTravada?: boolean;
   /**
+   * A FRAÇÃO DA VELOCIDADE DO MUNDO que o chefão deixa (0–1; ausente = 1). A Serpente da Fase 3 (28/10, S1) freia o
+   * casco até parar com o rombo dela no posto — ela sai do próprio Leviatã, e um chão rolando embaixo não deixava.
+   */
+  readonly mundo?: number;
+  /**
+   * UM MOMENTO CALMO DA LUTA (08/11, o cenário do casco — a batalha ao fundo só passa nele). Só LEITURA: nada da luta
+   * muda. Ausente = nunca calmo (nenhuma passagem).
+   */
+  readonly momentoCalmo?: boolean;
+  /**
    * Quanto a cena espera, depois do estouro final, antes da vitória (no vácuo). O predador da Fase 4 deixa o
    * CORPO estendido no chão e pede tempo para ele ser visto (17/09: *"ele sumiu e depois a cutscene abriu"*).
    * Ausente = 1400ms.
    */
   readonly pausaFinalMs?: number;
+  /** THE BOSS IS THERE (02/12, `som/regrasPresenca.ts`): who is speaking now, or `null` with nobody to speak (dead, inside a scene). */
+  readonly voz?: VozDoChefe | null;
+  /**
+   * A MORTE ENCENADA (a enguia da Serpente, 08/11): o chefão toca a própria morte (presa no rombo, a cabeça se desfaz, o
+   * resto afunda) e, quando ela acaba, isto vira verdadeiro — a cena chama `killBoss`, que então pula a cadeia de
+   * explosões e o estouro final e só fecha. Ausente = a morte de sempre (o `damage` que devolve true).
+   */
+  readonly morteAcabou?: boolean;
+  /** 05/12: the breach she died in outlives her — the way down into the Leviathan (`fx/descidaRombo.ts`): its middle, the crest, and its lip (no longer the boss's to destroy) */
+  soltarRombo?(): { x: number; crista: number; labio: Phaser.GameObjects.Image | null };
   /**
    * O que o chefão põe na arena que FERE POR CONTATO mas NÃO é alvo — a serra do guardião da Fase 4.
    * A cena liga um `overlap` com a nave e mais nada: ninguém registra as balas do jogador contra este
    * grupo, e é justamente isso que faz a bala ATRAVESSAR a serra. Ausente = o chefão não põe nada.
    */
   readonly perigos?: Phaser.Physics.Arcade.Group;
+  /**
+   * O que fere POR MEDIÇÃO, sem corpo e sem empurrão (a Serpente da Fase 3, 02/11: o raio e a geleia de fogo): a cena
+   * chama a cada quadro com a caixa da nave — a mesma lei da parede do duto e do teto da caverna (`moldura.morde`).
+   * Ausente = nada fere assim.
+   */
+  morde?(esq: number, dir: number, topo: number, base: number): boolean;
+  /**
+   * O CORPO INTEIRO LEVA DANO (a Serpente da Fase 3, 03/11 — ele: *"basta acertar o corpo e as cabeças vão caindo
+   * conforme a vida desce"*): onde a caixa de um tiro do jogador cai no DESENHO dela — `cabeca` (a que vai cair, vale
+   * `valeAlvo`) e `corpo` ferem, `casco` (o lábio do rombo na frente das roscas) absorve, `null` passa. Presente, o
+   * `sprite` deixa de ser só cobertura dos `targets`. Ausente = o corpo dos chefões de partes absorve (o Núcleo).
+   */
+  acertoNoCorpo?(x0: number, y0: number, x1: number, y1: number): 'cabeca' | 'corpo' | 'casco' | null;
+  /**
+   * 25/11, THE THIRST (the Beast, spec 2026-11-24 §4.1): `true` = the boss DRANK this player shot (no damage, no card
+   * effect; the scene releases it). Asked before every hit on the boss and, each frame, for every live shot.
+   */
+  beber?(bala: Phaser.Physics.Arcade.Sprite): boolean;
+  /**
+   * 25/11 (the Beast — him: *"os tiros estão pegando no ar"*): the narrow phase of every touch on `sprite` — `true` when
+   * the world box falls on the DRAWN pixels. The scene asks it as the overlap's process callback, for the ship and for
+   * the player's shots (`nave` = the box is the ship's: a boss may spare it, e.g. the Beast travelling between anchors).
+   * Absent = the arcade box is the whole truth.
+   */
+  tocaDesenho?(x0: number, y0: number, x1: number, y1: number, nave?: boolean): boolean;
+  /**
+   * 25/11, THE HEART STOPS (the Beast, spec §4.4): `true` while everything that flies is frozen — the scene freezes the
+   * player's shots too and piles the new ones in front of the ship. `limparCampo` = the bomb in the freeze: her field goes.
+   */
+  congelado?(): boolean;
+  limparCampo?(): void;
+  /**
+   * 03/12, THE SLOW MOTION REACHES THE SHIP'S FIRE (the Beast's slow wall — him: *"é possível fazer com que os tiros da nave, suas cartas, bomba fiquem em
+   * slowmotion tambem?"*): the speed (1 = normal) of everything the ship fires — the shots, the cards, the bombs, their blasts and their sounds. The ship
+   * itself flies as always: the corridor was made for it. Absent = 1.
+   */
+  ritmoDoTiro?(): number;
+  /** 25/11: `true` while the boss's DARK is on (the Beast's phase 3): the scene lifts the player's shots over it. */
+  escuro?(): boolean;
+  /** quanto vale o acerto nos `targets` e na `cabeca` desenhada (a que vai cair: mais, não o dobro); ausente = 1 */
+  readonly valeAlvo?: number;
+  /**
+   * OS DESTROÇOS (26–27/10): quem diz isto perde pedaços do casco nos limiares da vida. `quem` é a linha de `CHEFOES`
+   * (o material; se a morte vira a ruptura nos próprios pixels ou fica a aprovada). `vida` (0–1) é a do corpo que
+   * apanha agora. `forma` muda quando a arte vira outra (a serpente perdeu a cabeça; o guardião virou o predador): as
+   * cicatrizes da arte velha saem com ela. `mira` é onde as mordidas caem (a cabeça viva da serpente; uma lista =
+   * em rodízio, a Torre); ausente = o lado da nave. `zona` (27/10) é onde as MARCAS dos tiros podem cair: a cabeça viva
+   * da serpente, cuja hitbox (33 px de raio) pega a bala na frente dela, em cima do toco da cabeça morta.
+   */
+  readonly destrocos?: {
+    quem: string;
+    vida: number;
+    forma?: number | string;
+    mira?: { x: number; y: number } | { x: number; y: number }[];
+    zona?: { x: number; y: number; r: number };
+  };
+  /**
+   * The DAMAGE CEILING's name (`tetoDeDano.ts`), when it is not `destrocos.quem` — 30/11: the Serpent answers
+   * 'serpente' the whole fight, the eel too (she has no `destrocos`). Absent = `destrocos.quem`.
+   */
+  readonly quemTeto?: string;
+  /**
+   * DEV (spec 2026-11-24-besta-refeita §7 — key 7, `?fase=`, key 8): the phase the fight is in now, by the names of
+   * `src/dev/fasesDev.ts` ('torre1', 'besta2'…). Absent = the boss has no phases for the dev keys.
+   */
+  readonly devFaseAtual?: string;
+  /**
+   * DEV (spec 2026-11-26-medicao-das-lutas §3): the attack running now, by the boss's own words ('furia', 'olhos'…), for
+   * the fight recorder's blows. Absent = the phase stands for it.
+   */
+  readonly devAtaque?: string;
+  /**
+   * DEV (the piloto robot, spec 2026-11-26-medicao-das-lutas §4.2): the space the boss's CURRENT WARNING promises to hit
+   * soon — what a player who knows the fight reads (the Beast's gallop lane during the charge, the slash's height from
+   * the crouch, the Guardian's lunge, a serpent's strike line). Screen boxes. Absent = the boss warns nothing ahead.
+   */
+  devAvisos?(nave: { x: number; y: number }): { l: number; r: number; t: number; b: number }[];
+  /**
+   * 26/11 (his "A" — the Beast, the measurement's first finding): `true` = this player shot is on the row of the boss's
+   * LIT weak point and goes through the drawn body in front of it to reach it (the body covers only off that row).
+   * Absent = the drawn body covers everything it touches.
+   */
+  naLinhaDoAlvo?(bala: Phaser.Physics.Arcade.Sprite): boolean;
+  /**
+   * DEV: to the START of the next phase, through the boss's own transition, with the current phase's lock counted as
+   * met. Returns the new phase's name, or null when there is no next one or the boss can't jump now (entering, a
+   * transition running) — `IrParaFase` asks again next frame.
+   */
+  devProximaFase?(): string | null;
   update(dt: number, target: Phaser.Physics.Arcade.Sprite): void;
-  /** @returns true se este dano matou o chefão. */
-  damage(amount: number): boolean;
+  /**
+   * @param onde por onde o tiro entrou, quando a cena sabe: `corpo` é o corpo desenhado (a Serpente, 03/11 — ela não
+   *   pisca no corpo: com o corpo inteiro levando dano, o clarão de cada tiro virava um pisca-pisca a luta toda).
+   * @returns true se este dano matou o chefão.
+   */
+  damage(amount: number, onde?: 'alvo' | 'corpo'): boolean;
   destroy(): void;
 }
 
@@ -73,6 +191,10 @@ export class Boss implements StageBoss {
   private airborne = false;
   /** Imune e sem atacar enquanto a animação de decolagem toca. */
   private takingOff = false;
+  /** As plumas dos propulsores (bloco G): nascem com a arte do ar, fortes na decolagem, respirando no voo. */
+  private plumas: Plumas | null = null;
+  /** The thrusters' loop while she flies (block SOUND, sheet 5a). */
+  private somMotor: Laco | null = null;
   /** > 0 = o leque está CALADO (a salva de mísseis tomou o compasso). */
   private fanMute = 0;
 
@@ -175,6 +297,12 @@ export class Boss implements StageBoss {
 
   /** Raio da bola SÓLIDA do cometa (px do quadro), medido no PNG. A cauda não fere. */
   private static readonly COMET_CORE_RADIUS = 4.5;
+  /**
+   * O centro da bola SÓLIDA no quadro (18×17), medido no PNG (o mesmo centroide do `COMET_ART_ANGLE`). 27/11: o círculo
+   * que fere ia no CENTRO do quadro (9, 8.5), e a bola fica ~3,8 px À FRENTE dele no voo — a frente da bola raspava a
+   * nave sem ferir (ele: *"sempre me incomodou eu poder 'relar' parte da nave nas bolas de fogo"*).
+   */
+  private static readonly COMET_CORE = { x: 11.7, y: 10.7 } as const;
 
   /**
    * O LEQUE, em números — e eles foram MEDIDOS, não estimados (`scripts/_probe-leque.mjs`
@@ -320,23 +448,55 @@ export class Boss implements StageBoss {
       .setDepth(50);
 
     this.barBg = scene.add
-      .rectangle(GAME_WIDTH / 2, 16, 160, 4, COLORS.enemyDark)
+      .rectangle(GAME_WIDTH / 2, BARRA_CHEFAO_Y, 160, 4, COLORS.enemyDark)
       .setDepth(100);
     this.bar = scene.add
-      .rectangle(GAME_WIDTH / 2 - 80, 16, 160, 4, COLORS.enemyBright)
+      .rectangle(GAME_WIDTH / 2 - 80, BARRA_CHEFAO_Y, 160, 4, COLORS.enemyBright)
       .setOrigin(0, 0.5)
       .setDepth(101);
+  }
+
+  get voz(): VozDoChefe | null {
+    if (this.dead) return null;
+    return { quem: this.airborne ? 'torreAr' : 'torre', x: this.sprite.x, vida: this.hp / this.maxHp, livre: !this.entering && !this.takingOff };
   }
 
   get isDead(): boolean {
     return this.dead;
   }
 
+  /**
+   * Os DESTROÇOS (27/10): os limiares mordem a Torre do lado da nave. A morte dela é a aprovada (a do bloco G): os
+   * buracos só vão junto.
+   *
+   * ⚠️ AS MORDIDAS MIRAM O QUE AS DUAS FORMAS TÊM: o canhão, a cabeça do olho e o ombro (y < 65 dos 145 do quadro
+   * desenhado). Do lado da nave, sem mira, elas caíam no canto da base de pedra — e a base vira propulsor na
+   * decolagem: o buraco sumia com ela. São três pontos em rodízio na cabeça e no ombro, do lado da nave, em fração do
+   * tamanho desenhado, a partir do centro (medidos na grade das duas artes). A raiz do canhão ficou de fora: mordida
+   * ali corta o cano, e o cano fica solto no ar.
+   */
+  get destrocos(): { quem: string; vida: number; mira: { x: number; y: number }[] } {
+    const s = this.sprite, w = s.displayWidth, h = s.displayHeight;
+    return {
+      quem: 'torre',
+      vida: this.hp / this.maxHp,
+      mira: Boss.MIRAS.map((m) => ({ x: s.x + m.x * w, y: s.y + m.y * h })),
+    };
+  }
+
+  private static readonly MIRAS = [
+    { x: -0.23, y: -0.19 },
+    { x: -0.23, y: -0.09 },
+    { x: -0.25, y: -0.14 },
+  ];
+
   private get body(): Phaser.Physics.Arcade.Body {
     return this.sprite.body as Phaser.Physics.Arcade.Body;
   }
 
   update(dt: number, target: Phaser.Physics.Arcade.Sprite): void {
+    // A pluma segue o sprite mesmo morrendo (a cadeia de estouros) e decolando (forte).
+    this.plumas?.atualizar(this.scene.time.now, this.takingOff);
     if (this.dead) return;
 
     // Chegou à posição de combate: freia e a luta começa.
@@ -379,6 +539,8 @@ export class Boss implements StageBoss {
 
     this.playFire();
     this.fan(this.airborne ? Boss.FAN_AIR : Boss.FAN_GROUND);
+    // the metronome (block SOUND, sheet 5a)
+    Som.tocar('chefe.torre.leque', { x: this.sprite.x });
 
     // O MIRADO vem DEPOIS, não junto (ver AIMED_DELAY): disparado no mesmo frame, ele cruzava o
     // leque e fechava o vão para 15px. `target` é lido de novo no callback — mirar na posição
@@ -387,6 +549,7 @@ export class Boss implements StageBoss {
       this.scene.time.delayedCall(Boss.AIMED_DELAY, () => {
         if (this.dead || this.takingOff || !this.sprite.active || !target.active) return;
         this.aimed(target);
+        Som.tocar('chefe.torre.mirado', { x: this.sprite.x });
         const a = this.muzzle;
         this.muzzleFx.explode(4, a.x, a.y);
       });
@@ -437,6 +600,8 @@ export class Boss implements StageBoss {
 
     this.missileCooldown = Boss.MISSILE_RATE_ENRAGED;
     this.missileCharge = Boss.MISSILE_TELEGRAPH;
+    // the 0.65 s charge, as long as the blink (block SOUND, sheet 5a)
+    Som.tocar('chefe.torre.missilCarga', { x: this.sprite.x });
     // O míssil TOMA o compasso: cala o leque pelo telégrafo inteiro + o rescaldo. É aqui, no
     // início da carga, que o silêncio começa — o jogador vê o telégrafo já sabendo que o leque
     // parou, e lê o míssil sem cometas no meio.
@@ -451,6 +616,7 @@ export class Boss implements StageBoss {
    * voo tiraria a única defesa que a mobilidade de flap permite — ver o bloco de MISSILE_SPEED.
    */
   private launchMissile(target: Phaser.Physics.Arcade.Sprite): void {
+    Som.tocar('chefe.torre.missil', { x: this.sprite.x });
     const m = this.muzzle;
     const angle = Phaser.Math.Angle.Between(m.x, m.y, target.x, target.y);
 
@@ -583,16 +749,36 @@ export class Boss implements StageBoss {
     // herdado do `bolt2` do pool, ancorado no canto superior-esquerdo — exatamente a CAUDA.
     // O EnemySystem.release() devolve o corpo padrão ao reciclar o slot.
     const body = b.body as Phaser.Physics.Arcade.Body;
-    body.setCircle(
-      Boss.COMET_CORE_RADIUS,
-      b.width / 2 - Boss.COMET_CORE_RADIUS,
-      b.height / 2 - Boss.COMET_CORE_RADIUS,
-    );
+    // 27/11: o corpo não gira, mas o tiro voa RETO com a rotação fixa — então o círculo vai, uma vez, para onde a bola
+    // GIRADA está (o vetor centro→bola do quadro, girado pela rotação do sprite). Antes ficava no centro do quadro, 3,8 px
+    // atrás da bola (o "relar" dele). Medido em `scripts/_hitbox/_torre-cometa.mjs`.
+    const r = Boss.COMET_CORE_RADIUS;
+    const vx = Boss.COMET_CORE.x - b.width / 2;
+    const vy = Boss.COMET_CORE.y - b.height / 2;
+    const c = Math.cos(b.rotation);
+    const s = Math.sin(b.rotation);
+    body.setCircle(r, b.width / 2 + vx * c - vy * s - r, b.height / 2 + vx * s + vy * c - r);
+    // e ele fere pelo CORPO (o círculo da bola), nunca pelo desenho — a cauda não fere (`tocaNave`)
+    b.setData('feresoCorpo', true);
 
     b.setData('ox', m.x);
     b.setData('oy', m.y);
 
     b.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+  }
+
+  /** DEV (spec 2026-11-24 §7): grounded = 'torre1'; from the takeoff on = 'torre2'. */
+  get devFaseAtual(): string {
+    return this.airborne || this.takingOff ? 'torre2' : 'torre1';
+  }
+
+  /** DEV: to half life and the takeoff — the same beat a hit at 50 % triggers. */
+  devProximaFase(): string | null {
+    if (this.dead || this.entering || this.airborne || this.takingOff) return null;
+    this.hp = Math.min(this.hp, this.maxHp / 2);
+    this.bar.width = 160 * (this.hp / this.maxHp);
+    this.startTakeoff();
+    return 'torre2';
   }
 
   /** @returns true se este dano matou o boss. */
@@ -621,6 +807,10 @@ export class Boss implements StageBoss {
     if (this.hp > 0) return false;
 
     this.dead = true;
+    // 02/12: the horn running out of air while she comes apart
+    Som.falar('voz.torre.morte', { x: this.sprite.x });
+    this.somMotor?.parar(300);
+    this.somMotor = null;
     this.body.setVelocity(0, 0);
     return true;
   }
@@ -667,9 +857,13 @@ export class Boss implements StageBoss {
     // 160ms, não 400: o clarão é o SOCO de abertura da virada. Esticado, ele lava a tela inteira
     // durante um terço da decolagem — e a decolagem agora tem uma cadeia de estouros para ser
     // VISTA. Um flash que cobre o que ele deveria anunciar trabalha contra si mesmo.
-    this.scene.cameras.main.flash(160, 232, 60, 140);
+    claraoDe(this.scene).sinal(this.sprite.x, this.sprite.y, 0xe83c8c, CLARAO.sinal.raioChefe);
 
     this.blowUpBase();
+    // the engines tearing her off the base, over the base's blasts (block SOUND, sheet 5a)
+    Som.tocar('chefe.torre.decolagem', { x: this.sprite.x });
+    // 02/12: her horn in rage, over the engines
+    this.scene.time.delayedCall(700, () => !this.dead && Som.falar(Math.random() < 0.5 ? 'voz.torre.raiva' : 'voz.torre.raiva2', { x: this.sprite.x }));
 
     this.scene.tweens.add({
       targets: this.sprite,
@@ -705,10 +899,14 @@ export class Boss implements StageBoss {
 
     const passo = Boss.TAKEOFF_MS / (pontos.length + 1);
 
+    // A POEIRA DA QUEDA DO LEVIATÃ, rente ao chão (bloco G, escolha dele: a explosão da cena final como fonte das do
+    // jogo): a Torre se arranca de dentro dela. Atrás do sprite — a nuvem cobre a base, não a fortaleza.
+    explosaoDaQueda(this.scene, this.sprite.x, this.sprite.y + 73, this.sprite.depth - 0.02);
+
     pontos.forEach(([dx, dy, tam], i) => {
       this.scene.time.delayedCall(Math.round(i * passo), () => {
         if (this.dead || !this.sprite.active) return;
-        this.fx.explode(this.sprite.x + dx, this.sprite.y + dy, tam);
+        this.fx.explode(this.sprite.x + dx, this.sprite.y + dy, tam, 50, 'metal');
       });
     });
 
@@ -720,7 +918,7 @@ export class Boss implements StageBoss {
     // ver. A bola de fogo local cobre o corte; a tela continua legível ao redor dela.
     this.scene.time.delayedCall(Boss.SWAP_AT, () => {
       if (this.dead || !this.sprite.active) return;
-      this.fx.explode(this.sprite.x, this.sprite.y + 30, 2.6);
+      this.fx.explode(this.sprite.x, this.sprite.y + 30, 2.6, 50, 'metal');
       this.swapToAirArt();
     });
   }
@@ -741,6 +939,8 @@ export class Boss implements StageBoss {
     if (this.scene.anims.exists('boss-air-hover')) this.sprite.play('boss-air-hover');
     else this.sprite.setTexture('bossAir');
     this.sprite.setTint(this.baseTint);
+    // As plumas nascem com a arte dos propulsores (no meio da decolagem, debaixo do estouro grande).
+    if (!this.plumas) this.plumas = montarPlumas(this.scene, this.sprite);
   }
 
   /** Fim da decolagem: ressincroniza o corpo e volta a lutar. */
@@ -761,9 +961,16 @@ export class Boss implements StageBoss {
     this.cooldown = 1.1;
     this.missileCooldown = Boss.MISSILE_RATE_ENRAGED;
     this.t = 0;
+    // the thrusters holding her up, for as long as she flies (block SOUND, sheet 5a)
+    this.somMotor ??= Som.laco('chefe.torre.motor', 0);
+    this.somMotor?.volume(1, 600);
   }
 
   destroy(): void {
+    this.somMotor?.parar(200);
+    this.somMotor = null;
+    this.plumas?.destroy();
+    this.plumas = null;
     this.sprite.destroy();
     this.bar.destroy();
     this.barBg.destroy();

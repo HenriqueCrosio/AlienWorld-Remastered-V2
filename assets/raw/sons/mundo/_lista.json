@@ -1,0 +1,523 @@
+{
+  "_": "THE LIVING WORLD (03/12): the takes of the ambience that fills the stages — the ship alive, what happens far away, what each place is. PixelLab create_sound_effect (his account). name -> [seconds, prompt]. Made by scripts/_som/_gerar-sons.mjs",
+  "nave.xaelo": [
+    22,
+    "inside a small human starfighter cockpit in flight: steady soft air circulation, warm electrical circuits humming, faint high electronics whine slowly wandering, tiny cooling fans, calm and continuous, no beeps, no voices, no music"
+  ],
+  "nave.terminus": [
+    22,
+    "inside a heavy armored gunship in flight: deep transformer hum, hydraulic fluid moving through pipes in the walls, a loose metal panel faintly vibrating, slow pressure pumps, continuous, no alarms, no voices, no music"
+  ],
+  "nave.charybdis": [
+    22,
+    "inside the belly of a giant whale: slow deep breathing, soft wet movements, stomach fluids and a low warm purring, loud and clear, no music"
+  ],
+  "nave.rele1": [
+    1.6,
+    "soft relay clicks and a small solenoid engaging behind a cockpit panel, two or three quiet dry mechanical clicks, close, subtle, no beep, no music"
+  ],
+  "nave.rele2": [
+    1.6,
+    "a row of old circuit breakers switching one after another behind a metal panel, soft dull clacks, close and quiet, no beep, no music"
+  ],
+  "nave.servo1": [
+    1.6,
+    "a small servo motor adjusting inside a spaceship wall, short smooth whirr up then down and a soft lock, quiet, no beep, no music"
+  ],
+  "nave.servo2": [
+    2.4,
+    "hydraulic actuators of a spaceship wing trimming slightly, two soft pneumatic pushes and a low mechanical slide, inside the cabin, quiet, no music"
+  ],
+  "nave.bomba1": [
+    3,
+    "old water pipes knocking behind a wall: clunk, clunk, a gurgle of liquid, then quiet, no music"
+  ],
+  "nave.bomba2": [
+    3.2,
+    "fuel transferring between tanks inside a spaceship: hollow liquid slosh, a soft valve knock, pipes ticking, heard through the wall, quiet, no music"
+  ],
+  "nave.casco1": [
+    2.4,
+    "a thick steel beam bending slowly, one single dry creak that rises in pitch and stops, close, no music"
+  ],
+  "nave.casco2": [
+    2.4,
+    "airframe stress: a low short groan of a fighter wing spar bending and returning, with a tiny rattle of a loose bolt, quiet, no music"
+  ],
+  "nave.casco3": [
+    3,
+    "one long eerie squeal of stressed metal inside an old submarine, slow, echoing down a corridor, no music"
+  ],
+  "nave.energia1": [
+    2.4,
+    "a soft science fiction power surge: an electric hum sweeping up then down once, smooth, no zap, no music"
+  ],
+  "nave.energia2": [
+    3.2,
+    "capacitor bank recharging inside a spaceship: warm low hum swelling slowly for two seconds then a soft settle, subdued, no beep, no music"
+  ],
+  "nave.ar1": [
+    1.6,
+    "cabin pressure valve releasing a short soft breath of air, gentle hiss fading, then a small flap closing, quiet, no music"
+  ],
+  "nave.ar2": [
+    2.4,
+    "oxygen scrubber of a spaceship inhaling and exhaling once, soft filtered air through a duct, intimate, no voice, no music"
+  ],
+  "nave.dano1": [
+    3.2,
+    "after a hard impact, a spaceship's damaged frame groans: long strained metal moan, small parts rattling and settling, inside the cockpit, no explosion, no music"
+  ],
+  "nave.dano2": [
+    3.2,
+    "broken pieces of a spaceship cabin falling and rolling after a hit, the metal frame ringing and creaking back, close, no explosion, no music"
+  ],
+  "nave.falha1": [
+    3,
+    "a broken electric cable sparking: short irregular crackles with pauses between them, small, close, no music"
+  ],
+  "nave.falha2": [
+    3.2,
+    "a wounded spaceship reactor losing rhythm: the low hum stumbles, sags, almost stops and catches again with a shudder, inside the cabin, no alarm, no music"
+  ],
+  "nave.manta1": [
+    3.2,
+    "a living biomechanical ship shifting around its pilot: one soft wet stretch of a membrane and a low contented rumble, intimate, gentle, no music"
+  ],
+  "nave.manta2": [
+    2.4,
+    "soft clicks and a short purring chirr of a living creature-ship sensing something, low, close, gentle, no bird, no music"
+  ],
+  "nave.manta3": [
+    3.2,
+    "fluid rushing softly through the veins of a living ship from left to right around the pilot, a slow pulse at the end, intimate, no music"
+  ],
+  "nave.manta4": [
+    3.2,
+    "a giant gentle sea creature exhaling slowly, heard from inside its body, warm hollow resonance, no roar, no music"
+  ],
+  "nave.mantaDor": [
+    3.2,
+    "a biomechanical living ship in pain after a hit: muffled low moan inside its body, cartilage creaking back into place, no scream, no music"
+  ],
+  "f1.ar": [
+    25,
+    "desolate wind over a burning moon colony at night, whistling through antennas and torn metal sheets, gusts passing from left to right, ash and grit brushing past, very distant fire rumble, wide stereo, no voices, no music"
+  ],
+  "f1.sirene": [
+    6,
+    "a civil defense siren of a colony under attack, wailing very far away across a valley, warped by wind and echo, fading out, no music"
+  ],
+  "f1.radio": [
+    5,
+    "a broken evacuation loudspeaker far away in a burning city, unintelligible garbled human announcement echoing between buildings, distorted, cut off by static, no music"
+  ],
+  "f1.predio1": [
+    5,
+    "a tall building collapsing far away: deep crack, concrete and glass pouring down for seconds, long rumbling echo across a valley, no music"
+  ],
+  "f1.predio2": [
+    5,
+    "a huge metal tower structure buckling and falling in the distance, long steel groan then a heavy crash and echo, no music"
+  ],
+  "f1.combate1": [
+    5,
+    "a distant ground battle in a burning city: irregular bursts of heavy rifles answering each other, echoes, one muffled blast, far away, no voices, no music"
+  ],
+  "f1.combate2": [
+    5,
+    "distant heavy artillery battery firing four shells one after another beyond the horizon, dull thumps, then the far impacts rolling, no music"
+  ],
+  "f1.invasor": [
+    6,
+    "an immense alien ship passing slowly high above a city, a deep throbbing unnatural drone with a low metallic growl, approaching and leaving, no explosion, no music"
+  ],
+  "f1.cabo": [
+    3,
+    "high voltage power lines swaying and snapping in the wind, a loud electric buzz surge, a whip of cable, crackles dying, outdoors, no music"
+  ],
+  "f1.rajada1": [
+    4,
+    "a strong gust of wind passing from left to right carrying ash, sand and small metal debris, rising and fading, outdoors, no music"
+  ],
+  "f1.rajada2": [
+    4,
+    "a hot blast of wind from a faraway fire sweeping by, torn metal sheet flapping and rattling, rising and fading, no music"
+  ],
+  "f1.mastro": [
+    4,
+    "a rusty metal tower creaking in strong wind: squeak, long metal groan, a loose cable slapping, no music"
+  ],
+  "f1cav.ar": [
+    25,
+    "inside an immense volcanic cave: air breathing slowly through far tunnels, water drops with long echoes on all sides, glowing embers popping softly, small stones settling, wide stereo, no voices, no music"
+  ],
+  "f1cav.gota": [
+    3,
+    "one large water drop falling into a deep pool inside a huge cave, long beautiful echo, no music"
+  ],
+  "f1cav.pedra": [
+    4,
+    "small rocks breaking loose and tumbling down a cave wall far away, long stone echo, then silence, no music"
+  ],
+  "f1cav.sopro": [
+    5,
+    "a deep draft of air moaning through a long cave tunnel like a giant exhaling, low hollow, rising and fading, no music"
+  ],
+  "f1cav.bicho": [
+    3,
+    "many small hard legs skittering quickly over stone somewhere in the dark of a cave, then stopping suddenly, echo, no music"
+  ],
+  "f1cav.tremor": [
+    4,
+    "the muffled thump of a battle above shaking a cave: two dull low impacts through rock, dust and grit raining down softly, no music"
+  ],
+  "f2.ar": [
+    25,
+    "deep space dread ambience felt through a ship hull: slowly shifting metallic shimmer, low swells that rise and fade, sparse dust and grains ticking against the hull on both sides, immense and lonely, wide stereo, no melody, no voices"
+  ],
+  "f2.voz1": [
+    5,
+    "the last radio transmission of a dead warship: a desperate man's voice broken by static, completely unintelligible, fading in and out, old radio, no music"
+  ],
+  "f2.voz2": [
+    5,
+    "a woman's calm automated voice repeating a distorted unintelligible distress message on a failing radio, slow warble, static, fading away, no music"
+  ],
+  "f2.voz3": [
+    4,
+    "many overlapping panicked crew voices on a damaged radio channel, unintelligible, suddenly cut to static and a long low carrier tone, no music"
+  ],
+  "f2.casco1": [
+    6,
+    "the wreck of a colossal battleship slowly turning in space: enormous deep steel moan rising and falling, heard through the hull, lonely, no music"
+  ],
+  "f2.casco2": [
+    6,
+    "a gigantic broken hull tearing a little more: long low metal scream far away, chains and beams dragging, then a deep boom, no music"
+  ],
+  "f2.batida1": [
+    2.4,
+    "pieces of space debris knocking against the outside of a ship hull, three dull irregular metal knocks, heard from inside, no music"
+  ],
+  "f2.batida2": [
+    3.2,
+    "something large and soft bumping and scraping slowly along the outside of a spaceship hull, heard from inside, unsettling, no music"
+  ],
+  "f2.colisao": [
+    6,
+    "two mountain-sized asteroids colliding very far away, a deep cracking thunder through a hull, long rumble of breaking rock, no music"
+  ],
+  "f2.graos": [
+    4,
+    "a cloud of ice grains and dust raining softly over a spaceship hull from front to back, like sleet on metal, rising and fading, no music"
+  ],
+  "f2.reator": [
+    6,
+    "a dead warship's reactor trying to start again far away: heavy turbine winding up slowly, struggling, coughing, then winding down into silence, no music"
+  ],
+  "f2.batalha": [
+    6,
+    "a space fleet battle extremely far away felt through the hull: slow irregular dull cannon thumps of different depths and one long blast, muffled, no music"
+  ],
+  "f3neb.ar": [
+    25,
+    "flying through a dense glowing gas nebula: plasma gas rushing slowly around the hull, swirling static, soft electric crackles far to the left and right, ghostly howling wisps passing, wide stereo, no melody, no voices"
+  ],
+  "f3neb.descarga1": [
+    5,
+    "a giant static discharge rolling inside a gas cloud far away, electric tearing that spreads from left to right and fades into low thunder, no music"
+  ],
+  "f3neb.descarga2": [
+    3,
+    "electric sparks crackling in sudden bursts inside a huge empty space, long reverb, no music"
+  ],
+  "f3neb.onda": [
+    5,
+    "a wave of plasma gas washing over a spaceship, thick whoosh with glittering static, passing from front to back, no music"
+  ],
+  "f3neb.vulto": [
+    6,
+    "something unimaginably huge moving slowly under the ship inside a gas cloud, deep displacement of pressure, low flowing rumble, no roar, no music"
+  ],
+  "f3neb.lamento": [
+    6,
+    "ghostly howling wisps inside a nebula, almost like distant voices made of wind and static, rising and dissolving, no words, no music"
+  ],
+  "f3.ar": [
+    25,
+    "flying close over the metal skin of a colossal living machine: deep pipes resonating, steam circulating underneath, huge plates shifting far away, slow hollow moans travelling through the metal, wide stereo, no melody, no voices"
+  ],
+  "f3.placa1": [
+    5,
+    "two armor plates the size of buildings sliding over each other, long grinding steel growl and a heavy locking boom, far, no music"
+  ],
+  "f3.placa2": [
+    5,
+    "the skin of a colossal machine flexing: a chain of deep metal pops travelling from left to right, hollow resonance, no music"
+  ],
+  "f3.valvula": [
+    5,
+    "an enormous industrial valve opening inside a titanic hull, screeching wheel, then a giant breath of steam released and fading, far, no music"
+  ],
+  "f3.tubo": [
+    5,
+    "liquid metal rushing through a gigantic pipe under the floor from right to left, hollow roaring flow passing by and fading, no music"
+  ],
+  "f3.sino": [
+    6,
+    "a colossal hull struck once from the inside like a giant cathedral bell, deep dark long resonance slowly beating, no melody, no music"
+  ],
+  "f3.garras": [
+    4,
+    "heavy claws crawling inside a metal wall, scraping and stopping, then moving away fast, muffled, unsettling, no music"
+  ],
+  "f3.maquinas": [
+    6,
+    "gigantic engines of a machine city waking up deep below: slow heavy gears engage one after another, rising turbine, then settle to a rumble, muffled, no music"
+  ],
+  "f4.ar": [
+    25,
+    "inside the body of a colossal biomechanical creature: wet tunnels, thick fluid flowing through giant pipes around you, slow creaking cartilage and metal, warm air moving through a throat, distant drips, wide stereo, no heartbeat, no voices, no music"
+  ],
+  "f4.fluido1": [
+    5,
+    "a mass of thick fluid pumped through a giant organic pipe passing from left to right, wet gulping flow, then a slow drain, no music"
+  ],
+  "f4.fluido2": [
+    4,
+    "deep wet gurgling of a colossal stomach settling, slow big bubbles, resonant, no music"
+  ],
+  "f4.valva": [
+    4,
+    "a giant organic valve opening and closing inside a creature, wet rubbery stretch, suction, then a heavy soft slap, no music"
+  ],
+  "f4.parasita1": [
+    3,
+    "a swarm of small parasites scattering over wet metal and bone in the dark, quick wet clicking, fading into a duct, no music"
+  ],
+  "f4.parasita2": [
+    4,
+    "something with many legs dragging itself through a narrow metal duct overhead, stops, sniffs wetly, continues away, no music"
+  ],
+  "f4.nervo": [
+    4,
+    "a nerve the size of a cable firing: a bioelectric pulse racing from one side to the other with wet crackles and a low throb, no music"
+  ],
+  "f4.osso1": [
+    4,
+    "huge ribs of a colossal creature creaking as it breathes in, cartilage and steel straining, deep and slow, no music"
+  ],
+  "f4.osso2": [
+    4,
+    "a colossal joint cracking somewhere in a giant body, one deep wet snap with long echo in tunnels, no music"
+  ],
+  "f4.garganta": [
+    6,
+    "a hot breath rising through a colossal throat full of metal pipes, low moaning air, close then passing away, no roar, no music"
+  ],
+  "f4agua.ar": [
+    22,
+    "submerged inside a flooded metal chamber deep underwater: streams of bubbles rising on both sides, pressure creaks in the walls, slow currents passing, muffled and wide stereo, no voices, no music"
+  ],
+  "f4agua.bolhas": [
+    4,
+    "a big cloud of bubbles released underwater and rising past you, muffled, then small ones, no music"
+  ],
+  "f4agua.pressao": [
+    5,
+    "deep water pressure bending the walls of a flooded steel chamber, long underwater metal moan and a dull pop, muffled, no music"
+  ],
+  "f4agua.corrente": [
+    5,
+    "a strong underwater current sweeping past from right to left carrying grit, low muffled rush, rising and fading, no music"
+  ],
+  "f2.brilho": [
+    25,
+    "eerie bowed cymbals and scraped metal plates making a slow shimmering drone, horror space ambience, swelling and fading, wide stereo, no melody, no drums"
+  ],
+  "f2.sinal": [
+    4,
+    "an old radio distress beacon: three soft low tones repeating slowly through heavy static, lonely, weak signal, no voice, no music"
+  ],
+  "f4.ar2": [
+    22,
+    "a slimy cave full of slow dripping and squelching, thick liquid bubbling, hollow wind moaning in pipes, loud and clear, no music"
+  ],
+  "f1.caca1": [
+    5,
+    "two fighter jets screaming overhead very low, fast doppler flyby, afterburner roar trailing off with echo in a valley, no music"
+  ],
+  "f1.caca2": [
+    5,
+    "a single supersonic fighter jet approaching, tearing the air right past and gone, sharp doppler, long rumble behind it, no music"
+  ],
+  "f1.caca3": [
+    6,
+    "a damaged jet fighter passing overhead, engine coughing and whining, sputtering, losing altitude and fading away, then a far crash, no music"
+  ],
+  "f1.duelo": [
+    6,
+    "aerial dogfight passing overhead: two jets chasing each other, cannon bursts while they cross, fast doppler, no voices, no music"
+  ],
+  "f1.esquadra": [
+    6,
+    "a formation of heavy bombers passing slowly high above, deep droning engines approaching and leaving, ominous, no music"
+  ],
+  "f1.drones": [
+    4,
+    "a swarm of small alien drones zipping past one after another, high buzzing doppler whooshes, fast, no music"
+  ],
+  "f1.alien1": [
+    4,
+    "alien fighter craft flyby: an unnatural shrieking howl like a twisted engine, extremely fast doppler, metallic, no music"
+  ],
+  "f1.alien2": [
+    5,
+    "an alien ship passing low overhead, pulsating warbling engine with heavy sub bass, whoosh and fade, no music"
+  ],
+  "f1.missil": [
+    5,
+    "a cruise missile flying past, hissing rocket roar with doppler, moving away, then a distant explosion, no music"
+  ],
+  "f1.transporte": [
+    6,
+    "an overloaded evacuation spaceship taking off in panic, heavy thrusters roaring past and climbing away, rattling, no voices, no music"
+  ],
+  "f1.rad1": [
+    4,
+    "frantic military radio during an invasion: a soldier shouting fast orders over gunfire, panicked, heavily distorted radio, unintelligible, static, no music"
+  ],
+  "f1.rad2": [
+    4,
+    "overlapping shouting pilots on a combat radio, rapid and breathless, cockpit alarms behind them, static bursts, unintelligible, no music"
+  ],
+  "f1.rad3": [
+    4,
+    "an air defense controller yelling rapid warnings on a damaged radio, voice breaking, very fast, unintelligible, no music"
+  ],
+  "f1.rad4": [
+    5,
+    "an emergency operator speaking very fast and desperate through an evacuation loudspeaker, siren behind, echo between buildings, unintelligible, no music"
+  ],
+  "f1.rad5": [
+    3.5,
+    "a soldier screaming for backup on the radio, rifles firing, an explosion cuts the transmission into static, unintelligible, no music"
+  ],
+  "f1.rad6": [
+    5,
+    "crowd panic in a burning street far away, people screaming and running, a megaphone shouting orders, gunshots, no music"
+  ],
+  "f2.rad1": [
+    5,
+    "the captain of a dying warship shouting his last order on the radio, fire and alarms around him, voice cracking, static, unintelligible, no music"
+  ],
+  "f2.rad2": [
+    5,
+    "a crew member crying and begging for help on a failing radio, breathing hard, static, unintelligible, no music"
+  ],
+  "f2.rad3": [
+    5,
+    "many voices screaming on an open radio channel while a spaceship breaks apart, metal tearing, then suddenly dead static, no music"
+  ],
+  "f2.rad4": [
+    5,
+    "a pilot hyperventilating inside a helmet, desperate rapid distress calls, oxygen hiss, static, unintelligible, no music"
+  ],
+  "f2.rad5": [
+    5,
+    "a whispered last goodbye over a weak radio, sobbing, the signal fading away into static, unintelligible, no music"
+  ],
+  "f2.rad6": [
+    6,
+    "a fleet commander yelling retreat on the radio, overlapping answers from many ships being cut off one by one, static, unintelligible, no music"
+  ],
+  "f2.minBuzina": [
+    6,
+    "a colossal industrial mining rig horn, two long very deep blasts echoing through a giant steel structure, ominous, no music"
+  ],
+  "f2.minBroca": [
+    8,
+    "a gigantic drill boring into an asteroid: huge motor winds up, grinds deep, rock screeching and cracking, then winds down, no music"
+  ],
+  "f2.minFeixe": [
+    8,
+    "a colossal mining laser beam firing into an asteroid: energy builds up, sustained roaring cut, rock sizzling and bursting, then powers down, no music"
+  ],
+  "f2.minDesaba": [
+    6,
+    "a mountain of rock breaking off and tumbling against huge metal structures, heavy boulders rolling and settling, deep, no music"
+  ],
+  "f2.minGarra": [
+    6,
+    "a giant hydraulic claw closing on a boulder: pistons pushing, steel screaming, a heavy crunch, then chains, no music"
+  ],
+  "f2.minEsteira": [
+    8,
+    "an enormous conveyor belt carrying tons of ore, slow rhythmic clanking of steel rollers, heavy rocks rolling, no music"
+  ],
+  "f2.minBritador": [
+    7,
+    "a giant rock crusher: boulders crushed between steel jaws, slow rhythmic deep crunches, gravel falling, no music"
+  ],
+  "f2.minExplode": [
+    7,
+    "a mining blast: an old industrial siren sounds three times, a short silence, then a huge muffled detonation and rocks falling, no voices, no music"
+  ],
+  "f2.minGuindaste": [
+    6,
+    "a colossal crane arm turning slowly: huge gears, steel cables under tension, long metal groan and a heavy stop, no music"
+  ],
+  "f2.obra": [
+    22,
+    "a huge mining colony working day and night: many heavy machines, slow deep hammering pulse, drills far away, steel clanks, loud, continuous, no voices, no music"
+  ],
+  "f3neb.rad1": [
+    4,
+    "a radio transmission shredded by heavy interference, chopped syllables of a man, digital glitches, bursts of static, unintelligible, no music"
+  ],
+  "f3neb.rad2": [
+    5,
+    "a voice torn apart by cosmic interference, stretched and pitched down, ghostly, fading in and out of static, unintelligible, no music"
+  ],
+  "f3neb.rad3": [
+    5,
+    "an old numbers station voice badly warped by a magnetic storm, waves of static swallowing the words, unintelligible, no music"
+  ],
+  "f3neb.rad4": [
+    5,
+    "a corrupted recording of a woman, stuttering and skipping, dropouts and radio squeals, unintelligible, no music"
+  ],
+  "f3neb.rad5": [
+    4,
+    "a short panicked radio call cut into tiny pieces by interference, silence between the fragments, crackles, unintelligible, no music"
+  ],
+  "f3neb.coro": [
+    10,
+    "a dark cosmic choir drone, deep inhuman voices without words, swelling and fading in an endless void, terrifying, no melody, no drums"
+  ],
+  "f3neb.abismo": [
+    8,
+    "a black hole: an enormous slow sub bass swell bending downwards, space itself groaning, ominous, no melody, no drums"
+  ],
+  "f3neb.pulsar": [
+    8,
+    "a pulsar star: slow heavy magnetic pulses with an eerie ringing between them, dark and vast, no melody, no drums"
+  ],
+  "f3neb.estrela": [
+    8,
+    "a dying star: one long descending metallic groan with crackling plasma and endless reverb, dark, no melody, no drums"
+  ],
+  "f3neb.sussurro": [
+    6,
+    "cold whispers from the void, many layers, unintelligible, moving around the head, cosmic horror, no music"
+  ],
+  "f3neb.criatura": [
+    8,
+    "an unimaginable cosmic creature calling from very far away in deep space, low haunting call with endless echo, no music"
+  ],
+  "f3neb.vidro": [
+    8,
+    "dark dissonant resonance of giant glass bowls slowly beating, deep space horror, swelling and fading, no melody"
+  ]
+}

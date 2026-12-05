@@ -25,6 +25,12 @@ await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
 await page.keyboard.press('L'); // atalho: direto na Fase 4
 await page.waitForTimeout(1500);
+// ⚠️ A F4 ABRE MESAS DE CARTAS QUE PAUSAM A FASE — a do golfinho 400 ms depois da morte dele (e esta sonda o mata para
+// o relógio andar) e a do meio em t93. Esta sonda não mede mesa: desliga as mesas desta partida, como o sandbox faz
+// (`semMesas`). Sem isto a fase ficava pausada e `getScenes(true)[0]` virava a cena da mesa (`s.terrain` undefined em
+// `lerMesas` — a quebra anotada em 15/10 e de novo em 01/12).
+await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').cartas);
+await page.evaluate(() => { window.__game.scene.getScene('Game').cartas.h.semMesas = true; });
 
 // A sonda não sabe jogar: vidas e invulnerabilidade para cima — testa-se a MOLDURA.
 const blindar = () => page.evaluate(() => {
@@ -69,7 +75,14 @@ ok(
 const PASSO_MAX = 14;
 const ALVO_ELAPSED = 32; // ~29s de jogo a partir do t≈3 em que a sonda começa aqui → ~19 placas.
 const TETO_ITERACOES = 400; // rede de segurança: nunca deixa a sonda pendurar se algo travar.
+// ⚠️ O DEGRAU SE MEDE PLACA A PLACA, NÃO LEITURA A LEITURA (01/12). A `serie` compara uma LEITURA com a anterior, e
+// quando o Chromium headless engasga mais que uma placa (1,52 s de jogo) entre duas leituras, duas placas passam por
+// uma leitura só e a sonda somava DOIS degraus num (o "maior=16" que piscava, nunca reproduzido em 3 corridas
+// medidas com o relógio). A curva guarda cada placa (`Moldura.placas`, n → `vaoY`): junta-se toda placa vista na
+// janela e compara-se cada uma com a VIZINHA de verdade (n com n−1) — a regra que o assert cobra, sem amostragem.
+// O limite (`PASSO_MAX`) não mudou.
 const serie = [];
+const placas = new Map(); // n → vaoY, cada placa que a curva fez na janela
 let elapsedAlcancado = 0;
 let iteracoesUsadas = 0;
 let janelaAlcancada = false;
@@ -78,11 +91,16 @@ for (; iteracoesUsadas < TETO_ITERACOES; iteracoesUsadas++) {
   const leitura = await page.evaluate(() => {
     const s = window.__game.scene.getScenes(true)[0];
     if (!s || !s.moldura) return null;
-    return { v: Math.round(s.moldura.vaoEm(414)), t: s.elapsed ?? 0 };
+    return {
+      v: Math.round(s.moldura.vaoEm(414)),
+      t: s.elapsed ?? 0,
+      placas: [...s.moldura.placas.entries()].map(([n, p]) => [n, p.vaoY]),
+    };
   });
   if (leitura !== null) {
     elapsedAlcancado = leitura.t;
     if (leitura.v !== serie[serie.length - 1]) serie.push(leitura.v);
+    for (const [n, y] of leitura.placas) placas.set(n, y);
     if (leitura.t >= ALVO_ELAPSED) {
       janelaAlcancada = true;
       iteracoesUsadas++;
@@ -91,18 +109,22 @@ for (; iteracoesUsadas < TETO_ITERACOES; iteracoesUsadas++) {
   }
   await page.waitForTimeout(200);
 }
-const saltos = serie.slice(1).map((v, i) => Math.abs(v - serie[i]));
+const ns = [...placas.keys()].sort((a, b) => a - b);
+const saltos = ns.slice(1).filter((n, i) => n === ns[i] + 1).map((n) => Math.abs(placas.get(n) - placas.get(n - 1)));
 const maior = saltos.length ? Math.max(...saltos) : 0;
 console.log(
   'curva    ',
-  JSON.stringify({ degraus: serie.length, serie, maior, elapsed: elapsedAlcancado }),
+  JSON.stringify({ degraus: serie.length, serie, placas: ns.length, vizinhas: saltos.length, maior, elapsed: elapsedAlcancado }),
 );
 ok(
   janelaAlcancada,
   `a janela do relógio do JOGO foi alcançada (elapsed=${elapsedAlcancado}, alvo=${ALVO_ELAPSED}, ${iteracoesUsadas}/${TETO_ITERACOES} iterações) — sem isso os dois asserts abaixo mediriam menos jogo do que precisam`,
 );
 ok(serie.length >= 6, `a curva ANDOU ao longo da fase (${serie.length} degraus distintos)`);
-ok(maior <= PASSO_MAX + 1, `o degrau nunca salta mais que ${PASSO_MAX}px (maior=${maior})`);
+ok(
+  saltos.length >= 10 && maior <= PASSO_MAX + 1,
+  `o degrau entre placas VIZINHAS nunca salta mais que ${PASSO_MAX}px (maior=${maior}, ${saltos.length} pares de vizinhas)`,
+);
 
 // ─── A FAIXA: ela existe, é DECORAÇÃO, está em escala 1, e é a TEXTURA/DIMENSÃO certas ───
 //
@@ -238,7 +260,9 @@ for (let i = 0; i < 600; i++) {
     pior = Math.min(pior, f.min);
     amostras++;
   }
-  if (f && f.t >= 54 && amostras >= 10) break;
+  // ⚠️ 59, NÃO MAIS 54 (01/12): a nuvem de drones nova da F4 (t17) INSERIU 5 s — o aperto começa em 55 e a parede
+  // engrossa em 60; parar em t≈59 guarda o mesmo sentido de antes (depois do aperto, antes da parede).
+  if (f && f.t >= 59 && amostras >= 10) break;
   await page.waitForTimeout(250);
 }
 console.log('trava    ', JSON.stringify({ folgaMinima: pior, amostras }));
@@ -284,6 +308,7 @@ const lerMesas = () => page.evaluate(() => {
     if (par) vaos.push(Math.round(par.y - par.displayHeight - (t.y + t.displayHeight)));
   }
   return {
+    t: s.elapsed ?? 0,
     total: ps.length,
     gap: s.corredorGap,
     kinds: [...new Set(ps.map((p) => p.getData('kind')))],
@@ -295,8 +320,12 @@ const lerMesas = () => page.evaluate(() => {
     alturas: [...new Set(ps.map((p) => Math.round(p.displayHeight)))],
   };
 });
+// ⚠️ E ESPERA O REGIME VELHO SAIR (01/12). Na virada da arena para o aperto (t55: o vão 120 → 76) o par que nasceu
+// sob o vão antigo ainda está na tela por alguns segundos — e medi-lo contra o `gap` corrente é medir a régua errada
+// (a mesma lição da TRAVA lá em cima). A espera segue até todo par na tela ser do vão de agora, com teto em t=64
+// (antes da rampa de t=65): uma mesa que COMESSE o vão continuaria errada depois dela, e o assert reprova.
 let mesas = await lerMesas();
-for (let i = 0; i < 60 && mesas.vaos.length < 2; i++) {
+for (let i = 0; i < 120 && (mesas.vaos.length < 2 || mesas.vaos.some((v) => v !== mesas.gap)) && mesas.t < 64; i++) {
   await blindar();
   await page.waitForTimeout(150);
   mesas = await lerMesas();
@@ -386,15 +415,17 @@ const espessuraEm = async (ate) => {
 //   t≈54 → 16 (a margem; a sonda chega aqui depois da trava, que para em 54)   t=60 → 32 (rampa fecha em ~57)
 //   t=66 → 44 (fecha em ~65)                  t=74 → 54 (fecha em ~69,25)
 //   t=84 → 16 (a reabertura fecha em ~83,75)
-const e60 = await espessuraEm(60);
-const e66 = await espessuraEm(66);
+// ⚠️ +5 s DESDE 01/12 (a nuvem de drones nova da F4 em t17): os eventos andaram 55 → 60, 63,5 → 68,5 e 68 → 73, e
+// as janelas abaixo andaram junto — as mesmas folgas depois do fim de cada rampa.
+const e60 = await espessuraEm(65);
+const e66 = await espessuraEm(71);
 console.log('espessura', JSON.stringify([e50, e60, e66]));
 // ⚠️ O ASSERT MAIS IMPORTANTE DOS CINCO, e é o que reprova a volta do desenho antigo: em t=50 a
 // fase já passou pelo vão mais estreito dela (76px, t=43) e a BORDA CONTINUA FINA. Até 10/09 aqui
 // havia 36px. O aperto do miolo é do VÃO; a parede só fecha no duto.
-ok(e50 && e50.e === 16, `t=50s: a borda ainda margeia, mesmo no aperto (${e50 && e50.e}px, esperado 16)`);
-ok(e60 && e60.e === 32, `t=60s: a parede ganha corpo (${e60 && e60.e}px, esperado 32)`);
-ok(e66 && e66.e === 44, `t=66s: não é mais câmara (${e66 && e66.e}px, esperado 44)`);
+ok(e50 && e50.e === 16, `no aperto (t=${e50 && e50.t}s): a borda ainda margeia (${e50 && e50.e}px, esperado 16)`);
+ok(e60 && e60.e === 32, `t=65s: a parede ganha corpo (${e60 && e60.e}px, esperado 32)`);
+ok(e66 && e66.e === 44, `t=71s: não é mais câmara (${e66 && e66.e}px, esperado 44)`);
 
 // ─── A MORDIDA: a parede do duto cobra o encosto, e SÓ o duto ───
 //
@@ -441,11 +472,11 @@ const fioAntes = await page.evaluate(() => {
 // e o jogador que aprendesse a desviar dela desaprenderia a regra no instante em que ela vale.
 ok(fioAntes === 0, `t=${antes.t}s: o fio está APAGADO fora do duto (${fioAntes} acesos)`);
 
-const e74 = await espessuraEm(74);
+const e74 = await espessuraEm(79);
 const duto = await caixas();
 console.log('espessura', JSON.stringify(e74));
 console.log('mordida  ', JSON.stringify(duto));
-ok(e74 && e74.e === 54, `t=74s: o duto — a faixa cheia (${e74 && e74.e}px, esperado 54)`);
+ok(e74 && e74.e === 54, `t=79s: o duto — a faixa cheia (${e74 && e74.e}px, esperado 54)`);
 ok(duto.duto === true, `t=${duto.t}s: no duto a parede é letal (duto=${duto.duto})`);
 ok(
   duto.dentroChao === true && duto.dentroTeto === true,
@@ -559,6 +590,21 @@ ok(
 // **16,6px de média** onde o roteiro pedia 54, e **127px de banda aberta** para um corredor de 84.
 // Os 43px sobrando não eram nem corredor nem parede — e era exatamente isso que fazia o duto ler
 // como "passagem estreita" em vez de duto. Se estes asserts caírem, o defeito voltou.
+// ⚠️ A TROCA DE PELE LEVA ~5,6 s (medido 01/12): a borda C só vale para as placas que nascem depois do cenário do
+// duto (t73), e as da câmara B que já estavam na tela — e as geradas à frente da boca — saem rolando. A sonda lia
+// isto 6 s depois da troca, no fio da navalha, e a meia-mistura "B+C" piscava. Espera POR ESTADO: toda peça e saia
+// na tela já é da câmara C (teto t=90, ainda dentro do duto, que vai até 111) — se a B ficar, os asserts reprovam.
+for (let i = 0; i < 300; i++) {
+  const pronto = await page.evaluate(() => {
+    const s = window.__game.scene.getScenes(true)[0];
+    s.lives = 99;
+    s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
+    const pecas = s.children.list.filter((o) => ['faixaChao', 'saiaChao', 'saiaTeto'].includes(o.name));
+    return s.elapsed >= 90 || (pecas.length > 0 && pecas.every((o) => /^f4FaixaC/.test(o.texture.key)));
+  });
+  if (pronto) break;
+  await page.waitForTimeout(150);
+}
 const colada = await page.evaluate(() => {
   const s = window.__game.scene.getScenes(true)[0];
   s.lives = 99; s.invulnerableUntil = Number.MAX_SAFE_INTEGER;
@@ -997,13 +1043,14 @@ ok(mesaNoDuto === 0, `no duto não nasce mesa — quem fecha o caminho são as p
 // ⚠️ O QUE O ASSERT COBRA NÃO MUDOU: a parede TEM de estar recuada quando o chefão nasce, senão
 // ele luta dentro de um duto em vez de uma arena. Mudou só QUANDO, porque o chefão também mudou
 // (t=113 → t=118). A rampa é 8px/s, então 26→16 leva 1,25s a partir de 114,5 e termina em ≈115,8.
-const eArena = await espessuraEm(116.5);
+// (01/12: +5 s — o recuo de 114,5 andou para 119,5 e o chefão de 118 para 123)
+const eArena = await espessuraEm(121.5);
 const arena = await caixas();
 console.log('espessura', JSON.stringify(eArena));
 console.log('mordida  ', JSON.stringify(arena));
 ok(
   eArena && eArena.e <= 20,
-  `t=116,5s: a parede recuou antes do chefão de t=118 (${eArena && eArena.e}px, esperado ~16)`,
+  `t=121,5s: a parede recuou antes do chefão de t=123 (${eArena && eArena.e}px, esperado ~16)`,
 );
 ok(arena.duto === false, `t=${arena.t}s: a arena do núcleo não morde (duto=${arena.duto})`);
 

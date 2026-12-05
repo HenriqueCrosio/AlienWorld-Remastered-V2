@@ -3,6 +3,17 @@ import { GAME_HEIGHT, GAME_WIDTH } from './config';
 import { pickVariant } from './art';
 import { GROUND_Y } from './systems/TerrainSystem';
 import type { ChavePintura } from './systems/atmosfera/perfis';
+import { montarHorizonte, type Horizonte } from './f1/horizonte';
+import { AGLOMERADOS_F1, BRUMA_F1, COR } from './f1/numerosF1';
+import { montarChao, type ChaoF1 } from './f1/chaoF1';
+import { montarCaverna, type CavernaF1 } from './f1/cavernaF1';
+import { CeuDoCasco } from './f3/ceuDoCasco';
+import { CamadaCasco } from './f3/camadaCasco';
+import { CamadaBatalha } from './f3/camadaBatalha';
+import { CamadaEnguia } from './f3/camadaEnguia';
+import type { ConceitoEnguia } from './f3/enguiaCilindro';
+import { CamadaGolfinhos } from './f4/camadaGolfinhos';
+import { CHAVE_CEU_F3, chavePinturaF3, type RegimeCeuF3 } from './f3/numerosCeuF3';
 
 /**
  * Que lugar este parallax desenha. É a mesma decisão da física: tem chão ou não tem.
@@ -106,8 +117,45 @@ interface ScatterLayer {
  * crescendo à frente contam a aproximação inteira sem uma linha de diálogo. Vender ESCALA é o
  * mais difícil em pixel art, e estes dois sprites fazem isso sozinhos.
  */
+/**
+ * A SILHUETA DISTANTE do Leviatã novo (19/10, bloco D) — as notas dele:
+ *   · *"se o leviatã é colossal, dependendo do tamanho que ele aparece no fundo, vai parecer que ele é menor do que é"*
+ *     → PEQUENO e ATRÁS: logo à frente do planeta (−97), atrás dos cascos da frota morta (−94), do cinturão e das rochas.
+ *     Uma nave capital cruzando NA FRENTE dele e parecendo do tamanho dele é a régua que diz "colossal" (atrás do
+ *     planeta não: aí ele seria maior que um planeta). E cresce POUCO na fase — crescer 2,3× dizia "vindo depressa";
+ *   · *"ao longe, é apenas uma sombra"* → só a sombra com um aro frio nas costas (a folha `leviathanLonge`);
+ *   · *"um objeto a milhares de km de distância se move como se estivesse parado"* → o nado a 3 quadros/s (5,3 s);
+ *   · *"descartaria a aparição na F3"* → na nebulosa ele não aparece (a nuvem o esconde; o rabo sai dela).
+ * No fim da F1 ele fica acima da pintura do zero-G (−95.5, opaca), na profundidade de sempre.
+ */
+const LEVI_LONGE = {
+  chave: 'leviathanLonge',
+  /** A folha: uma linha por largura (de `wMin` a `wMax`), 16 quadros do nado por linha. */
+  wMin: 28,
+  wMax: 72,
+  quadros: 16,
+  fps: 3,
+  /** A F2 inteira (setApproach 0 → 1): largura, posição do centro e alpha. ⚠️ No CÉU ABERTO acima da faixa do
+   *  cinturão (−93, contínua de propósito, y ~40–150): na altura antiga (y 72–84) ela o tapava inteiro e só sobravam
+   *  pedaços do aro. Aqui o aro desenha a forma contra a nebulosa, e os cascos da frota (faixa 40–130) ainda passam
+   *  na frente dele de vez em quando. */
+  //   E no trecho mais CLARO desse céu (à direita: luminância 21–32 contra 10–16 no meio) — a sombra quase preta
+  //   precisa de fundo mais claro que ela para ler.
+  f2Largura: [40, 60],
+  f2X: [344, 316],
+  f2Y: [44, 46],
+  f2Alpha: [0.85, 1],
+  /** O fim da F1 (o primeiro vislumbre, depois de romper a atmosfera): o menor de todos — e NA FRENTE DA GALÁXIA da
+   *  pintura do zero-G. Todo o céu à direita é quase preto (luminância 9–15) e ali a sombra sumia, sobrando só o risco
+   *  do aro; contra o brilho da galáxia ela lê como corpo, um bicho eclipsando uma galáxia. */
+  f1: { largura: 34, x: 349, y: 24, alpha: 0.85 },
+  profundidadeEspaco: -96.5,
+} as const;
+
 export class Parallax {
   private readonly layers: ScatterLayer[] = [];
+  /** O que o cenário vivo da F3 faz e se ouve (o vapor, as faíscas, os clarões ao longe): só a `GameScene` escuta (folha 8). */
+  aoEventoDoCenario: ((tipo: 'vapor' | 'faisca' | 'clarao', x: number) => void) | null = null;
   // Não existem no vácuo: lá não há chão. Nulos, e não "invisíveis" — um TileSprite escondido
   // ainda seria atualizado todo frame para não ser visto.
   private ground: Phaser.GameObjects.TileSprite | null = null;
@@ -139,7 +187,12 @@ export class Parallax {
   private rays: { img: Phaser.GameObjects.Image; deriva: number; pico: number }[] = [];
   /** Ligado por `breakAtmosphere`: é o que faz o `update` gastar quadro com a bruma/fachos. */
   private exiting = false;
-  private readonly leviathan: Phaser.GameObjects.Image;
+  private readonly leviathan: Phaser.GameObjects.Sprite;
+  /** A silhueta nova (`leviathanLonge`) existe? Sem ela, cai na `leviathan` antiga, com o tint e as escalas de antes. */
+  private readonly leviLonge: boolean;
+  /** A largura em que a silhueta está (px de tela, 1 = uma linha da folha) e o relógio do nado dela. */
+  private leviLargura: number = LEVI_LONGE.f2Largura[0];
+  private leviRelogio = 0;
   private readonly moon: Phaser.GameObjects.Image;
   private groundOffset = 0;
   /**
@@ -150,6 +203,12 @@ export class Parallax {
    * dos padrões do chefão.
    */
   private foregroundDim = 1;
+  /**
+   * O PRIMEIRO PLANO ATENUADO com ELITE em cena (frente B, 05/10, ele: *"atenue o primeiro plano quando tiver elite"*):
+   * as silhuetas de asteroide que passam na frente tapavam o drone na rocha justo na apresentação dele. Atenuado, não
+   * apagado — a fase segue tendo profundidade. Separado do `foregroundDim` (o do chefão), e os dois multiplicam.
+   */
+  private foregroundElite = 1;
   /**
    * Multiplicador de alpha de TODAS as camadas de peças (1 = fase, 0 = arena do chefão). Ver
    * `limpaCenario`. Guardado pelo mesmo motivo do `foregroundDim`: a camada recicla.
@@ -186,6 +245,22 @@ export class Parallax {
    */
   private nebulaPainting: Phaser.GameObjects.Image[] = [];
 
+  /** O CÉU DO CASCO (08/11, spec 2026-11-08-cenario-casco-arena): a chave de dev `?cenario=novo` (a rodada 4 a tira). */
+  cenarioNovo = false;
+  /** O CASCO VIVO (08/11, rodada 2: pulso, aro, vapor, faíscas). `&casco=0` o desliga, para o ANTES da folha. */
+  cascoVivoF3 = true;
+  private camadaCasco: CamadaCasco | null = null;
+  /** A BATALHA AO FUNDO (08/11, rodada 3). `&batalha=0` a desliga, para o ANTES da folha. */
+  batalhaF3 = true;
+  private camadaBatalha: CamadaBatalha | null = null;
+  /** O chefão está num momento calmo (a `GameScene` repassa a cada quadro): as passagens da batalha só vêm nele. */
+  momentoCalmo = false;
+  private ceuCasco: CeuDoCasco | null = null;
+  private regimeCeu: RegimeCeuF3 = 'ato1';
+  /** O BLOCO H (09/11): a enguia em cilindro da F3 e os golfinhos da F4. A `GameScene` liga e dá o relógio. */
+  private enguia: CamadaEnguia | null = null;
+  private golfinhos: CamadaGolfinhos | null = null;
+
   /** As duas cópias da pintura do interior (Fase 4). `setPintura` troca a textura delas. */
   private pinturaF4: Phaser.GameObjects.Image[] = [];
 
@@ -212,6 +287,25 @@ export class Parallax {
    * parecem colados no casco em vez de plantados nele. Ver `buildNebula()`.
    */
   private cascoFrente: Phaser.GameObjects.TileSprite | null = null;
+
+  /** O HORIZONTE DA F1 (bloco G): a pintura dele, os faróis e a cachoeira, pelo relógio da fase. */
+  private horizonte: Horizonte | null = null;
+  /** A BRUMA ENTRE OS PLANOS da F1 (bloco G): duas bandas `fogBand` na cor da névoa da pintura. */
+  private brumaF1: { ts: Phaser.GameObjects.TileSprite; fator: number }[] = [];
+  /** O CHÃO da F1 (rodada 5, `src/f1/chaoF1.ts`): o Vale, a Paisagem, o entulho da frente e o primeiro plano. */
+  private chao: ChaoF1 | null = null;
+  /** Quanto o mundo andou (px) desde o começo da fase: a posição das faixas do chão é `chaoAndado × fator`, inteira. */
+  private chaoAndado = 0;
+  /** O alfa do primeiro plano AGORA (interpolado): a faixa `perto` do chão o lê a cada quadro. */
+  private primeiroPlanoAlfa = { v: 1 };
+  /** A CAVERNA da F1 (21/10, `src/f1/cavernaF1.ts`): montada com o chão, ligada pelo evento `caverna` do roteiro. */
+  private caverna: CavernaF1 | null = null;
+  /** A máscara inversa da caverna está nas faixas da frente do chão (só enquanto a caverna está ativa). */
+  private cavernaMascarando = false;
+  /** A nave (o `GameScene` passa): a troca de cena da caverna passa por ELA, e a aura dela fura a rocha da frente. */
+  private nave: Phaser.GameObjects.Sprite | null = null;
+  /** O relógio da fase (s), que o `GameScene` passa a cada quadro: o horizonte é função dele, não do tempo real. */
+  private relogio = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -282,12 +376,21 @@ export class Parallax {
     // É a mesma perspectiva aérea das montanhas da Fase 1: a profundidade vem do TINT, e o que
     // está longe é ESCURO. Vale igual quando a arte de verdade entrar — ele é o destino da
     // campanha, e um destino tem que parecer LONGE até a hora de chegar nele.
+    //
+    // ⚠️ 19/10 (bloco D): com a silhueta NOVA (`leviathanLonge`) a distância já vem ASSADA na arte — a sombra escura e o
+    // aro frio —, então ela não leva tint, e o tamanho é a LINHA da folha, não a escala (ver `LEVI_LONGE`).
+    this.leviLonge = scene.textures.exists(LEVI_LONGE.chave);
     this.leviathan = scene.add
-      .image(330, 60, 'leviathan')
-      .setDepth(-94)
-      .setAlpha(0)
-      .setScale(0.5)
-      .setTint(0x2a3352);
+      .sprite(330, 60, this.leviLonge ? LEVI_LONGE.chave : 'leviathan')
+      .setDepth(this.leviLonge && mode === 'espaco' ? LEVI_LONGE.profundidadeEspaco : -94)
+      .setAlpha(0);
+    if (this.leviLonge) {
+      const f1 = LEVI_LONGE.f1;
+      this.leviathan.setPosition(f1.x, f1.y);
+      this.larguraLeviata(f1.largura);
+    } else {
+      this.leviathan.setScale(0.5).setTint(0x2a3352);
+    }
 
     // No vácuo os dois já estão lá desde o primeiro frame: a Fase 1 terminou mostrando-os, e a
     // Fase 2 não pode "esquecer" o Leviatã e reapresentá-lo. Ele é o destino — está sempre à vista.
@@ -302,13 +405,19 @@ export class Parallax {
       this.moon.setPosition(58, 168).setScale(1.25);
       // this.moon.setAlpha(0.8);
       // O Leviatã, à FRENTE (à direita). Longe e pequeno — por enquanto.
-      this.leviathan.setPosition(304, 72).setScale(0.5).setAlpha(0.45);
+      if (this.leviLonge) this.setApproach(0);
+      else this.leviathan.setPosition(304, 72).setScale(0.5).setAlpha(0.45);
     }
     if (mode === 'nebulosa') {
       // Fase 3: a lua ficou para trás de vez; o Leviatã já entra GRANDE — a Fase 2 terminou
       // com ele a 1.15, e a Fase 3 não pode reapresentá-lo pequeno (mesma regra da Fase 2 não
       // "esquecer" a lua). Ele cresce até virar o chão no Ato 2.
-      this.leviathan.setPosition(310, 66).setScale(1.15).setAlpha(0.5);
+      //
+      // ⚠️ 19/10 (bloco D): com a silhueta nova, ele NÃO aparece na F3 (ele: *"ele vai aparecer o rabo depois de 45s,
+      // ou seja, como ele se aproximaria tão depressa? Acho que descartaria a aparição na F3"*). A nuvem o esconde, e o
+      // rabo sai dela.
+      if (this.leviLonge) this.leviathan.setVisible(false);
+      else this.leviathan.setPosition(310, 66).setScale(1.15).setAlpha(0.5);
     }
   }
 
@@ -321,10 +430,9 @@ export class Parallax {
    * partido aparecem ATRAVÉS delas de graça — a referência do Henrique: interior industrial
    * com janelões mostrando o espaço.
    *
-   * Chão e TETO são bandas contínuas de placas (`derelict`) — a mesma receita do casco do
-   * Ato 2 da F3 (continuidade: o chão da F4 é o MESMO material do casco que o jogador
-   * sobrevoou), agora espelhada no alto: o interior é a primeira fase FECHADA POR CIMA, e o
-   * fundo anuncia o verbo dela (precisão) antes de o primeiro corredor apertar.
+   * Chão e TETO são a borda da `Moldura`: o interior é a primeira fase FECHADA POR CIMA, e a
+   * borda anuncia o verbo dela (precisão) antes de o primeiro corredor apertar. (As bandas de
+   * placas `derelict` que faziam esse papel antes da borda saíram em 15/10 — ver abaixo.)
    */
   private buildInterior(): void {
     // ─── A PINTURA DO INTERIOR (Fatia 7) ───
@@ -360,76 +468,20 @@ export class Parallax {
       this.pinturaAtual = 'paintBgF4a';
     }
 
-    // O CHÃO: a banda de placas do casco (receita da F3), sempre visível.
-    this.addLayer({
-      key: 'derelict',
-      factor: 1.0,
-      baseY: GAME_HEIGHT + 26,
-      depth: -75,
-      tint: 0x2f3a55,
-      alpha: 0.95,
-      scale: [1.1, 1.5],
-      gap: [78, 108],
-      terreno: false,
-    });
-
-    // O TETO: a mesma banda, espelhada no alto (flag `teto`). Um tom mais escuro que o chão —
-    // a luz das fases vem sempre de baixo/frente, e um teto tão claro quanto o chão achataria
-    // o túnel.
-    this.addLayer({
-      key: 'derelict',
-      factor: 1.0,
-      baseY: -26,
-      depth: -75,
-      tint: 0x27304a,
-      alpha: 0.95,
-      scale: [1.1, 1.5],
-      gap: [78, 108],
-      terreno: false,
-      teto: true,
-    });
-
-    // VIGAS SOLTAS no primeiro plano: as silhuetas que passam na frente da nave (dificuldade
-    // de leitura na fase; o chefão as apaga via setForegroundDimmed, como nas outras).
-    // Com FAIXA e escala contida: a placa girada em ângulo aleatório a escala 2.1 lia como um
-    // BORRÃO preto tapando um canto da tela, não como viga (revisão visual). A faixa a mantém
-    // horizontal — viga passa deitada — e o tom sobe um degrau para ela ter silhueta, não buraco.
-    this.addLayer({
-      key: 'derelict',
-      factor: 1.3,
-      baseY: 0,
-      depth: 60,
-      tint: 0x1a2440,
-      alpha: 1,
-      // ⚠️ 1.6–1.9, E A FAIXA TEM DOIS TETOS. O piso subiu de 1.0 porque a viga nascia do MESMO
-      // tamanho das bandas de chão e teto (1.1–1.5) e lia como a terceira cópia da mesma placa em
-      // vez de como uma viga PERTO. O teto de 1.9 é a revisão visual anterior, que mediu a placa
-      // girada a 2.1 lendo como borrão preto tapando um canto da tela.
-      scale: [1.6, 1.9],
-      gap: [380, 560],
-      terreno: false,
-      flutua: true,
-      // ⚠️ ELA MOROU EM `faixa: [30, 186]` E ERA O DEFEITO QUE O HENRIQUE CIRCULOU no print de
-      // 12/09: *"o marcado de número 1 é o destroço tomando quase 80% da tela"*. A conta explica
-      // o print — a peça tem 123×46 e a escala 1.6–1.9 a leva a 234×87; num campo de 384×216,
-      // centrada em y=108, ela é uma placa OPACA (depth 60, na frente da nave) atravessando o
-      // miolo exato de onde se joga.
-      //
-      // ⚠️ A RECEITA É DELE, E É DE POSIÇÃO, NÃO DE TAMANHO: *"os destroços podem ser movidos
-      // para perto da borda, mas não no meio da fase"*. Uma viga grande COLADA na borda continua
-      // sendo a silhueta de primeiro plano que a fase quer; a mesma viga no meio é um tapa-olho.
-      // (É a mesma lei do `orgao` logo abaixo, escrita para a outra ponta da tela.)
-      //
-      // ⚠️ OS NÚMEROS SAEM DE UMA INVARIANTE, não de gosto: com meia-altura máxima de 44px
-      // (46 × 1,9 ÷ 2), um centro em 28 põe a base em 72 e um centro em 188 põe o topo em 144 —
-      // ou seja, **o TERÇO CENTRAL (72–144) nunca é tocado**, que é onde o corredor vive. A
-      // sonda cobra exatamente isso.
-      faixas: [
-        [6, 28],
-        [188, 210],
-      ],
-      primeiroPlano: true,
-    });
+    // ⚠️ SEM `derelict` NA F4 — NEM CHÃO, NEM TETO, NEM VIGA DE PRIMEIRO PLANO (polimento de 15/10).
+    //
+    // Eram três camadas: as bandas de placas do chão e do teto (depth −75) e as vigas soltas na frente da
+    // nave (depth 60, faixas y 6–28 e 188–210). As bandas eram o chão e o teto da F4 de ANTES da `Moldura`;
+    // com a borda desenhada, faziam o mesmo papel duas vezes e só vazavam para dentro do corredor — medido
+    // em 14/10: até 24–27px no começo da fase e 6–15px na câmara azul. As vigas moravam exatamente em cima
+    // da borda, e na fase da PRECISÃO a borda é a linha que decide a batida; ao vivo, a borda limpa
+    // aparece só com as três desligadas (`scripts/_polimento/_antes-depois.mjs`). Era o print 1 dele: *a borda
+    // parece cortada*.
+    //
+    // ⚠️ E A PLACA ERA A ERRADA PARA O LUGAR: o `derelict` é o destroço de nave da F2, dentro de um bicho
+    // vivo. A profundidade que as vigas davam volta com um primeiro plano PRÓPRIO da F4 (tendões e membranas
+    // quase pretos, que não cruzam a linha da superfície), já combinado com ele para a rodada de geração.
+    // Não religue estas camadas para tapar a falta dele.
 
     // ─── A ANATOMIA DO BICHO (2026-07-21) ───
     //
@@ -614,7 +666,13 @@ export class Parallax {
       // *luz só onde há energia*, apagar a luz é apagar o motivo de a peça existir.
       tint: 0x6d788f,
       alpha: 1,
-      scale: [1.41, 1.55],
+      // ⚠️ A PONTE NASCE NO TAMANHO EM QUE APARECE (17/10, item 7 do polimento). Ela era a peça de 248px ampliada a
+      // 1,41–1,55× — pixel gordo, contra a lei (reduzir pode, aumentar nunca). Agora a arte é a MESMA ponte
+      // redesenhada a 1,55× pelo `image-to-pixelart` (a versão que ele escolheu: guarda a lâmpada e o detalhe), em
+      // duas metades costuradas por um corte torto (`_ponte-em-metades.mjs`; o gerador não passa de 320px). A escala
+      // só REDUZ: 0,91–1 é o mesmo 1,41–1,55 de antes em tela, então o convés segue acima da mesa (a conta de cima
+      // vale igual). As originais estão em `assets/raw/f4-ponte*-original.png`.
+      scale: [0.91, 1],
       gap: [620, 1000],
       terreno: false,
     });
@@ -649,234 +707,73 @@ export class Parallax {
     });
   }
 
-  /** A lua da Fase 1: montanhas, solo, e picos pretos passando na frente da nave. */
+  /**
+   * A F1 (bloco G, spec `2026-10-20-f1-cenario-design.md` §4): a pintura dele INTEIRA ao fundo, a bruma entre os planos,
+   * a cordilheira tirada da própria pintura, o chão na paleta dela e as rochas do primeiro plano.
+   *
+   * ⚠️ SAÍRAM (20/10): o céu em degradê (fica só como rede de segurança atrás da pintura opaca), a `paint-bg-f1`
+   * antiga, o `skyline`, as `colonyLight` (pontos ciano em código), o `cometSky`, o tráfego feito com o `enemyScout`
+   * escurecido, as duas faixas de `mtnMid` pintadas de azul pelo `tint` e o entulho de `asteroid`. Tudo isso lia como
+   * "gerado" contra a pintura (folha `folhas/2026-10-20/f1-cenario/hoje.html`).
+   */
   private buildSurface(): void {
-    // GRADIENTE DE CÉU: topo mais preto → horizonte um tom acima. Dá VOLUME ao céu (era preto
-    // chapado). Estático (é o céu), depth −99 (atrás de tudo). Frio e escuro — a Fase 1 segue dark.
+    // A REDE DE SEGURANÇA: sem as camadas da pintura, a fase ainda tem um céu (a pintura é opaca e o cobre inteiro).
     const ceu = this.scene.add.graphics().setDepth(-99);
     ceu.fillGradientStyle(0x05070f, 0x05070f, 0x141c30, 0x141c30, 1);
     ceu.fillRect(0, 0, GAME_WIDTH, GROUND_Y);
 
-    // FUNDO PINTADO (Metal Slug): a arte da colônia alienígena (do Henrique) como a camada MAIS
-    // DISTANTE, preenchendo o céu azul-escuro vazio ATRÁS das cidades/montanhas pixel (depth −94:
-    // atrás do skyline −93 e das montanhas, à frente do céu procedural). Duas cópias de reserva,
-    // mas o scroll é tão lento (ver `update`, fator 0.04) que a 1ª cópia cobre a fase inteira e a
-    // paisagem NUNCA repete. Y negativo posiciona os picos/colônia no céu.
-    if (this.scene.textures.exists('paintBgF1')) {
-      const w = (this.scene.textures.get('paintBgF1').getSourceImage() as { width: number }).width;
-      for (let i = 0; i < 2; i++) {
-        this.paintedBg.push(
-          this.scene.add.image(i * w, -80, 'paintBgF1').setOrigin(0, 0).setDepth(-94),
-        );
-      }
+    // O HORIZONTE: a pintura dele inteira, os faróis e a cachoeira, derivando pelo relógio da fase.
+    this.horizonte = montarHorizonte(this.scene);
+
+    // A BRUMA ENTRE OS PLANOS: é a diferença de velocidade entre ela, a pintura e a cordilheira que vende o volume.
+    for (const b of BRUMA_F1) {
+      const ts = this.scene.add
+        .tileSprite(0, b.y, GAME_WIDTH, b.h, 'fogBand')
+        .setOrigin(0, 0)
+        .setDepth(b.depth)
+        .setTint(COR.nevoa)
+        .setAlpha(b.pico);
+      ts.setTileScale(1, b.h / 64);
+      this.brumaF1.push({ ts, fator: b.fator });
     }
 
-    // TRÁFEGO DISTANTE DA COLÔNIA (passe visual 2026-07-18): silhuetas minúsculas cruzando o
-    // vão de céu vazio no meio da tela. A colônia embaixo está VIVA (janelas acesas, radar
-    // varrendo) — um céu absolutamente deserto desmentia isso. Eles são CENÁRIO: escuros como
-    // o fundo, lentos como o fundo (factor 0.08), presos numa banda alta onde nenhum inimigo
-    // real voa — a cor e o ritmo dizem "longe" antes de qualquer um mirar neles.
-    // A `faixa` também os mantém HORIZONTAIS (sem o giro aleatório das pedras): nave voa de pé.
-    this.addLayer({
-      key: 'enemyScout',
-      factor: 0.08,
-      baseY: 0,
-      depth: -96,
-      tint: 0x1c2440,
-      alpha: 0.9,
-      scale: [0.45, 0.65],
-      // Denso o bastante para QUASE sempre haver 1 na tela; raro o bastante para nunca virar
-      // esquadrilha (tráfego de colônia, não formação de ataque).
-      gap: [280, 520],
-      terreno: false,
-      flutua: true,
-      faixa: [22, 68],
-    });
-    // ALPHA = 1 nas montanhas. Com alpha < 1, duas sobrepostas somam o escuro e aparece uma
-    // banda vertical na silhueta de uma delas. A profundidade vem do TINT (perspectiva aérea),
-    // não da opacidade.
+    // O CHÃO (rodada 5, 20/10): as DUAS pinturas dele em faixas sem emenda — o Vale atrás, a Paisagem na frente dele, as
+    // estruturas plantadas entre a Paisagem e o entulho da frente (ver `CHAO_F1` e `PLANTIO_F1`). Escala 1, sem tint.
     //
-    // GAP MENOR QUE A LARGURA = sobreposição obrigatória. A arte encosta na borda do canvas,
-    // então cada sprite termina numa PAREDE VERTICAL reta. Espaçados, esse corte fica exposto
-    // contra o céu — era o "risco lateral". Sobrepostos, o vizinho o cobre.
-    // O HORIZONTE DA COLÔNIA: skyline industrial ATRÁS das montanhas distantes (mais escura
-    // que elas — o que está longe é escuro, perspectiva aérea). Em bolsões espaçados: a colônia
-    // é assentamento em cordão, não megacidade contínua.
-    // baseY um pouco ABAIXO da linha do solo (não acima): a base reta dos prédios fica ENTERRADA
-    // atrás do chão (−80) e da faixa da frente (−0.2), que a ocultam. Com `GROUND_Y − 6` o pé
-    // ficava 6px ACIMA do solo, e a borda reta flutuava — invisível na fase (os picos na frente a
-    // tapavam), mas exposta na luta de chefão, que limpa o primeiro plano. O skyline agora nasce
-    // do horizonte em vez de pairar sobre ele.
-    this.addLayer({
-      key: 'skyline',
-      factor: 0.1,
-      baseY: GROUND_Y + 2,
-      depth: -93,
-      tint: 0x151e38,
-      alpha: 1,
-      scale: [0.7, 1.0],
-      gap: [170, 320],
-      terreno: true,
-    });
+    // ⚠️ SAÍRAM: a CORDILHEIRA recortada da pintura ("parece mal colado", ele, 20/10 — as peças terminavam em parede
+    // vertical) e o ladrilho do chão com a aresta e a faixa da frente tingida (liso, repetido, 4× mais claro que a rocha
+    // da pintura). O ladrilho e as camadas antigas foram para `assets/raw/f1-original/` (21/10).
+    // O primeiro plano (`perto`) também é dele: a frente espelhada, quase preta, no lugar do pico de gelo tingido.
+    this.chao = montarChao(this.scene);
+    // A CAVERNA (21/10): as peças nascem escondidas; quem a liga é o evento `caverna` do roteiro.
+    this.caverna = montarCaverna(this.scene);
 
-    // LUZES FRIAS DA COLÔNIA: pontos de luz pontilhando o horizonte industrial (o "vale com luz"
-    // do ref, mas alienígena — ciano frio, não janela amarela). Aditivas (glow), na velocidade do
-    // skyline. Faixa NA ALTURA das torres do skyline (não rente ao chão); densas. Depth −92.9:
-    // logo à frente do skyline (−93) — um cume à frente ainda OCLUI a luz distante (perspectiva).
-    this.addLayer({
-      key: 'colonyLight',
-      factor: 0.1,
-      baseY: 0,
-      depth: -92.9,
-      tint: 0xffffff,
-      alpha: 1,
-      scale: [0.8, 1.7],
-      gap: [20, 50],
-      terreno: true,
-      flutua: true,
-      faixa: [GROUND_Y - 68, GROUND_Y - 18],
-      glow: true,
-    });
+    // (O ENTULHO de `asteroid` assentado no chão saiu em 20/10: a rocha do cinturão, recolorida, lia como pedra de outro
+    // lugar.)
 
-    // O CÉU COM EVENTO: um cometa raríssimo cruzando o alto. Raro DE PROPÓSITO — ponto de
-    // interesse é o que quebra a monotonia; dois na mesma tela viram papel de parede animado.
-    this.addLayer({
-      key: 'cometSky',
-      factor: 0.05,
-      baseY: 0,
-      depth: -96,
-      tint: 0x9fb8e0,
-      alpha: 0.8,
-      scale: [0.5, 0.8],
-      gap: [1400, 2600],
-      terreno: false,
-      flutua: true,
-      faixa: [14, 48],
-    });
+    // OS AGLOMERADOS da colônia (rodada 6, 21/10): decoração entre a Paisagem e as estruturas — ver `AGLOMERADOS_F1`.
+    if (this.scene.textures.exists(AGLOMERADOS_F1.chave)) {
+      this.addLayer({
+        key: AGLOMERADOS_F1.chave,
+        factor: AGLOMERADOS_F1.fator,
+        baseY: AGLOMERADOS_F1.baseY,
+        depth: AGLOMERADOS_F1.depth,
+        tint: 0xffffff,
+        alpha: 1,
+        scale: [1, 1],
+        gap: [AGLOMERADOS_F1.gap[0], AGLOMERADOS_F1.gap[1]],
+        terreno: true,
+      });
+    }
 
-    // ─── A CADEIA DO MEIO-DE-CENA ───
-    //
-    // ⚠️ ELAS FORAM REMOVIDAS EM `cbf40fe` E VOLTARAM EM 2026-08-30, PELA METADE E DE PROPÓSITO.
-    // A remoção levou CINCO camadas de uma vez (haze longe, `mtnFar`, haze meio, e duas faixas de
-    // `mtnMid`) com uma justificativa só: elas eram a fonte do "deslizamento" do solo. O Henrique
-    // jogou a Fase 1 de novo e cobrou a cadeia do meio de volta — e olhando as cinco definições
-    // lado a lado, só UMA podia causar o deslize:
-    //
-    //     mtnFar    baseY GROUND_Y − 4   base VISÍVEL acima do chão, correndo a 0,12 contra 1,0
-    //     mtnMid    baseY GROUND_Y + 2   base ENTERRADA
-    //     mtnMid    baseY GROUND_Y + 4   base ENTERRADA
-    //
-    // Deslize é uma aresta COMPARTILHADA entre duas camadas de velocidade diferente. As duas
-    // `mtnMid` nunca tiveram essa aresta: a base delas nasce abaixo da linha do solo, que é o
-    // mesmo truque que mantém o `skyline` (GROUND_Y + 2) funcionando desde sempre. Elas foram
-    // levadas junto sem serem a causa.
-    //
-    // ⚠️ A `mtnFar` E A HAZE DISTANTE CONTINUAM FORA, e isso é a outra metade da justificativa
-    // original, que segue valendo: o FUNDO PINTADO já entrega a cordilheira distante, e a
-    // `mtnFar` desenhava montanha pixel POR CIMA de montanha pintada.
-    //
-    // HAZE ENTRE AS MONTANHAS: a névoa que separa uma cordilheira da próxima — é ela que faz as
-    // duas lerem como PLANOS distintos, e não uma massa só. Ela flutua (`faixa`), não encosta no
-    // chão, então nunca teve parte no deslize.
-    this.addLayer({
-      key: 'nebula',
-      factor: 0.22,
-      baseY: 0,
-      depth: -90,
-      tint: 0x222c44,
-      alpha: 0.22,
-      scale: [1.4, 2.2],
-      gap: [170, 300],
-      terreno: false,
-      flutua: true,
-      faixa: [GROUND_Y - 46, GROUND_Y - 2],
-    });
-
-    this.addLayer({
-      key: 'mtnMid',
-      factor: 0.35,
-      baseY: GROUND_Y + 2,
-      depth: -88,
-      tint: 0x33456e,
-      alpha: 1,
-      scale: [0.6, 0.95],
-      gap: [45, 75],
-      terreno: true,
-    });
-
-    // A 2ª FAIXA: mais próxima e mais rápida que a de cima, um degrau de tint acima. É ela que
-    // PREENCHE o vão do meio-de-cena — o buraco que o Henrique viu entre o fundo pintado e o
-    // skyline. Reusa a arte da `mtnMid` (sem custo de geração) e fica atrás do chão (−86).
-    this.addLayer({
-      key: 'mtnMid',
-      factor: 0.6,
-      baseY: GROUND_Y + 4,
-      depth: -86,
-      tint: 0x435679,
-      alpha: 1,
-      scale: [0.55, 0.9],
-      gap: [50, 82],
-      terreno: true,
-    });
-
-    // Alto o bastante para sangrar para fora da tela: uma faixa fina de solo denuncia
-    // que o mundo acaba ali embaixo.
-    this.ground = this.scene.add
-      .tileSprite(0, GROUND_Y, GAME_WIDTH, 48, 'groundTile')
-      .setOrigin(0, 0)
-      .setDepth(-80)
-      // O tile novo (2026-07-18) é ROCHA rachada, já na paleta — o tile antigo era o "trilho"
-      // de rebites roxo que precisava de correção (e de tint). O PNG é [arte | arte espelhada]
-      // (128px): espelhar garante emenda invisível nos DOIS lados sem depender do gerador.
-      // SEM tint: só 10px do chão aparecem (GROUND_Y = 216-10) — escurecer mataria a textura.
-      .setTint(0xffffff);
-
-    // Aresta de luz no topo do solo. Sem ela, chão e montanhas viram uma massa escura só —
-    // é o contraste que diz ao olho onde o terreno começa.
-    this.groundRim = this.scene.add
-      .rectangle(0, GROUND_Y, GAME_WIDTH, 1, 0x7590b8)
-      .setOrigin(0, 0)
-      .setDepth(-79)
-      .setAlpha(0.7);
-
-    // FAIXA DE SOLO DA FRENTE: a MESMA arte do chão, começando um pouco ACIMA da linha do solo
-    // (GROUND_Y−5) e um tom mais escura (o solo mais PERTO, em leve sombra). Ela cobre o pé dos
-    // props (silos/torres/picos), escondendo a borda reta onde ficavam "colados". Depth −0.2: à
-    // FRENTE dos props (que passam a −0.5, ver TerrainSystem.spawn), mas ATRÁS da nave/inimigos
-    // (depth 0) — a nave NUNCA some atrás da faixa. Rola junto com o mundo (mesmo `groundOffset`),
-    // senão os props deslizariam sobre o chão.
-    this.groundFront = this.scene.add
-      .tileSprite(0, GROUND_Y - 5, GAME_WIDTH, 48, 'groundTile')
-      .setOrigin(0, 0)
-      .setDepth(-0.2)
-      .setTint(0x6878a0);
-
-    // O ENTULHO do chão (pedido do Henrique, 2026-07-18): pedras avulsas ASSENTADAS na linha do
-    // solo, correndo na MESMA velocidade dele (factor 1.0 = o groundOffset). É o que quebra o
-    // "trilho": um chão em que nada muda por 75s lê como esteira; meia dúzia de calhaus
-    // diferentes por tela lê como TERRENO. São decoração pura — nada colide, e o tint na
-    // família do solo os cola nele (não competem com o `spire` jogável, que é claro e alto).
-    this.addLayer({
-      key: 'asteroid',
-      factor: 1.0,
-      baseY: GROUND_Y + 7,
-      depth: -78,
-      tint: 0x5a6e94,
-      alpha: 1,
-      scale: [0.22, 0.45],
-      gap: [60, 140],
-      terreno: true,
-    });
-
-    // NÉVOA RASTEIRA: fog frio e sutil cruzando a linha do chão (o fog de solo do Metal Slug). Dá
-    // "ar" ao terreno. Depth −84: à frente das montanhas, atrás do chão e dos obstáculos; dim
-    // para dar atmosfera sem esconder o jogo.
+    // NÉVOA RASTEIRA: o fog de solo, na cor da névoa da pintura. Dá "ar" ao terreno. Depth −84: à frente da
+    // Paisagem, atrás das estruturas; fraca, para dar atmosfera sem esconder o jogo.
     this.addLayer({
       key: 'nebula',
       factor: 0.75,
       baseY: 0,
       depth: -84,
-      tint: 0x1c2740,
+      tint: COR.nevoa,
       alpha: 0.16,
       scale: [1.2, 2.0],
       gap: [140, 240],
@@ -885,32 +782,13 @@ export class Parallax {
       faixa: [GROUND_Y - 20, GROUND_Y + 8],
     });
 
-    // PRIMEIRO PLANO: rochas em silhueta quase preta, MAIS RÁPIDAS que o mundo, passando NA
-    // FRENTE da nave (depth 60). É o que mais vende profundidade — sem nada à frente, o
-    // cenário é chapado por mais camadas que tenha atrás.
+    // PRIMEIRO PLANO: na F1 ele é a faixa `perto` do chão (montada acima, com as outras): o entulho da frente espelhado,
+    // quase preto, a 1,5 do mundo, na frente da nave. É o que mais vende profundidade — sem nada à frente, o cenário é
+    // chapado por mais camadas que tenha atrás.
     //
-    // Fica baixo e escuro de propósito: um primeiro plano que tapa o jogo é um estorvo, não
-    // uma camada. Só as pontas aparecem, rente ao rodapé.
-    // Usa o PICO, não a montanha média: em silhueta preta, a montanha (uma massa densa que
-    // preenche a própria caixa) vira um retângulo chapado. O pico é recortado e pontudo —
-    // é o que ainda tem FORMA quando reduzido a uma cor só.
-    this.addLayer({
-      key: 'spire',
-      factor: 1.5,
-      baseY: GAME_HEIGHT + 8,
-      depth: 60,
-      // 0x05070f era preto puro na prática: contra a lua ou o céu, o pico virava uma MANCHA sem
-      // forma (parecia um buraco na tela, não uma rocha passando perto). Este azul-abissal
-      // continua o mais escuro da cena — a hierarquia de profundidade fica — mas deixa o relevo
-      // da arte aparecer de leve.
-      tint: 0x121a2e,
-      alpha: 1,
-      scale: [0.9, 1.6],
-      // Espaçado: o primeiro plano é PONTUAL. Contínuo, viraria uma parede tapando o jogo.
-      gap: [120, 230],
-      terreno: true,
-      primeiroPlano: true,
-    });
+    // ⚠️ SAIU O PICO DE GELO TINGIDO de azul-abissal (20/10): contra o chão novo ele lia como mancha azul. E a faixa é
+    // CONTÍNUA, ao contrário do pico (que era espaçado para não virar parede), porque é BAIXA: o chão dela fica no
+    // rodapé (3 px) e só os tocos sobem, até ~16 px — "só as pontas aparecem, rente ao rodapé" continua valendo.
 
     this.buildAtmosphereExit();
   }
@@ -1116,40 +994,49 @@ export class Parallax {
     // A FROTA MORTA DE VERDADE: cascos capitais partidos, GRANDES e lentíssimos, atravessando
     // o fundo. O cinturão dizia "campo de pedra"; são eles que dizem "cemitério de naves".
     // Presos na horizontal (faixa) — nave capital não deriva de ponta-cabeça.
-    this.addLayer({
-      key: 'derelict',
-      factor: 0.07,
-      baseY: 0,
-      depth: -94,
-      tint: 0x232c46,
-      alpha: 1,
-      scale: [0.9, 1.4],
-      gap: [520, 900],
-      terreno: false,
-      flutua: true,
-      faixa: [40, 130],
-    });
+    //
+    // ⚠️ OS CASCOS E O CINTURÃO SÃO SÓ DA FASE 2 (polimento de 15/10). O modo 'nebulosa' também passa
+    // por aqui, e na F3 os dois ficavam POR CIMA da pintura opaca da nuvem (−94 e −93 sobre −96): o
+    // casco, tingido de escuro, virava um RETÂNGULO PRETO no meio da nebulosa, e o cinturão uma faixa de
+    // pontas retas — as "caixas pretas" do relatório de 14/10. E é a mesma lei do cabeçalho deste
+    // método: o fundo da F3 repetindo o cemitério da F2 desmente a viagem. As pedras soltas (abaixo)
+    // continuam nas duas.
+    if (this.mode === 'espaco') {
+      this.addLayer({
+        key: 'derelict',
+        factor: 0.07,
+        baseY: 0,
+        depth: -94,
+        tint: 0x232c46,
+        alpha: 1,
+        scale: [0.9, 1.4],
+        gap: [520, 900],
+        terreno: false,
+        flutua: true,
+        faixa: [40, 130],
+      });
 
-    this.addLayer({
-      key: 'belt',
-      factor: 0.1,
-      baseY: 0,
-      depth: -93,
-      tint: 0x2a3352,
-      // O cinturão é o cadáver de um MUNDO: pedra, mas também metal morto. O azul de sempre,
-      // um roxo-cinza e uma ferrugem apagada — a faixa ganha textura de escombro variado sem
-      // perder a leitura de banda contínua (todos no mesmo nível de escuro).
-      tints: [0x2a3352, 0x3a3048, 0x40342c],
-      alpha: 0.9,
-      scale: [0.8, 1.25],
-      // Sobreposto de propósito (gap < largura): a faixa tem que ser CONTÍNUA. Espaçada, ela
-      // vira ilhas de cascalho e deixa de ser um cinturão.
-      gap: [70, 110],
-      terreno: false,
-      // Faixa ESTREITA em volta do meio da tela — não espalhada na altura toda como as pedras.
-      flutua: true,
-      faixa: [70, 150],
-    });
+      this.addLayer({
+        key: 'belt',
+        factor: 0.1,
+        baseY: 0,
+        depth: -93,
+        tint: 0x2a3352,
+        // O cinturão é o cadáver de um MUNDO: pedra, mas também metal morto. O azul de sempre,
+        // um roxo-cinza e uma ferrugem apagada — a faixa ganha textura de escombro variado sem
+        // perder a leitura de banda contínua (todos no mesmo nível de escuro).
+        tints: [0x2a3352, 0x3a3048, 0x40342c],
+        alpha: 0.9,
+        scale: [0.8, 1.25],
+        // Sobreposto de propósito (gap < largura): a faixa tem que ser CONTÍNUA. Espaçada, ela
+        // vira ilhas de cascalho e deixa de ser um cinturão.
+        gap: [70, 110],
+        terreno: false,
+        // Faixa ESTREITA em volta do meio da tela — não espalhada na altura toda como as pedras.
+        flutua: true,
+        faixa: [70, 150],
+      });
+    }
 
     // Cinturão distante: a massa de rocha que dá volume ao fundo, bem atrás e quase parada.
     this.addLayer({
@@ -1586,6 +1473,61 @@ export class Parallax {
     layer.nextX += Phaser.Math.Between(...layer.gap);
   }
 
+  /**
+   * A fração da velocidade do mundo com que a PINTURA de fundo rola (o `bgFactor` dela; 0 sem pintura). O buraco da
+   * Larva (frente B, F4) mora na pintura e anda com ela.
+   */
+  get fatorPintura(): number {
+    const bg = this.paintedBg[0];
+    return bg ? ((bg.getData('bgFactor') as number | undefined) ?? 0.04) : 0;
+  }
+
+  /** O relógio da fase (s). O horizonte da F1 é função dele: o treino, que salta para o chefão, cai no estado certo. */
+  setRelogio(t: number): void {
+    this.relogio = t;
+  }
+
+  /** O evento `caverna` do roteiro (F1): a montanha começa a entrar; dentro dela o entulho e o primeiro plano somem. */
+  iniciarCaverna(): void {
+    if (!this.caverna) return;
+    this.caverna.iniciar();
+    this.mascararFrenteDoChao(true);
+  }
+
+  /** A nave — a troca de cena da caverna passa por ela (o tom, o relógio) e a aura dela fura a rocha da frente. */
+  setNave(nave: Phaser.GameObjects.Sprite): void {
+    this.nave = nave;
+  }
+
+  /** A caverna está aberta (a pintura na tela é ela; o relógio da invasão pausa). */
+  cavernaAberta(): boolean {
+    return this.caverna?.aberta() ?? false;
+  }
+
+  /** O teto/chão da caverna morde a caixa da nave? */
+  cavernaMorde(esq: number, dir: number, topo: number, base: number): boolean {
+    return this.caverna?.morde(esq, dir, topo, base) ?? false;
+  }
+
+  /**
+   * O ENTULHO DA FRENTE E O PRIMEIRO PLANO DO EXTERIOR ficam na frente do fundo da caverna (−0,2 e 60): dentro dela
+   * eles somem pela máscara INVERSA (a região da caverna, invertida). Só enquanto a caverna está ativa: a máscara custa.
+   */
+  private mascararFrenteDoChao(liga: boolean): void {
+    if (!this.caverna || !this.chao || liga === this.cavernaMascarando) return;
+    for (const f of this.chao.faixas) {
+      if (f.nome !== 'frente' && f.nome !== 'perto') continue;
+      if (liga) f.ts.setMask(this.caverna.mascaraInversa);
+      else f.ts.clearMask();
+    }
+    this.cavernaMascarando = liga;
+  }
+
+  /** O entulho da frente da F1 (rodada 5), ou `null` fora dela: o incêndio da morte do chefão se prende a ele. */
+  chaoDaFrente(): Phaser.GameObjects.TileSprite | null {
+    return this.chao?.frente() ?? null;
+  }
+
   update(dt: number, worldSpeed: number): void {
     // FUNDO PINTADO: a camada mais distante rola LENTÍSSIMA — fator 0.04 por padrão (o F1, na
     // fase de ~75s, deriva ~250px, menos que a folga de 384px da imagem, então a paisagem não
@@ -1594,12 +1536,39 @@ export class Parallax {
     // PRÓXIMAS, e herdar o fator do F1 as fazia deslizar rápido demais. O wrap é só insurance
     // para uma fase longa demais.
     if (this.paintedBg.length) {
+      // ⚠️ COM O CÉU DO CASCO (08/11), A PINTURA DA F3 FICA PARADA. As duas cópias dela não casam na borda, e a 1,7 px/s
+      // a emenda entrava pela direita desde t=0 (em x≈295 aos 50 s). A névoa densa do Ato 1 a escondia; com a pintura
+      // ficando e a bruma aberta, ele a viu: *"isso não pode acontecer"*. Quem dá o movimento são as nuvens à deriva.
+      const f3Parada = this.cenarioNovo && this.mode === 'nebulosa';
       for (const bg of this.paintedBg) {
-        const factor = (bg.getData('bgFactor') as number | undefined) ?? 0.04;
+        const factor = f3Parada ? 0 : ((bg.getData('bgFactor') as number | undefined) ?? 0.04);
         const dx = worldSpeed * factor * dt;
         bg.x -= dx;
         if (bg.x <= -bg.width) bg.x += 2 * bg.width;
       }
+    }
+    // As nuvens à deriva do céu do casco (F3, 08/11): vento próprio + uma fração do mundo.
+    this.ceuCasco?.atualizar(dt, worldSpeed);
+    this.camadaCasco?.update(dt);
+    this.camadaBatalha?.update(dt, this.momentoCalmo);
+    // O HORIZONTE DA F1 e a BRUMA entre os planos (bloco G): o horizonte pelo relógio da fase; a bruma pelo mundo.
+    this.horizonte?.atualizar(this.relogio);
+    for (const b of this.brumaF1) b.ts.tilePositionX += worldSpeed * b.fator * dt;
+    // O chão em pixel inteiro (tilePosition fracionário faz a arte tremular), cada faixa da conta do mesmo andado; as
+    // brasas e a fumaça pelo relógio da fase.
+    if (this.chao) {
+      this.chaoAndado += worldSpeed * dt;
+      this.chao.atualizar(this.relogio, this.chaoAndado, this.primeiroPlanoAlfa.v);
+    }
+    // A caverna anda pelo MESMO mundo do chão (o entulho, os props); ao acabar, a máscara inversa sai das faixas.
+    if (this.caverna?.ativa() && this.nave) {
+      this.caverna.atualizar(worldSpeed * dt, this.nave);
+      if (!this.caverna.ativa()) this.mascararFrenteDoChao(false);
+    }
+    // O nado da silhueta, quase parado (3 quadros/s).
+    if (this.leviLonge && this.leviathan.visible) {
+      this.leviRelogio += dt;
+      this.quadroLeviata();
     }
     this.avancaEntrada();
 
@@ -1692,9 +1661,30 @@ export class Parallax {
     this.moon.setPosition(Phaser.Math.Linear(58, -10, k), Phaser.Math.Linear(168, 150, k));
 
     // O Leviatã cresce e ESCURECE menos (ganha alpha): ele não aparece, ele se APROXIMA.
+    if (this.leviLonge) {
+      // 19/10: cresce POUCO (40 → 60px) e quase não anda — longe demais para chegar depressa.
+      const L = LEVI_LONGE;
+      this.larguraLeviata(Phaser.Math.Linear(L.f2Largura[0], L.f2Largura[1], k));
+      this.leviathan.setAlpha(Phaser.Math.Linear(L.f2Alpha[0], L.f2Alpha[1], k));
+      this.leviathan.setPosition(Math.round(Phaser.Math.Linear(L.f2X[0], L.f2X[1], k)), Math.round(Phaser.Math.Linear(L.f2Y[0], L.f2Y[1], k)));
+      return;
+    }
     this.leviathan.setScale(Phaser.Math.Linear(0.5, 1.15, k));
     this.leviathan.setAlpha(Phaser.Math.Linear(0.45, 0.8, k));
     this.leviathan.setPosition(Phaser.Math.Linear(304, 250, k), Phaser.Math.Linear(72, 84, k));
+  }
+
+  /** A silhueta nova numa LARGURA (px de tela): escolhe a linha da folha assada nela — nunca escala. */
+  private larguraLeviata(w: number): void {
+    this.leviLargura = Phaser.Math.Clamp(Math.round(w), LEVI_LONGE.wMin, LEVI_LONGE.wMax);
+    this.quadroLeviata();
+  }
+
+  /** O quadro da silhueta nova: a linha da largura + o quadro do nado no relógio dela. */
+  private quadroLeviata(): void {
+    if (!this.leviLonge) return;
+    const nado = Math.floor(this.leviRelogio * LEVI_LONGE.fps) % LEVI_LONGE.quadros;
+    this.leviathan.setFrame((this.leviLargura - LEVI_LONGE.wMin) * LEVI_LONGE.quadros + nado);
   }
 
   /**
@@ -1723,8 +1713,29 @@ export class Parallax {
     this.moon.setVisible(v);
   }
 
+  /** Atenua (ou devolve) o primeiro plano enquanto há um ELITE em cena — ver `foregroundElite`. */
+  setForegroundElite(atenuado: boolean, durationMs = 600): void {
+    this.foregroundElite = atenuado ? 0.25 : 1;
+    this.tweenPrimeiroPlano(durationMs);
+    for (const layer of this.layers) {
+      if (!layer.primeiroPlano || layer.sprites.length === 0) continue;
+      this.scene.tweens.add({ targets: layer.sprites.slice(), alpha: this.alphaFor(layer), duration: durationMs, ease: 'Quad.easeOut' });
+    }
+  }
+
+  /** O alfa do primeiro plano que não é camada de peças (a faixa `perto` do chão da F1) segue o mesmo alvo. */
+  private tweenPrimeiroPlano(durationMs: number): void {
+    this.scene.tweens.add({
+      targets: this.primeiroPlanoAlfa,
+      v: this.foregroundDim * this.foregroundElite,
+      duration: durationMs,
+      ease: 'Quad.easeOut',
+    });
+  }
+
   setForegroundDimmed(dimmed: boolean, durationMs = 1500): void {
     this.foregroundDim = dimmed ? 0 : 1;
+    this.tweenPrimeiroPlano(durationMs);
 
     for (const layer of this.layers) {
       if (!layer.primeiroPlano || layer.sprites.length === 0) continue;
@@ -1786,8 +1797,9 @@ export class Parallax {
    */
   private alphaFor(layer: ScatterLayer): number {
     let a = layer.alpha * this.cenarioDim;
-    if (layer.primeiroPlano) a *= this.foregroundDim;
+    if (layer.primeiroPlano) a *= this.foregroundDim * this.foregroundElite;
     if (layer.nebulosaExtra) a *= this.nebulaDim;
+    if (this.rochaQueSaiComABruma(layer)) a *= Math.min(1, this.nebulaDim / 0.75);
     if (layer.casco) a *= this.cascoReveal;
     return a;
   }
@@ -1949,14 +1961,149 @@ export class Parallax {
       onUpdate: (tw) => {
         this.nebulaDim = tw.getValue() ?? alvo;
         for (const layer of this.layers) {
-          if (!layer.nebulosaExtra) continue;
+          if (!layer.nebulosaExtra && !this.rochaQueSaiComABruma(layer)) continue;
           const a = this.alphaFor(layer);
           for (const s of layer.sprites) s.setAlpha(a);
         }
-        // A pintura não é ScatterLayer, então ela não passa por `alphaFor` — some aqui, à mão.
-        for (const img of this.nebulaPainting) img.setAlpha(this.nebulaDim);
+        // A pintura não é ScatterLayer, então ela não passa por `alphaFor` — some aqui, à mão. COM O CÉU DO CASCO
+        // (08/11) ela FICA: a bruma abre e a nebulosa continua lá (o preto da virada a troca pela versão da arena).
+        if (!this.cenarioNovo) for (const img of this.nebulaPainting) img.setAlpha(this.nebulaDim);
       },
     });
+  }
+
+  /**
+   * O ROMBO DA SERPENTE ENTRA NA FAIXA DO CASCO (28/10, S1 — ele: *"o cenário do boss não condiz com a fase"*). A peça
+   * `key` (uma faixa mais larga que as de sempre, com o rasgo no meio) nasce como a PRÓXIMA peça do casco: a borda
+   * esquerda onde a de uma peça normal estaria, e a seguinte depois dela, com o espaçamento de sempre — as emendas são
+   * as de qualquer peça, e ela rola com o mundo como as outras. Sem espelho (o lábio que a acompanha é desenhado nela).
+   * Devolve a peça: o chefão freia o mundo pela posição dela.
+   */
+  inserirNoCasco(key: string, largura: number): Phaser.GameObjects.Image | null {
+    const layer = this.layers.find((l) => l.casco);
+    if (!layer || !this.scene.textures.exists(key)) return null;
+    const PECA = 114;
+    const img = this.scene.add
+      .image(layer.nextX - PECA / 2 + largura / 2, layer.baseY, key)
+      .setOrigin(0.5, 1)
+      .setDepth(layer.depth)
+      .setTint(layer.tint)
+      .setAlpha(this.alphaFor(layer));
+    layer.sprites.push(img);
+    layer.nextX += largura - PECA + Phaser.Math.Between(...layer.gap);
+    return img;
+  }
+
+  /**
+   * AS PEÇAS DA FAIXA DO CASCO, na ordem em que são desenhadas (29/10, S1b): o casco vivo da arena da Serpente copia a
+   * faixa delas, pixel a pixel, quando o mundo para (`cascoVivo.ts`).
+   */
+  pecasDoCasco(): Phaser.GameObjects.Image[] {
+    const layer = this.layers.find((l) => l.casco);
+    return layer ? (layer.sprites as Phaser.GameObjects.Image[]) : [];
+  }
+
+  /**
+   * O CÉU DO CASCO LIGA (08/11, spec 2026-11-08-cenario-casco-arena §1–2): chamado ATRÁS do preto da virada (ou no treino,
+   * depois do `cascoNaProa`). A pintura troca para a versão escura da arena, as nuvens à deriva nascem, e a camada
+   * `nebula` do espaço e o planeta apagam (já ficariam atrás da pintura opaca). O CINTURÃO DISTANTE (os `asteroid` em
+   * −90, tingidos de azul-escuro e AMPLIADOS 0,8–1,7×) apaga também: são os "blocos azuis" das fotos da arena, e a
+   * lei dos fundos não deixa ampliar; a pintura dele já tem as rochas dela. E as ROCHAS DE PRIMEIRO PLANO (os
+   * `asteroid` em 60, na frente da nave, ampliados 1,4–2,6×): contra o céu preto quase não apareciam, contra a nebulosa
+   * viram blocos de pixel grande (a folha da rodada 1 mostra; ele decide se voltam). Só com a chave.
+   *
+   * ⚠️ ELAS APAGAM, MAS CONTINUAM NASCENDO. Parar a emissão (`gap` infinito) mudava a sequência de sorteios do
+   * `Phaser.Math.Between`, e o casco sorteava outras peças: o antes e depois da folha deixava de ser o mesmo jogo.
+   */
+  /** Liga a enguia em cilindro do Ato 1 (F3, bloco H, `src/f3/enguiaCilindro.ts`). */
+  ligarEnguia(c: ConceitoEnguia): void {
+    this.enguia?.destroy();
+    this.enguia = new CamadaEnguia(this.scene, c);
+  }
+
+  /** A enguia no relógio da fase (`null` = não pode aparecer). Só com o céu do Ato 1: o preto da virada e o treino o trocam. */
+  enguiaNoRelogio(t: number | null): void {
+    this.enguia?.update(this.regimeCeu === 'ato1' ? t : null);
+  }
+
+  /** Liga os golfinhos ao fundo da câmara B (F4, bloco H, `src/f4/golfinhosFundo.ts`). */
+  ligarGolfinhos(): void {
+    this.golfinhos?.destroy();
+    this.golfinhos = new CamadaGolfinhos(this.scene);
+  }
+
+  /** Os golfinhos no relógio do duelo (`null` com a câmara seca), com o nível da água no alpha. */
+  golfinhosNoRelogio(t: number | null, dt: number, agua: number): void {
+    this.golfinhos?.update(t, dt, agua);
+  }
+
+  ligarCeuDoCasco(): void {
+    if (!this.cenarioNovo || this.mode !== 'nebulosa' || this.ceuCasco) return;
+    if (this.scene.textures.exists(CHAVE_CEU_F3)) for (const img of this.nebulaPainting) img.setTexture(CHAVE_CEU_F3).setAlpha(1);
+    for (const l of this.layers) {
+      const cinturao = l.key === 'asteroid' && (l.depth === -90 || l.depth === 60);
+      if (l.key !== 'nebula' && l.key !== 'planet' && l.key !== 'planetBroken' && !cinturao) continue;
+      l.alpha = 0;
+      for (const s of l.sprites) s.setAlpha(0);
+    }
+    this.ceuCasco = new CeuDoCasco(this.scene);
+    this.regimeCeu = 'casco';
+    // O casco vivo (rodada 2): a camada de pixels logo acima das peças, lendo a faixa (as peças e o rombo).
+    if (this.cascoVivoF3) this.camadaCasco = new CamadaCasco(this.scene, () => this.pecasDoCasco(), (tipo, x) => this.aoEventoDoCenario?.(tipo, x));
+    // A batalha ao fundo (rodada 3): clarões raros no Ato 2; na arena, as passagens nos momentos calmos.
+    if (this.batalhaF3) this.camadaBatalha = new CamadaBatalha(this.scene, (x) => this.aoEventoDoCenario?.('clarao', x));
+  }
+
+  /** As peças de uma camada espalhada que estão vivas (o som do cenário lê o quadro e a posição delas; folha 8). */
+  pecasDaCamada(key: string): Phaser.GameObjects.Image[] {
+    return this.layers.find((l) => l.key === key)?.sprites ?? [];
+  }
+
+  /**
+   * AS ROCHAS AMPLIADAS SAEM COM A BRUMA (08/11, a correção da rodada 1). Com a pintura ficando, entre a bruma abrir
+   * (t=49) e o preto (~55) o cinturão distante (−90) e as rochas de primeiro plano (60) apareciam como blocos de pixel
+   * grande sobre ela (antes sumiam contra o céu preto). Elas apagam junto com a bruma, no mesmo fade. O `/ 0,75` deixa a
+   * afinada de t=21 (densidade 0,75) sem efeito nelas: o Ato 1 não muda.
+   */
+  private rochaQueSaiComABruma(layer: ScatterLayer): boolean {
+    return this.cenarioNovo && this.mode === 'nebulosa' && layer.key === 'asteroid' && (layer.depth === -90 || layer.depth === 60);
+  }
+
+  /** A ARENA (o silêncio antes da Serpente): a mesma luz, mais limpa. Só depois de o céu do casco ligar. */
+  regimeDoCeu(r: 'arena', ms?: number): void {
+    if (!this.ceuCasco) return;
+    this.regimeCeu = r;
+    this.camadaCasco?.regime(r, ms);
+    this.camadaBatalha?.regime(r, ms);
+  }
+
+  /**
+   * O CASCO DA PROA, JÁ À VISTA (28/10, S1): o que o `rabo` e o percurso teriam deixado quando a luta da Serpente
+   * começa — para o TREINO, cujo `skipTo` descarta o mergulho do rabo (e com ele o casco: a arena era espaço vazio). O
+   * casco revelado, a régua do percurso no fim (a PROA) e as peças da tela refeitas nessa família; a tira da frente
+   * acesa e a nuvem limpa. A mesma regra do `aplicaCorredorEMoldura`: o treino recebe o estado que o roteiro deixaria.
+   */
+  cascoNaProa(): void {
+    this.cascoJaAVista(3500);
+  }
+
+  /**
+   * O casco já à vista num ponto `dist` do percurso (a PROA = 3500): o `cascoNaProa` do treino, e o salto de dev a um
+   * momento do Ato 2 (`?fase=aranha`, 30/11), que o recebe onde uma corrida de verdade o deixaria.
+   */
+  cascoJaAVista(dist: number): void {
+    this.cascoReveal = 1;
+    this.cascoAndando = true;
+    this.cascoDist = dist;
+    for (const layer of this.layers) {
+      if (!layer.casco) continue;
+      for (const s of layer.sprites) s.destroy();
+      layer.sprites = [];
+      layer.nextX = 0;
+      while (layer.nextX < GAME_WIDTH + 120) this.emit(layer);
+    }
+    this.cascoFrente?.setAlpha(1);
+    this.setNebulaDensity(0, 1);
   }
 
   /**
@@ -2001,6 +2148,30 @@ export class Parallax {
     });
   }
 
+  /**
+   * THE CUT (05/12, the F1's climb — `scenes/subidaF1.ts`): behind the black the world is space at once — what `breakAtmosphere` and its mist do in ~5.8 s, done in one frame (no crossing: the black
+   * already separates the two).
+   */
+  saltarParaOEspaco(): void {
+    const terreno = this.layers.filter((l) => l.terreno);
+    const alvos: Phaser.GameObjects.GameObject[] = [...terreno.flatMap((l) => l.sprites), ...(this.ground ? [this.ground] : []), ...(this.groundRim ? [this.groundRim] : [])];
+    this.scene.tweens.killTweensOf(alvos);
+    for (const o of alvos) (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0);
+    this.chao?.cair(true);
+    for (const l of terreno) { l.gap = [1e9, 1e9]; l.alpha = 0; }
+    this.scene.tweens.killTweensOf([this.moon, this.leviathan]);
+    if (!this.zeroGBg) this.moon.setAlpha(1);
+    this.leviathan.setAlpha(this.leviLonge ? LEVI_LONGE.f1.alpha : 0.55);
+    if (!this.zeroGBg) return;
+    this.exiting = true;
+    const fora: Phaser.GameObjects.GameObject[] = [...this.fog.map((f) => f.ts), ...this.rays.map((r) => r.img), ...this.paintedBg, ...(this.groundFront ? [this.groundFront] : []), ...this.brumaF1.map((b) => b.ts)];
+    this.scene.tweens.killTweensOf(fora);
+    for (const o of fora) (o as unknown as Phaser.GameObjects.Components.Alpha).setAlpha(0);
+    if (this.horizonte) { this.scene.tweens.killTweensOf(this.horizonte.saida); this.horizonte.saida.v = 0; }
+    this.scene.tweens.killTweensOf(this.zeroGBg);
+    this.zeroGBg.setAlpha(1);
+  }
+
   /** A atmosfera rompeu: o TERRENO fica para trás. A nebulosa e o planeta continuam. */
   breakAtmosphere(): void {
     const terreno = this.layers.filter((l) => l.terreno);
@@ -2018,6 +2189,8 @@ export class Parallax {
       duration: 2500,
       ease: 'Quad.easeIn',
     });
+    // O chão da F1 cai em PARALLAX: a faixa mais longe desce menos (`CHAO_F1.queda`).
+    this.chao?.cair();
 
     // Para de emitir terreno novo. O espaço segue povoando o fundo.
     //
@@ -2043,7 +2216,7 @@ export class Parallax {
       this.scene.tweens.add({ targets: this.moon, alpha: 1, duration: 2000, delay: 600 });
     }
     // O Leviatã entra devagar. Ele é o destino — não deve ser um susto, deve ser um peso.
-    this.scene.tweens.add({ targets: this.leviathan, alpha: 0.55, duration: 3500, delay: 1400 });
+    this.scene.tweens.add({ targets: this.leviathan, alpha: this.leviLonge ? LEVI_LONGE.f1.alpha : 0.55, duration: 3500, delay: 1400 });
 
     this.playAtmosphereExit();
   }
@@ -2055,11 +2228,12 @@ export class Parallax {
   pinturaNaTela(): ChavePintura {
     switch (this.mode) {
       case 'superficie':
-        return this.exiting ? 'paintBgZeroG' : 'paintBgF1';
+        return this.exiting ? 'paintBgZeroG' : this.caverna?.aberta() ? 'paintBgCaverna' : 'paintBgF1';
       case 'espaco':
         return 'paintBgF2';
       case 'nebulosa':
-        return 'paintBgF3';
+        // (o Ato 1 é `paintBgF3`; com o céu do casco ligado, o casco e a arena têm o perfil deles)
+        return chavePinturaF3(this.regimeCeu);
       case 'interior': {
         const p = this.pinturaAtual;
         return p === 'paintBgF4b' || p === 'paintBgF4c' || p === 'paintBgF4d' ? p : 'paintBgF4a';
@@ -2138,10 +2312,15 @@ export class Parallax {
     const saindo: Phaser.GameObjects.GameObject[] = [
       ...this.paintedBg,
       ...(this.groundFront ? [this.groundFront] : []),
+      // A F1 do bloco G: a bruma entre os planos. Não é terreno: não cai, só sai, como a pintura antiga saía.
+      ...this.brumaF1.map((b) => b.ts),
     ];
     if (saindo.length) {
       t.add({ targets: saindo, alpha: 0, delay: 500, duration: 1500, ease: 'Sine.easeInOut' });
     }
+    // E o HORIZONTE (a pintura, as luzes, a invasão) sai pelo multiplicador dele: as peças da invasão escrevem o próprio
+    // alfa a cada quadro, então um tween nelas seria desfeito no quadro seguinte.
+    if (this.horizonte) t.add({ targets: this.horizonte.saida, v: 0, delay: 500, duration: 1500, ease: 'Sine.easeInOut' });
     t.add({ targets: this.zeroGBg, alpha: 1, delay: 500, duration: 1500, ease: 'Sine.easeInOut' });
   }
 }

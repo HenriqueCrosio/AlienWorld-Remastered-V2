@@ -6,10 +6,19 @@ dist/
 
 # Screenshots de sonda (artefatos de teste, gerados por scripts/probe-*.mjs)
 probe-*.png
+# ...e os da `probe-cartas` / `probe-cartas-novas`, que gravam com o nome da carta na raiz (04/10)
+/aura-do-casco.png
+/cartas-*.png
+/dash-fantasmas.png
+/fragmentado.png
 
 # Temporários dos scripts de arte (ampliações, medições, capturas em movimento)
 scripts/_*.png
 scripts/_*.gif
+
+# Som (16/11): os pacotes CC0 da Kenney se baixam de novo (`scripts/_som/_kenney-baixar.mjs`); os tratados se regeneram
+assets/raw/sons/_kenney/
+assets/raw/sons/**/tratado/
 
 # Cache de ferramenta (Impeccable)
 .impeccable/
@@ -48,3 +57,38 @@ scripts/_f8/_ultimo-job.txt
 scripts/_f8/_cenas/
 scripts/_f9/_quadros/
 scripts/_f9/_real/
+
+# 27/10 — AS FOLHAS: o material de trabalho fica no DISCO (o backup dele), fora do git. A regra dele: os vídeos, os
+# GIFs, o `cru/` e as capturas que a folha não usa não entram. (Os GIFs que já estavam versionados seguem no git.)
+docs/superpowers/folhas/**/*.webm
+docs/superpowers/folhas/**/*.gif
+docs/superpowers/folhas/**/cru/
+docs/superpowers/folhas/**/cru-*/
+docs/superpowers/folhas/**/menu-cru/
+docs/superpowers/folhas/**/gif-*/
+# ...e os quadros soltos de cada rodada: insumo dos GIFs e das conferências, nenhuma folha os mostra
+docs/superpowers/folhas/2026-10-15/polimento/*.png
+docs/superpowers/folhas/2026-10-16/rabo/jogo/
+docs/superpowers/folhas/2026-10-16/rabo/pixminimax/
+docs/superpowers/folhas/2026-10-16/rabo/tratado/
+docs/superpowers/folhas/2026-10-16/rabo/tubarao/
+docs/superpowers/folhas/2026-10-17/bloco-i/vozes/
+docs/superpowers/folhas/2026-10-22/menu/*/*.png
+docs/superpowers/folhas/2026-10-25/hangar/filme/*.png
+docs/superpowers/folhas/2026-10-26/morte/filme/*.png
+# 03/11 — a Serpente (28/10–03/11): os quadros crus do PixelLab (cru2/, cru3/) ficam no disco; os `pontos.json` das
+# cabeças entram (o `test-serpente-hab` lê). As conferências ampliadas e as maquetes que nenhuma folha mostra, idem.
+docs/superpowers/folhas/**/cru2/**/*.png
+docs/superpowers/folhas/**/cru3/**/*.png
+docs/superpowers/folhas/2026-11-02/serpente-instalacao/conferencia-*.png
+docs/superpowers/folhas/2026-10-28/serpente-luta/rombo/maquete-*.png
+docs/superpowers/folhas/2026-10-29/serpente-casco/rachadura-R1-trava.png
+docs/superpowers/folhas/2026-10-29/serpente-casco/rachadura-R2-trava.png
+docs/superpowers/folhas/2026-10-29/serpente-casco/revisao/antes-bote.png
+# ...e os backups do CCGS (o registro em .md entra; os .tar e .patch, restauráveis, ficam no disco — INSTALADO.md)
+docs/ccgs-serpente/**/*.tar
+docs/ccgs-serpente/**/*.patch
+# Os concepts da raiz e as duas pinturas de hangar que o jogo não usa (no disco, fora do git — HANDOFF, 25–26/10)
+/concept art*.png
+assets/raw/Hangar Futurista Sob a Megacidade.png
+assets/raw/Hangar Orbital com Dois Caças Futuristas.png

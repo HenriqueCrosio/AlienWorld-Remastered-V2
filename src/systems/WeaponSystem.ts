@@ -1,5 +1,11 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
+import { Som, type Laco } from '../som/Som';
+import { chegadaDaRajada } from '../som/somDaNave';
+
+/** The rotary gun (16/11): the loop fades in under the spin-up (ms); the A1 arrives this long after the release (ms). */
+const ROTATIVA_LACO_ENTRA_MS = 220;
+const ROTATIVA_CHEGADA_MS = 80;
 
 /**
  * O CANO GIRATÓRIO — a trava da mini-gun.
@@ -62,6 +68,29 @@ export interface HomingDef {
   turn: number;
   /** Raio (px) em que ele procura alvo. Fora disso, voa reto. */
   range: number;
+}
+
+/**
+ * QUEM soltou o projétil, quando não foi o gatilho da nave (o catálogo de cartas, 01/10). `null` = tiro da nave.
+ * A cena lê no acerto: o tiro da nave dispara os efeitos de carta (Explosivo, Incendiário, Elétrico); o tiro do drone
+ * e o estilhaço só fazem o dano — o estilhaço NÃO explode de novo (sem recursão).
+ */
+export type OrigemProjetil = 'drone' | 'estilhaco';
+
+/** Um projétil de CARTA. Sai do MESMO pool da nave: acerta inimigo, chefão, golfinho e rocha pelos overlaps de sempre. */
+export interface ProjetilExtra {
+  x: number;
+  y: number;
+  /** Graus; 0 = para a direita. */
+  angulo: number;
+  textura: string;
+  velocidade: number;
+  dano: number;
+  origem: OrigemProjetil;
+  /** Alcance em px; ausente = infinito. */
+  alcance?: number | null;
+  homing?: HomingDef;
+  tint?: number;
 }
 
 export interface WeaponDef {
@@ -127,8 +156,18 @@ export interface WeaponDef {
    * atravessa a tela devagar tem que parecer CARREGADO, senão lê como bala perdida.
    */
   glow?: boolean;
+  /**
+   * Sem o HALO aditivo do `tickFx` (04/10, os tiros LASER das linhagens): num tiro de 1px o rastro de halo é o que o
+   * engrossava — ele achou os tiros base *"muito grossos e desproporcionais"*.
+   */
+  semHalo?: boolean;
   /** Partículas do flash de boca por disparo (padrão 2). O flash é o coice visual da arma. */
   muzzleFlash?: number;
+  /**
+   * 25/11: the shot's SHAPE from the cards — 2 = Duplo, 3 = Triplo (absent = the single shot). Only the look of what the
+   * Beast's thirst gives back reads it (one, two or three beads); it changes nothing in the gun.
+   */
+  forma?: 2 | 3;
 }
 
 /**
@@ -275,6 +314,20 @@ export const WEAPONS: Record<string, WeaponDef> = {
     id: 'lamina', name: 'LÂMINA', bullet: 'shotLamina', bulletScale: 1, rate: 2,
     speed: 260, damage: 2, pellets: 1, spread: 0, ammo: null, range: null,
   },
+
+  // ─── PROTÓTIPO DAS CARTAS (feat/cartas-preview, 27/09): as bases das DUAS linhagens. ───
+  // Tiro SIMPLES — é a carta que dobra. Números provisórios: o balanceamento é etapa própria.
+  // OS TIROS LASER (04/10, ele: *"muito grossos e desproporcionais, precisamos deixá-los mais com cara de tiro
+  // laser"*): desenhados à mão, 7×1, só a ponta acesa (o "G · BRASA" da folha `folhas/2026-10-04/tiros/`), e SEM o halo
+  // — era o rastro de halo que engrossava o traçante. Sem o PNG, o traçante em código (`tracerRound`).
+  baseHumana: {
+    id: 'baseHumana', name: 'TRAÇANTE', bullet: 'tiroLaserHumana', bulletScale: 1, rate: 4.5, speed: 420,
+    damage: 1, pellets: 1, spread: 0, ammo: null, range: null, semHalo: true,
+  },
+  baseAlien: {
+    id: 'baseAlien', name: 'PULSO ALIEN', bullet: 'tiroLaserAlien', bulletScale: 1, rate: 4.5, speed: 360,
+    damage: 1, pellets: 1, spread: 0, ammo: null, range: null, semHalo: true,
+  },
 };
 
 /**
@@ -290,6 +343,18 @@ export class WeaponSystem {
   private weapon: WeaponDef = WEAPONS.pulse;
   private ammo: number | null = null;
   private cooldown = 0;
+  /** The ship's own shot sound (block SOUND: each ship its timbre); one per trigger pull, however many muzzles. */
+  somDoTiro: string | null = null;
+  /**
+   * THE ROTARY GUN SOUND (16/11, the TERMINUS — his idea, sheet 7): instead of a sound per shot, the barrels spin up when
+   * the trigger is pressed, the held fire is a loop, and on the RELEASE they spin down and the A1 ARRIVES (the A-10 buzz,
+   * the sound that travelled), its size growing with the burst up to a cap (`chegadaDaRajada`). `chegada()` picks the
+   * arrival by the place (the peak in the air, the hull burst in space). Only the sound: the weapon's numbers are the same.
+   */
+  somRotativo: { arranque: string; laco: string; parada: string; chegada: () => string } | null = null;
+  private rotLaco: Laco | null = null;
+  private rotGirando = false;
+  private rotDisparos = 0;
   /**
    * A arma BASE — a infinita, para a qual sempre se volta (ao morrer, ao acabar a munição).
    *
@@ -341,6 +406,8 @@ export class WeaponSystem {
       defaultKey: 'bolt',
       maxSize: 128,
       allowGravity: false,
+      // Depth 1 (07/10): a TINTA da lula (0,5) nunca esconde um tiro — nem o do jogador (spec F3 §2.3).
+      createCallback: (o) => (o as Phaser.Physics.Arcade.Sprite).setDepth(1),
     });
 
     this.muzzle = scene.add
@@ -383,6 +450,51 @@ export class WeaponSystem {
     this.glowWarm = scene.add
       .particles(0, 0, 'spark', { ...halo, tint: [0xff7a2a, 0xffd9a0] })
       .setDepth(18);
+    WeaponSystem.garantirLuz(scene);
+  }
+
+  /**
+   * 25/11 — EVERY SHOT IS A TRACER (him: *"quero que os projéteis da nave (todas as naves) sejam luminosos, como se fossem
+   * traçantes... assim, atirar pode guiar um pouco o caminho, mas é uma luz branda"*): each live shot carries a soft
+   * additive light (its family's colour), above the Beast's dark. `profundidadeTiro` lifts the shots themselves over the
+   * dark while it is on (the scene sets it): the dark is an opaque layer at depth 5, and the shots at 1 vanished under it.
+   */
+  static readonly LUZ_ALFA = 0.3;
+  static readonly LUZ_ESCALA = 0.75;
+  static readonly LUZ_PROF = 5.6;
+  profundidadeTiro = 1;
+  private readonly luzes = new Map<Phaser.Physics.Arcade.Sprite, Phaser.GameObjects.Image>();
+
+  private static garantirLuz(scene: Phaser.Scene): void {
+    if (scene.textures.exists('luzTracante')) return;
+    const tex = scene.textures.createCanvas('luzTracante', 32, 32);
+    if (!tex) return;
+    const ctx = tex.getContext();
+    const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 15);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 32, 32);
+    tex.refresh();
+  }
+
+  /** The tracer light of a shot that was just fired (`cor` = its family's tint). */
+  private acender(b: Phaser.Physics.Arcade.Sprite, cor: number): void {
+    let l = this.luzes.get(b);
+    if (!l) {
+      l = this.scene.add.image(b.x, b.y, 'luzTracante').setBlendMode(Phaser.BlendModes.ADD).setDepth(WeaponSystem.LUZ_PROF);
+      this.luzes.set(b, l);
+    }
+    l.setPosition(b.x, b.y).setTint(cor).setScale(WeaponSystem.LUZ_ESCALA).setAlpha(WeaponSystem.LUZ_ALFA).setVisible(true);
+    b.setDepth(this.profundidadeTiro);
+  }
+
+  /** The tracer colour of the equipped weapon's family (warm / cyan / the plain light of the lasers and cards). */
+  private static corDaLuz(kind: 'cyan' | 'warm' | null, tint?: number): number {
+    if (kind === 'warm') return 0xffc98a;
+    if (kind === 'cyan') return 0x9eeeff;
+    return tint ?? 0xfff0dc;
   }
 
   get current(): WeaponDef {
@@ -446,23 +558,26 @@ export class WeaponSystem {
   }
 
   /**
-   * `wantsToFire` já vem resolvido pela condução (autoFire ou gatilho).
+   * `wantsToFire` já vem resolvido pela cena (o gatilho, e a trava do chefão).
    *
    * `targets` são os alvos VÁLIDOS da perseguição (inimigos e chefão — nunca rocha). A cena os
    * fornece; a arma não sabe o que é um inimigo, só que aquilo ali é uma coisa em que se mira.
    */
   update(
-    dt: number,
+    dtReal: number,
     wantsToFire: boolean,
     x: number,
     y: number,
     targets: Phaser.Physics.Arcade.Sprite[] = [],
   ): void {
+    // (the cadence, the barrels, the heat and the homing: all in the slow motion, when there is one)
+    const dt = dtReal * this.ritmo;
+    this.aplicarRitmo();
     this.cooldown -= dt;
 
     // A correção de rumo roda TODO frame, mesmo sem o gatilho: os projéteis já no ar continuam
-    // caçando depois de o jogador ter soltado o botão.
-    this.steer(dt, targets);
+    // caçando depois de o jogador ter soltado o botão. (25/11: not while the Beast's heart is stopped — frozen.)
+    if (!this.congelado) this.steer(dt, targets);
 
     // O figurino também: o rastro do enxame e o pulso do obus não dependem do gatilho.
     this.tickFx();
@@ -472,6 +587,11 @@ export class WeaponSystem {
 
     // Travada: o gatilho não faz nada. É o preço de ter segurado o dedo.
     const podeAtirar = wantsToFire && this.lock <= 0;
+    // the rotary gun's sound follows the TRIGGER (pressed / released), not each shot
+    if (this.somRotativo) {
+      if (podeAtirar && !this.rotGirando) this.girarRotativa();
+      else if (!podeAtirar && this.rotGirando) this.pararRotativa(true);
+    }
 
     if (!podeAtirar || this.cooldown > 0) {
       this.cull();
@@ -500,6 +620,8 @@ export class WeaponSystem {
       this.cooldown = 1 / rate;
     }
     this.shoot(x, y);
+    if (this.somRotativo) this.rotDisparos++;
+    else if (this.somDoTiro) Som.tocar(this.somDoTiro, { x });
 
     if (spin) {
       this.heat += spin.heatPerShot;
@@ -573,7 +695,7 @@ export class WeaponSystem {
       if (!alvo) continue;
 
       const body = b.body as Phaser.Physics.Arcade.Body;
-      const speed = b.getData('speed') as number;
+      const speed = (b.getData('speed') as number) * this.ritmo;
 
       const atual = Math.atan2(body.velocity.y, body.velocity.x);
       const desejado = Phaser.Math.Angle.Between(b.x, b.y, alvo.x, alvo.y);
@@ -628,6 +750,37 @@ export class WeaponSystem {
     this.scene.cameras.main.shake(120, 0.004);
   }
 
+  /** The trigger went down: the barrels spin up and the held fire loops (fading in under the spin-up). */
+  private girarRotativa(): void {
+    const r = this.somRotativo;
+    if (!r) return;
+    this.rotGirando = true;
+    this.rotDisparos = 0;
+    Som.tocar(r.arranque);
+    this.rotLaco?.parar(0);
+    this.rotLaco = Som.laco(r.laco, 0);
+    this.rotLaco?.volume(1, ROTATIVA_LACO_ENTRA_MS);
+  }
+
+  /**
+   * The trigger came up (or the gun must go quiet): the loop stops, the barrels spin down, and — `comChegada` — the A1
+   * arrives a moment later, as big as the burst was (capped). The pause and the death call it without the arrival.
+   */
+  pararRotativa(comChegada: boolean): void {
+    const r = this.somRotativo;
+    if (!r || !this.rotGirando) return;
+    this.rotGirando = false;
+    this.rotLaco?.parar(40);
+    this.rotLaco = null;
+    if (!comChegada) return;
+    Som.tocar(r.parada);
+    const { forca, fracao } = chegadaDaRajada(this.rotDisparos);
+    this.scene.time.delayedCall(ROTATIVA_CHEGADA_MS, () => Som.tocar(r.chegada(), { forca, fracao }));
+  }
+
+  /** Every projectile that left the ship's pool (the shots and the cards' projectiles): the dev fight recorder's count. */
+  disparos = 0;
+
   private shoot(x: number, y: number): void {
     const { pellets, spread, speed, damage, muzzles } = this.weapon;
 
@@ -643,6 +796,7 @@ export class WeaponSystem {
         if (import.meta.env.DEV) console.warn('[armas] pool cheio, tiro descartado');
         return;
       }
+      this.disparos++;
 
       b.setActive(true).setVisible(true);
       b.body!.enable = true;
@@ -655,7 +809,8 @@ export class WeaponSystem {
         // Fase aleatória: os 5 estilhaços do leque ardendo em uníssono parecem um objeto só.
         b.anims.setProgress(Math.random());
       } else {
-        b.setTexture(this.weapon.bullet);
+        // Sem o PNG do laser (04/10), o traçante desenhado em código — o tiro nunca vira o quadrado verde do Phaser.
+        b.setTexture(this.scene.textures.exists(this.weapon.bullet) ? this.weapon.bullet : 'tracerRound');
       }
 
       // Escala por eixo: a lâmina é ALTA (scaleY próprio) — e a hitbox de mundo acompanha a
@@ -682,7 +837,9 @@ export class WeaponSystem {
       const quente = ['tracerRound', 'blast', 'shotLance', 'shotSpread', 'shotHmg', 'shotObus'].includes(
         this.weapon.bullet,
       );
-      b.setData('glowKind', this.weapon.homing ? null : quente ? 'warm' : 'cyan');
+      b.setData('glowKind', this.weapon.homing || this.weapon.semHalo ? null : quente ? 'warm' : 'cyan');
+      // (the light takes the shot's own family even where the particle halo is off — the lasers, the homing)
+      this.acender(b, WeaponSystem.corDaLuz(quente ? 'warm' : 'cyan', this.weapon.tint));
       // Hitbox derivada da arte, e generosa: bala fina com corpo justo erra o que devia acertar.
       // O PISO de 3px existe pelo traçante (8×1): a 90% da arte, o corpo dele teria ~1px de
       // altura e atravessaria inimigo sem tocar — visualmente acertando.
@@ -691,8 +848,16 @@ export class WeaponSystem {
       // o sprite, então dividir pelo stretch devolve o MESMO tamanho de mundo de antes (o truque
       // do míssil do TerrainSystem). O visual cresceu, a hitbox não — balanceamento fechado.
       b.body!.setSize(Math.max(b.width * 0.9, 3) / stretch, Math.max(b.height * 0.9, 3));
+      // O SLOT REUSADO GUARDA A CAIXA VELHA (03/11): até o próximo passo da física, o corpo fica onde a bala anterior
+      // morreu. O acerto pelo desenho da Serpente (`tirosNoCorpo`) lê a caixa NO MESMO quadro em que a bala nasce — e a
+      // anterior tinha morrido no corpo dela: a nova "acertava" na boca do canhão e sumia, em cadeia. O `reset` traz a
+      // caixa para a boca. Antes do `setVelocity`: o `reset` zera a velocidade.
+      (b.body as Phaser.Physics.Arcade.Body).reset(b.x, b.y);
 
       b.setData('damage', damage);
+      // O pool é um só: um slot que foi míssil de carta tem que voltar a ser tiro da NAVE.
+      b.setData('origem', null);
+      b.setData('forma', this.weapon.forma ?? 1);
       // Perfurante: o projétil não morre no inimigo, mas fere cada um só 1× — o Set guarda quem
       // já pagou. Setado a CADA disparo (o pool é compartilhado; um slot que foi perfurante não
       // pode continuar atravessando quando virar bala de pulse).
@@ -723,7 +888,9 @@ export class WeaponSystem {
       }
       const rad = Phaser.Math.DegToRad(angle);
 
-      b.setVelocity(Math.cos(rad) * speed, Math.sin(rad) * speed);
+      b.setVelocity(Math.cos(rad) * speed * this.ritmo, Math.sin(rad) * speed * this.ritmo);
+      b.setData('ritmo', this.ritmo);
+      b.anims.timeScale = this.ritmo;
       b.setRotation(rad);
     }
 
@@ -748,12 +915,18 @@ export class WeaponSystem {
       const b = obj as Phaser.Physics.Arcade.Sprite;
       if (!b.active) continue;
 
-      if (b.getData('homing')) {
+      // O rastro teal é da arma TELEGUIADA da nave. Projétil de carta guiado (o tiro do drone) não arrasta cauda: ele
+      // tem a cor da linhagem, e um rastro teal atrás do tiro laranja da humana leria como duas coisas.
+      if (b.getData('homing') && !b.getData('origem')) {
         this.homingTrail.emitParticleAt(
           b.x - Math.cos(b.rotation) * 6,
           b.y - Math.sin(b.rotation) * 6,
         );
       }
+
+      // the tracer light follows its shot (and the shot climbs over the dark while it is on)
+      this.luzes.get(b)?.setPosition(b.x, b.y);
+      if (b.depth !== this.profundidadeTiro) b.setDepth(this.profundidadeTiro);
 
       // O halo de legibilidade: uma partícula por projétil por frame, NA posição dele.
       const haloKind = b.getData('glowKind') as 'cyan' | 'warm' | null;
@@ -768,7 +941,74 @@ export class WeaponSystem {
     }
   }
 
+  /**
+   * Um projétil de CARTA (míssil, flare, tiro do drone, estilhaço). Não passa por cadência, munição nem calor: quem
+   * decide quando sai é a carta. Tudo o que o `shoot()` seta por disparo é setado aqui também — o pool é um só.
+   */
+  disparar(p: ProjetilExtra): Phaser.Physics.Arcade.Sprite | null {
+    const b = this.bullets.get(p.x, p.y) as Phaser.Physics.Arcade.Sprite | null;
+    if (!b) {
+      if (import.meta.env.DEV) console.warn('[armas] pool cheio, projétil de carta descartado');
+      return null;
+    }
+    this.disparos++;
+    b.setActive(true).setVisible(true);
+    b.body!.enable = true;
+    b.anims.stop();
+    b.setTexture(p.textura);
+    b.setScale(1);
+    if (p.tint !== undefined) b.setTint(p.tint);
+    else b.clearTint();
+    b.setBlendMode(Phaser.BlendModes.NORMAL);
+    b.setAlpha(1);
+    b.setData('glow', false);
+    b.setData('glowKind', null);
+    this.acender(b, WeaponSystem.corDaLuz(null, p.tint));
+    // O piso de 3px do traçante vale aqui: o tiro do drone é 6×1 e atravessaria inimigo sem tocar.
+    b.body!.setSize(Math.max(b.width, 3), Math.max(b.height, 3));
+    // (a caixa velha do slot reusado: ver o `shoot` — antes do `setVelocity`, o `reset` zera a velocidade)
+    (b.body as Phaser.Physics.Arcade.Body).reset(b.x, b.y);
+    b.setData('damage', p.dano);
+    b.setData('pierce', false);
+    b.setData('hits', null);
+    b.setData('ox', p.x);
+    b.setData('oy', p.y);
+    b.setData('range', p.alcance ?? null);
+    b.setData('homing', p.homing);
+    b.setData('speed', p.velocidade);
+    b.setData('origem', p.origem);
+    b.setData('forma', 1);
+    const rad = Phaser.Math.DegToRad(p.angulo);
+    b.setVelocity(Math.cos(rad) * p.velocidade * this.ritmo, Math.sin(rad) * p.velocidade * this.ritmo);
+    b.setData('ritmo', this.ritmo);
+    b.setRotation(rad);
+    return b;
+  }
+
+  /**
+   * 03/12, THE SLOW MOTION (`StageBoss.ritmoDoTiro`, the Beast's slow wall): the speed of everything that leaves the ship. The shots already in the air
+   * change with it (each remembers the pace it is flying at), so the fire stretches and catches up instead of starting and stopping.
+   */
+  ritmo = 1;
+  private aplicarRitmo(): void {
+    for (const o of this.bullets.getChildren()) {
+      const b = o as Phaser.Physics.Arcade.Sprite;
+      const r = (b.getData('ritmo') as number | undefined) ?? 1;
+      if (!b.active || r === this.ritmo || b.getData('gelo')) continue;
+      const v = (b.body as Phaser.Physics.Arcade.Body).velocity;
+      b.setVelocity((v.x * this.ritmo) / r, (v.y * this.ritmo) / r);
+      b.setData('ritmo', this.ritmo);
+      b.anims.timeScale = this.ritmo;
+    }
+    if (this.rotLaco && this.rotRitmo !== this.ritmo) this.rotLaco.tom(Som.ritmoDaNave, 60);
+    this.rotRitmo = this.ritmo;
+  }
+  private rotRitmo = 1;
+
   /** Devolve ao pool em vez de destruir. */
+  /** 25/11, THE HEART STOPS (the Beast): the shots in the air are frozen by the scene; homing and range wait. */
+  congelado = false;
+
   release(b: Phaser.Physics.Arcade.Sprite): void {
     b.setActive(false).setVisible(false);
     b.body!.enable = false;
@@ -782,6 +1022,7 @@ export class WeaponSystem {
     b.setData('glow', false);
     // E o halo: um slot que foi ciano não pode continuar soltando brilho como bala reciclada.
     b.setData('glowKind', null);
+    this.luzes.get(b)?.setVisible(false);
   }
 
   private cull(): void {
@@ -789,14 +1030,16 @@ export class WeaponSystem {
       const b = obj as Phaser.Physics.Arcade.Sprite;
       if (!b.active) continue;
 
-      if (b.x > GAME_WIDTH + 8 || b.x < -8 || b.y < -8 || b.y > 224) {
+      // 04/12, him: *"Quero que os tiros parem na 'parede' da tela direita"* — it was 8 px past it (and see `contatoNaTela`)
+      if (b.x >= GAME_WIDTH || b.x < -8 || b.y < -8 || b.y > 224) {
         this.release(b);
         continue;
       }
 
-      // Alcance esgotado: o projétil se dissipa no ar.
+      // Alcance esgotado: o projétil se dissipa no ar. (25/11: a frozen shot has no range; it counts again from where it
+      // resumes — the pile in front of the ship included.)
       const range = b.getData('range') as number | null;
-      if (range === null) continue;
+      if (range === null || this.congelado) continue;
 
       const dx = b.x - (b.getData('ox') as number);
       const dy = b.y - (b.getData('oy') as number);

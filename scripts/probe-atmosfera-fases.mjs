@@ -62,25 +62,16 @@ const conferir = (rotulo, e) => {
 };
 
 // ─── F1 e a saída para o zero-G ───
-const f1 = await abrir('Enter');
+const f1 = await abrir('Digit1');
 conferir('F1   ', f1);
 ok(f1.pintura === 'paintBgF1', `a F1 abre na pintura da colônia (${f1.pintura})`);
 await page.evaluate(() => window.__game.scene.getScenes(true)[0].parallax.breakAtmosphere());
 const zg = await espera((e) => e.atm?.perfil === 'faseZeroG', 3000);
 ok(zg.pintura === 'paintBgZeroG' && zg.atm?.perfil === 'faseZeroG', `rompida a atmosfera, o tom vira o do zero-G (${zg.pintura} → ${zg.atm?.perfil})`);
 
-// ─── F2 e o flash quente ───
+// ─── F2 ─── (13/11: the camera flash left the game — `systems/clarao` — and with it the halo yielding to it)
 const f2 = await abrir('V');
 conferir('F2   ', f2);
-const flash = await page.evaluate(async () => {
-  const s = window.__game.scene.getScenes(true)[0];
-  s.cameras.main.flash(600, 255, 150, 80);
-  await new Promise((r) => setTimeout(r, 120));
-  return s.atm.estado().flash;
-});
-ok(flash > 0.3, `durante um flash quente o halo cede (flash=${flash})`);
-const depois = await espera((e) => (e.atm?.flash ?? 1) === 0, 3000);
-ok(depois.atm?.flash === 0, `passado o flash, o halo volta (flash=${depois.atm?.flash})`);
 
 // ─── F3 ───
 conferir('F3   ', await abrir('M'));
@@ -112,7 +103,8 @@ ok(['faseF4a', 'faseF4b', 'faseF4c', 'faseF4d'].every((n) => vistas.has(n)), `o 
 // invulnerável pelo resto da sonda) e apagaria o game over antes de ele acontecer.
 await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
-await page.keyboard.press('Enter');
+// O 1 começa a F1 direto (desde o bloco E, o Enter durante a abertura só pula para o menu pousado).
+await page.keyboard.press('Digit1');
 const cenaCarregada = async () =>
   page.evaluate(() => {
     const s = window.__game.scene.getScenes(true)[0];
@@ -149,7 +141,7 @@ ok(
 // `atm.perfil()` novo não desliga `suspenso` — ver o comentário de `Atmosfera.suspender`).
 await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
-await page.keyboard.press('Enter');
+await page.keyboard.press('Digit1');
 {
   const t0 = Date.now();
   let c = await cenaCarregada();

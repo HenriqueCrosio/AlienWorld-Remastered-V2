@@ -1,0 +1,79 @@
+{
+  "_": "03/12, the second wave of the bosses' voices: more takes beside the nine he liked (`_pedidos.json`). name -> [seconds, prompt]",
+  "torre.luta4": [
+    3.5,
+    "a colossal alien war machine horn, two short menacing brass blasts like a giant didgeridoo, metallic distortion, long echo over a city, no music"
+  ],
+  "torre.luta5": [
+    4,
+    "a giant mechanical walker growls through its horn, low rattling brass rising like a question and stopping, long echo, no music"
+  ],
+  "torre.raiva2": [
+    4.5,
+    "a furious alien war machine horn screaming, huge distorted brass rising higher and higher with a metallic shriek, terrifying, no music"
+  ],
+  "serpente.conversa2": [
+    5,
+    "three enormous dragons calling to each other in the dark, one high rattling call, one low croak, one rumbling answer, huge throats, no roar, no music"
+  ],
+  "serpente.conversa3": [
+    4,
+    "a gigantic serpent hissing and clicking deep in its throat, a threat, then another one answers from farther away, no music"
+  ],
+  "serpente.raiva2": [
+    4,
+    "two furious dragons roaring together, layered shriek and deep bellow, huge chest, no music"
+  ],
+  "enguia.rosnado5": [
+    4,
+    "a colossal sea monster growling under water and steel, slow bubbling rumble rising to a snarl, close, no music"
+  ],
+  "enguia.rugido3": [
+    4.5,
+    "a titanic eel monster roaring, deep whale-like bellow torn by a piercing scream, wet gurgle at the end, no music"
+  ],
+  "guardiao.corpo5": [
+    4,
+    "a colossal armored cyborg taking one step: hydraulics, chains dragging, plates slamming, wet breathing inside a steel helmet, no music"
+  ],
+  "guardiao.corpo6": [
+    4,
+    "a giant bionic creature straining against huge chains, steel cables creaking, pistons shaking, a muffled growl, no music"
+  ],
+  "guardiao.urro3": [
+    4,
+    "a giant chained cyborg monster howling in rage through a metal mask, distorted, resonating in a steel chamber, no music"
+  ],
+  "besta.provoca6": [
+    3,
+    "an ancient demon boss laughing cruelly and growling one word in an unknown language, extremely deep layered voice, no music"
+  ],
+  "besta.provoca7": [
+    3.5,
+    "a monstrous demon speaking slowly and threateningly in an unknown guttural language, deep layered voice, wet breathing, unintelligible, no music"
+  ],
+  "besta.fase2b": [
+    4.5,
+    "an ancient demon roaring a furious curse in an unknown language, voice rising into a monstrous scream, layered, unintelligible, no music"
+  ],
+  "capitania.klaxon": [
+    4,
+    "a giant battleship klaxon ordering battle stations, old harsh metallic horn repeated three times, echoing through steel decks, no voices, no music"
+  ],
+  "capitania.ponte1": [
+    4.5,
+    "the bridge of an enemy warship giving orders through a huge distorted loudspeaker, harsh commanding voice, unintelligible, echoing over steel decks, no music"
+  ],
+  "capitania.ponte2": [
+    4,
+    "a warship loudspeaker barking a short threat, deep distorted metallic voice, unintelligible, feedback squeal at the end, no music"
+  ],
+  "capitania.torres": [
+    5,
+    "massive battleship gun turrets rotating: huge gears engage, heavy steel grinding, hydraulic push and a locking boom, no shots, no music"
+  ],
+  "capitania.casco4": [
+    5,
+    "the hull of a colossal battleship groaning as it turns, deep long steel moan with rivets popping, close, no music"
+  ]
+}

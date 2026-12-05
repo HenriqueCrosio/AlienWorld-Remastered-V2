@@ -1,8 +1,15 @@
 import Phaser from 'phaser';
+import { claraoDe } from './clarao/Clarao';
 import { COLORS } from '../config';
+import { FOLHAS_EXPLOSAO, FPS_EXPLOSAO, escolheFolha } from './explosoes/folhasExplosao';
+import type { TipoExplosao } from './explosoes/tipoExplosao';
+import { Som } from '../som/Som';
+import { forcaDaExplosao, somDaExplosao } from '../som/somDaExplosao';
+import { forcaNoLugar } from '../som/acustica';
 
 /**
- * Explosões e impactos: SPRITE ANIMADO (sheet do PixelLab) + fagulhas em partícula.
+ * Explosões e impactos: SPRITE ANIMADO + fagulhas em partícula. (09/11, bloco I: as folhas são as explosões novas, assadas
+ * em pixel por material — `scripts/_i/explosoes/receitas.mjs`; as antigas do PixelLab estão em `assets/raw/backup-explosoes/`.)
  *
  * ─── A SHEET SOZINHA NÃO BASTA, A PARTÍCULA SOZINHA NÃO BASTAVA ───
  *
@@ -16,6 +23,22 @@ import { COLORS } from '../config';
  * (arte entra asset por asset; a guarda é `anims.exists`).
  */
 export class Fx {
+  /**
+   * A ZONA da cena (09/11, bloco I): na atmosfera (a F1) a fumaça das explosões sobe; no vácuo nada sobe nem cai. Quem
+   * monta a cena diz (a `GameScene` pela zona da fase); as cutscenes ficam no vácuo.
+   */
+  zona: 'vac' | 'atm' = 'vac';
+  /** THE SLOW MOTION of what the ship fires (`StageBoss.ritmoDoTiro`): the blasts and the sparks play at this speed. */
+  private ritmoAtual = 1;
+  get ritmo(): number {
+    return this.ritmoAtual;
+  }
+  set ritmo(k: number) {
+    this.ritmoAtual = k;
+    for (const p of [this.burst, this.hitSpark, this.faisca]) p.timeScale = k;
+  }
+  /** o lado de cada estouro alterna (sem tocar no sorteio do jogo) */
+  private lado = 0;
   private readonly burst: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly hitSpark: Phaser.GameObjects.Particles.ParticleEmitter;
   /** As fagulhas do `choque` — a família FRIA. Ver o construtor. */
@@ -62,69 +85,29 @@ export class Fx {
   }
 
   /**
-   * As animações das sheets (carregadas no BootScene). Registradas UMA vez — o Fx é criado
+   * As animações das folhas (carregadas no BootScene). Registradas UMA vez — o Fx é criado
    * por cena, e `anims.create` com chave repetida gritaria; a guarda `anims.exists` resolve.
    *
-   * - `explosion` (13f @18fps ≈ 720ms): a explosão-MESTRA, média. Rápida o bastante para ler
-   *   como ESTOURO, lenta o bastante para a fumaça escura aparecer — a saída em fumaça é o que
-   *   a separa de um clarão de partícula.
-   * - `explosion-small` (9f @20fps ≈ 450ms): o estouro seco dos inimigos pequenos (32²).
-   *   Bicho pequeno morre rápido — a mestra a 0.6× lia como capital (o estouro engolia o
-   *   cadáver de 24px).
-   * - `explosion-big` (13f @13fps ≈ 1s): a detonação de set-piece. Mais lenta: massa grande
-   *   explode devagar (é o que vende a ESCALA — uma explosão de 128px a 18fps lê como pequena
-   *   ampliada).
-   * - `implosion-big`: os MESMOS quadros ao contrário. Fumaça → chama → núcleo branco: matéria
-   *   sendo SUGADA para dentro. É a morte da Aurora (Interlude 1).
+   * ⚠️ 09/11 (bloco I): as explosões são as do manifesto `FOLHAS_EXPLOSAO` (uma anim por folha, a cor e a luz, a 20
+   * quadros/s). As três antigas do PixelLab (`explosion`, `explosion-small`, `explosion-big` e a `implosion-big`, a grande
+   * ao contrário) saíram com as folhas delas, para `assets/raw/backup-explosoes/`.
    */
   private registerAnims(): void {
     const anims = this.scene.anims;
     const tex = this.scene.textures;
-
-    if (tex.exists('explosionSmallSheet') && !anims.exists('explosion-small')) {
-      anims.create({
-        key: 'explosion-small',
-        frames: anims.generateFrameNumbers('explosionSmallSheet', { start: 0, end: 8 }),
-        frameRate: 20,
-        repeat: 0,
-      });
-    }
-
-    if (tex.exists('explosionSheet') && !anims.exists('explosion')) {
-      anims.create({
-        key: 'explosion',
-        frames: anims.generateFrameNumbers('explosionSheet', { start: 0, end: 12 }),
-        frameRate: 18,
-        repeat: 0,
-      });
-    }
-
-    if (tex.exists('explosionBigSheet')) {
-      if (!anims.exists('explosion-big')) {
-        anims.create({
-          key: 'explosion-big',
-          frames: anims.generateFrameNumbers('explosionBigSheet', { start: 0, end: 12 }),
-          frameRate: 13,
-          repeat: 0,
-        });
-      }
-      if (!anims.exists('implosion-big')) {
-        anims.create({
-          key: 'implosion-big',
-          frames: anims.generateFrameNumbers('explosionBigSheet', { start: 12, end: 0 }),
-          frameRate: 13,
-          repeat: 0,
-        });
+    for (const f of Object.values(FOLHAS_EXPLOSAO)) {
+      for (const k of [f.chave, f.luz]) {
+        if (!tex.exists(k) || anims.exists(k)) continue;
+        anims.create({ key: k, frames: anims.generateFrameNumbers(k, { start: 0, end: f.quadros - 1 }), frameRate: FPS_EXPLOSAO, repeat: 0 });
       }
     }
   }
 
   /**
-   * Um sprite one-shot: toca a animação UMA vez e se destrói. Devolve o sprite para a cena
-   * poder ajustar profundidade/escala (as cutscenes precisam dele NA FRENTE dos cenários —
-   * os emissores de partícula vivem no depth 50, atrás de doca/Leviatã).
+   * Um sprite one-shot de uma folha qualquer: toca a animação UMA vez e se destrói (as explosões das cartas aprovadas,
+   * `ExplosaoDoJogador`). Devolve o sprite para a cena ajustar profundidade/escala.
    */
-  private sheetSprite(
+  sheetSprite(
     anim: string,
     texKey: string,
     x: number,
@@ -136,66 +119,68 @@ export class Fx {
 
     const s = this.scene.add.sprite(x, y, texKey, 0).setScale(escala).setDepth(depth);
     s.play(anim);
+    s.anims.timeScale = this.ritmoAtual;
     s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.destroy());
     return s;
   }
 
   /**
-   * A explosão de combate: sheet + fagulhas + shake.
+   * A explosão de combate: a folha do material + fagulhas + shake.
    *
-   * `size` é o parâmetro histórico (1 = inimigo comum, 1.5 = prop/torre, 2+ = mina/capital) —
-   * e agora ele escolhe A SHEET, não só a escala. Antes tudo saía da mestra de 64px: o drone
-   * de 24px morria numa bola de fogo de 38px (o estouro engolia o cadáver e lia como capital),
-   * e o cargueiro de 122px morria no mesmo foguinho ampliado. Explosão tem TAMANHO DE CASO:
-   *
-   *   size ≤ 1.25  → `explosion-small` (32², 20fps) — drones, batedores, kamikazes.
-   *                  Estouro curto e seco: bicho pequeno morre rápido.
-   *   size ≤ 2.0   → `explosion` (64²) — torres, canhoneiras, o jogador levando dano.
-   *   size > 2.0   → `explosion-big` (128²) — cargueiro, capitais, a morte do jogador.
-   *
-   * `depth` expõe a frente de cena das cutscenes.
+   * `size` é o parâmetro histórico (1 = inimigo comum, 1.5 = prop/torre, 2+ = mina/capital) e escolhe o TAMANHO da
+   * folha (`escolheFolha`: ≤ 1,25 a pequena, ≤ 2 a média, mais a grande), que só reduz. `tipo` é o material de quem
+   * explode (`tipoDoMaterial`); sem ele, o A (`perigo`). `depth` expõe a frente de cena das cutscenes.
    */
-  explode(x: number, y: number, size = 1, depth = 50): Phaser.GameObjects.Sprite | null {
+  explode(x: number, y: number, size = 1, depth = 50, tipo: TipoExplosao = 'perigo', som = true): Phaser.GameObjects.Sprite | null {
+    this.abalo(x, y, size);
+    return this.explosao(tipo, x, y, size, depth, som);
+  }
+
+  /**
+   * Só o ABALO de uma explosão — as fagulhas e o tremor da tela, sem o desenho. Para quem estoura com a PRÓPRIA arte
+   * (as explosões das cartas, `ExplosaoDoJogador`) e quer o mesmo peso de impacto do `explode`.
+   */
+  abalo(x: number, y: number, size = 1): void {
     this.burst.explode(Math.floor(10 * size), x, y);
     this.scene.cameras.main.shake(90 * size, 0.004 * size);
-    if (size <= 1.25) {
-      return this.sheetSprite('explosion-small', 'explosionSmallSheet', x, y, 1.1 * size, depth)
-        ?? this.sheetSprite('explosion', 'explosionSheet', x, y, 0.6 * size, depth);
-    }
-    if (size <= 2.0) {
-      return this.sheetSprite('explosion', 'explosionSheet', x, y, 0.6 * size, depth);
-    }
-    return (
-      this.sheetSprite('explosion-big', 'explosionBigSheet', x, y, 0.5 * size, depth) ??
-      this.sheetSprite('explosion', 'explosionSheet', x, y, 0.6 * size, depth)
-    );
   }
 
   /**
-   * A DETONAÇÃO GRANDE (a `explosion-big`, 128px): morte de chefão, a bomba, os clímaxes das
-   * cutscenes. Shake mais longo + um flash curto — o peso do impacto.
+   * A DETONAÇÃO GRANDE: morte de chefão, a bomba, os clímaxes das cutscenes. Shake mais longo + um flash curto — o peso
+   * do impacto. `escala` 1 = `size` 2 do `explode`.
    */
-  explodeBig(x: number, y: number, escala = 1, depth = 50): Phaser.GameObjects.Sprite | null {
+  explodeBig(x: number, y: number, escala = 1, depth = 50, tipo: TipoExplosao = 'perigo', som = true): Phaser.GameObjects.Sprite | null {
     this.burst.explode(Math.floor(16 * escala), x, y);
     this.scene.cameras.main.shake(320 * escala, 0.006 * escala);
-    this.scene.cameras.main.flash(120, 255, 190, 110);
-    return this.sheetSprite('explosion-big', 'explosionBigSheet', x, y, escala, depth);
+    claraoDe(this.scene).impacto(x, y, 0xffbe6e, { escala });
+    return this.explosao(tipo, x, y, 2 * escala, depth, som);
   }
 
   /**
-   * A IMPLOSÃO: a `explosion-big` INVERTIDA — a fumaça vira chama, a chama vira núcleo branco,
-   * e tudo some PARA DENTRO. É a morte da Aurora: matéria sugada, não arremessada.
-   * Sem flash: implodir é a tela PERDER luz, não ganhar.
+   * Só o PESO da detonação grande — as fagulhas, o tremor longo e o flash curto do `explodeBig` —, sem a sheet. Para quem
+   * estoura com a PRÓPRIA arte (a morte da Torre da F1 com a explosão da queda do Leviatã, bloco G).
+   */
+  abaloGrande(x: number, y: number, escala = 1): void {
+    // (the F1 boss's end, with the Leviathan-fall art: the sound of a boss's end — block SOUND)
+    Som.tocar('explosao.chefeFim', { x });
+    this.burst.explode(Math.floor(16 * escala), x, y);
+    this.scene.cameras.main.shake(320 * escala, 0.006 * escala);
+    claraoDe(this.scene).impacto(x, y, 0xffbe6e, { escala });
+  }
+
+  /**
+   * A IMPLOSÃO (o `implosion` do pixelfx, na rampa de fogo): matéria sugada para dentro. Sem flash: implodir é a tela
+   * PERDER luz. (A Aurora deixou de implodir em 09/11 — ela explode; quem chama hoje é a Serpente.)
    */
   implodeBig(x: number, y: number, escala = 1, depth = 50): Phaser.GameObjects.Sprite | null {
     this.scene.cameras.main.shake(340 * escala, 0.005 * escala);
-    return this.sheetSprite('implosion-big', 'explosionBigSheet', x, y, escala, depth);
+    return this.explosao('implosao', x, y, 2 * escala, depth);
   }
 
   /**
-   * O sprite da sheet PURO, sem shake nem flash: para impactos em SILÊNCIO (a chuva de
-   * meteoros da cutscene final — lá o silêncio é o preço, e o `explode` sacode a tela a cada
-   * estouro). As fagulhas ficam a cargo da cena.
+   * A explosão PURA, sem shake nem flash: para impactos em SILÊNCIO (a chuva de meteoros da cutscene final — lá o
+   * silêncio é o preço, e o `explode` sacode a tela a cada estouro). As fagulhas ficam a cargo da cena. `escala` é a
+   * da média antiga (64 px), por isso o `/ 0,6`.
    */
   sheetExplosion(
     x: number,
@@ -203,7 +188,37 @@ export class Fx {
     escala: number,
     depth = 50,
   ): Phaser.GameObjects.Sprite | null {
-    return this.sheetSprite('explosion', 'explosionSheet', x, y, escala, depth);
+    return this.explosao('perigo', x, y, escala / 0.6, depth, false);
+  }
+
+  /**
+   * UMA EXPLOSÃO DO BLOCO I (09/11; spec `specs/2026-11-09-bloco-i-explosoes-design.md`): a folha do tipo na zona da cena
+   * e no tamanho certo (`escolheFolha`: o jogo só REDUZ), a COR e por cima a LUZ em ADD, as duas one-shot. `size` está
+   * nas unidades do `explode` (1 = inimigo comum; `explodeBig(e)` = 2e). Sem a folha em disco, `null` (quem chama cai na
+   * de sempre). Só o desenho: o abalo e o flash ficam com quem chama.
+   *
+   * O SOM (bloco SOM, folha 2): toda explosão do jogo passa aqui, então o som do material sai daqui — UM lugar só
+   * (`somDaExplosao`: o metal se divide pelo tamanho). `som = false` para quem estoura em silêncio de propósito (a
+   * chuva da cena final) ou já tocou o seu (as cartas), e para as lascas de cada tiro (o acerto já soa).
+   */
+  explosao(tipo: TipoExplosao, x: number, y: number, size = 1, depth = 50, som = true): Phaser.GameObjects.Sprite | null {
+    // (in the vacuum each blast is quieter; the LASTRO it feeds carries the chain — his note, 15/11)
+    if (som) Som.tocar(somDaExplosao(tipo, size), { x, forca: forcaNoLugar(forcaDaExplosao(size), Som.lugarAgora()) });
+    const e = escolheFolha(tipo, this.zona, size);
+    if (!e || !this.scene.anims.exists(e.folha.chave)) return null;
+    const vira = (this.lado++ & 1) === 1;
+    const s = this.scene.add.sprite(x, y, e.folha.chave, 0).setScale(e.escala).setDepth(depth).setFlipX(vira);
+    s.play(e.folha.chave);
+    s.anims.timeScale = this.ritmoAtual;
+    s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.destroy());
+    if (this.scene.anims.exists(e.folha.luz)) {
+      const l = this.scene.add.sprite(x, y, e.folha.luz, 0).setScale(e.escala).setDepth(depth + 0.01).setFlipX(vira)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      l.play(e.folha.luz);
+      l.anims.timeScale = this.ritmoAtual;
+      l.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => l.destroy());
+    }
+    return s;
   }
 
   hit(x: number, y: number): void {
@@ -310,7 +325,9 @@ export class Fx {
    *   o ANEL        a frente de choque expandindo — é ele que dá TAMANHO ao estouro
    *   as FAGULHAS   matéria arremessada, na cor da criatura e não na do fogo
    */
-  choque(x: number, y: number, escala = 1): void {
+  choque(x: number, y: number, escala = 1, som: string | null = 'explosao.luz'): void {
+    // the discharge of LIGHT dying (the jellyfish) — or, from the cards, the SOBRECARGA pulse (block SOUND)
+    if (som) Som.tocar(som, { x, forca: forcaDaExplosao(escala) });
     // ⚠️ NÃO É PROPORCIONAL PURO. `26 × escala` dava 15,6px na água-viva (que entra em `scale`
     // 0,6) — uma descarga do tamanho da criatura, que some junto com ela. O piso de 16 é o que
     // faz a morte dela ser um EVENTO na tela e não o apagar de um sprite pequeno.
@@ -344,5 +361,71 @@ export class Fx {
     // Sacode MENOS que um estouro comum (`explode` faria 90ms/0.004): o choque é agudo, não
     // pesado — o que ele empurra é luz, não massa.
     this.scene.cameras.main.shake(70, 0.003);
+  }
+
+  /** The red shockwave's frames: radius and colour, ring by ring (the last ones fade to the dark red). */
+  private static readonly ANEL_VERMELHO: { r: number; cor: string; miolo?: string }[] = [
+    { r: 1, cor: '#ff6a52', miolo: '#ffd2c4' },
+    { r: 3, cor: '#ff3a32', miolo: '#ff8a70' },
+    { r: 5, cor: '#e8222a' },
+    { r: 7, cor: '#b0141e' },
+    { r: 8, cor: '#6e0c14' },
+  ];
+
+  /**
+   * The red shockwave's frames, BAKED IN PIXELS once (a lesson kept: a scene effect drawn with `Graphics` reads as
+   * "generated"): a 1-px midpoint circle per frame at the game's resolution, 17×17.
+   */
+  private garantirAnelVermelho(): void {
+    const tex = this.scene.textures;
+    if (tex.exists('anelVermelho0')) return;
+    Fx.ANEL_VERMELHO.forEach(({ r, cor, miolo }, k) => {
+      const c = tex.createCanvas(`anelVermelho${k}`, 17, 17);
+      if (!c) return;
+      const g = c.getContext();
+      g.fillStyle = cor;
+      // the midpoint circle: every octant's pixel, no anti-aliasing
+      let x = r;
+      let y = 0;
+      let erro = 1 - r;
+      while (x >= y) {
+        for (const [dx, dy] of [[x, y], [y, x], [-y, x], [-x, y], [-x, -y], [-y, -x], [y, -x], [x, -y]]) g.fillRect(8 + dx, 8 + dy, 1, 1);
+        y++;
+        if (erro < 0) erro += 2 * y + 1;
+        else {
+          x--;
+          erro += 2 * (y - x) + 1;
+        }
+      }
+      if (miolo) {
+        g.fillStyle = miolo;
+        g.fillRect(7, 7, 3, 3);
+      }
+      c.refresh();
+    });
+  }
+
+  /**
+   * THE SONDA's ORB POPPED by the player's shot (spec 2026-11-20 §7, him: *"uma pequena onda de choque vermelha na
+   * explosao dos tiros"*): the red ring opens in 5 frames (~210 ms) and is gone. Small and quick: it is a shot, not a kill.
+   */
+  estouroDoTiro(x: number, y: number): void {
+    this.garantirAnelVermelho();
+    const anel = this.scene.add.image(Math.round(x), Math.round(y), 'anelVermelho0').setDepth(50);
+    let k = 0;
+    const passo = this.scene.time.addEvent({
+      delay: 42,
+      repeat: Fx.ANEL_VERMELHO.length - 1,
+      callback: () => {
+        k++;
+        if (k >= Fx.ANEL_VERMELHO.length) {
+          anel.destroy();
+          passo.remove();
+          return;
+        }
+        anel.setTexture(`anelVermelho${k}`);
+      },
+    });
+    Som.tocar('acerto.drone', { x, forca: 0.6 });
   }
 }

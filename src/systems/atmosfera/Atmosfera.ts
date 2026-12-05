@@ -25,6 +25,11 @@ export interface OpcoesAtmosfera {
   limiteLimpo: number;
   /** A profundidade da poeira (abaixo da nave). */
   profundidadePoeira: number;
+  /**
+   * Pixels de tela por pixel do jogo (padrão 1). O menu mora na camada HD, com a câmera em zoom `s`: o shader mede a
+   * névoa e o halo em `tela / s`, e a poeira nasce na área do jogo, em grãos de `s/2` px de tela.
+   */
+  escala?: number;
 }
 
 /** O que a sonda lê. */
@@ -36,8 +41,6 @@ export interface EstadoAtmosfera {
   gradeQuente: number;
   /** Quantos objetos a câmera limpa está desenhando agora. */
   limpos: number;
-  /** 0–1: o quanto do flash da câmera está na tela (o halo cede). */
-  flash: number;
   /** 0–1: o quanto do fade de saída já escureceu. */
   escuro: number;
   /** A costura suspendeu o tratamento (ver `Atmosfera.suspender`)? */
@@ -62,6 +65,7 @@ export class Atmosfera {
   private limpos = 0;
   /** Ligado por `suspender()`: a costura pediu um quadro sem tratamento nenhum (ver ali). */
   private suspenso = false;
+  private escala = 1;
   /**
    * A TRIAGEM DAS CÂMERAS, em evento — não mais chamada de dentro de `update()`. ⚠️ 26/09 (achado do
    * review): `triar()` rodava no `update()` da `Atmosfera`, que só é chamado pelo `update()` da cena —
@@ -90,6 +94,8 @@ export class Atmosfera {
     const cam = scene.cameras.main;
     cam.setPostPipeline(CHAVE_ATMOSFERA);
     this.pipeline = cam.getPostPipeline(CHAVE_ATMOSFERA) as AtmosferaPipeline;
+    this.escala = opcoes.escala ?? 1;
+    this.pipeline.escala = this.escala;
     this.limpa = scene.cameras.add(0, 0, cam.width, cam.height, false, 'limpa');
 
     if (!scene.textures.exists(TEX_PX)) {
@@ -147,13 +153,14 @@ export class Atmosfera {
     // O FADE PARA O PRETO (spec da correção de 25/09): o `WebGLRenderer#postRenderCamera` desenha o fade da
     // câmera principal ANTES do shader (`postBatchCamera`), então sem repassar o progresso pro pipeline o fade
     // "final" passa por dentro da Atmosfera e vira névoa em movimento em vez de preto. `fadeEffect.progress` (não
-    // `.alpha`, que o `phaser.d.ts` mantém privado) serve igual: aqui só se usa `fadeOut` — nunca `fadeIn` — e
-    // nesse sentido (`direction = true`) o Phaser faz `alpha === progress` (`Fade.js#update`).
+    // `.alpha`, que o `phaser.d.ts` mantém privado) serve igual: no `fadeOut` (`direction = true`) o Phaser faz
+    // `alpha === progress` (`Fade.js#update`). ⚠️ 18/10: o capítulo 6 passou a abrir com `fadeIn` (o mergulho depois
+    // do impacto) — nesse sentido o escuro é `1 − progress`; lido como fade-out, ele acabava PRETO.
     const fade = this.scene.cameras.main.fadeEffect;
-    this.pipeline.escuro = fade.isRunning || fade.isComplete ? fade.progress : 0;
-    // O FLASH: `alpha` cai de 1 a 0 ao longo do flash (Phaser `Effects.Flash`, público e tipado).
-    const flash = this.scene.cameras.main.flashEffect;
-    this.pipeline.flash = flash.isRunning ? flash.alpha : 0;
+    const progresso = fade.isRunning || fade.isComplete ? fade.progress : 0;
+    this.pipeline.escuro = fade.direction === false ? (fade.isRunning ? 1 - progresso : 0) : progresso;
+    // (13/11: o flash da câmera saiu do jogo — os clarões são de `systems/clarao` —, e com ele o `uFlash` que fazia o
+    // halo ceder enquanto a tela piscava.)
   }
 
   /**
@@ -179,6 +186,22 @@ export class Atmosfera {
     this.limpa?.fadeOut(ms, 0, 0, 0);
   }
 
+  /** A tela mudou de escala (a camada HD se refez): o shader e a poeira acompanham. */
+  setEscala(s: number): void {
+    if (!this.ativo) return;
+    this.escala = s;
+    if (this.pipeline) this.pipeline.escala = s;
+    if (this.atual) this.montarPoeira(this.atual);
+  }
+
+  /**
+   * Solta o pipeline e a câmera limpa AGORA. Uma cena removida da camada HD (`scene.remove`) só emite `DESTROY`, nunca
+   * `SHUTDOWN` — sem isto, cada volta ao menu vazava o pipeline e os RenderTargets dele.
+   */
+  liberar(): void {
+    this.destruir();
+  }
+
   estado(): EstadoAtmosfera {
     // ⚠️ LÊ DO PIPELINE, NÃO DE `this.atual` — é `pipeline.perfil` quem de fato pinta o quadro, e
     // `suspender()` o zera sem tocar em `this.atual` (o controlador ainda "sabe" qual era o perfil).
@@ -192,7 +215,6 @@ export class Atmosfera {
       grao: p ? +p.grao.toFixed(3) : 0,
       gradeQuente: p ? +p.gradeQuente.toFixed(3) : 0,
       limpos: this.limpos,
-      flash: this.pipeline ? +this.pipeline.flash.toFixed(3) : 0,
       escuro: this.pipeline ? +this.pipeline.escuro.toFixed(3) : 0,
       suspenso: this.suspenso,
     };
@@ -219,7 +241,9 @@ export class Atmosfera {
   /** A poeira do perfil: grãos de 1 px com a própria deriva e cintilar, já espalhados pela tela. */
   private montarPoeira(p: PerfilAtmosfera): void {
     this.poeira?.destroy();
-    const { width: W, height: H } = this.scene.scale;
+    // A área da poeira é a do JOGO: numa câmera em zoom `escala`, o canvas tem `escala`× os pixels do mundo.
+    const W = this.scene.scale.width / this.escala;
+    const H = this.scene.scale.height / this.escala;
     const [r, g, b] = p.poeira.cor;
     const { deriva, espalhar, quantidade } = p.poeira;
     this.poeira = this.scene.add
@@ -232,6 +256,7 @@ export class Atmosfera {
         alpha: { values: [0, 0.6, 0.45, 0.6, 0], interpolation: 'linear' },
         tint: (r << 16) | (g << 8) | b,
         frequency: VIDA_POEIRA / quantidade,
+        scale: this.escala > 1 ? 0.5 : 1,
       })
       .setDepth(this.opcoes.profundidadePoeira);
     this.poeira.fastForward(VIDA_POEIRA);
@@ -241,6 +266,8 @@ export class Atmosfera {
   }
 
   private destruir(): void {
+    // Pode rodar duas vezes (o `liberar` e o `SHUTDOWN`): a segunda não faz nada.
+    if (!this.pipeline && !this.limpa && !this.poeira) return;
     this.scene.events.off(Phaser.Scenes.Events.PRE_RENDER, this.aoPreRenderizar);
     this.poeira?.destroy();
     this.poeira = null;
