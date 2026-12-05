@@ -96,9 +96,8 @@
    05/12: o hitstop de 150 ms e os véus pretos ficam como estão; a vida dos chefões *"Está resolvido"* (as decisões de
    01/12 sobre a medida do robô, item 4).
 
-**O REBALANCEAMENTO FECHOU (05/12).** Depois, na ordem dele: o commit do rebalanceamento (o `feat/cartas-preview` está
-330 commits à frente do `main` — perguntar a ele o que falta) → o playtest de todas as fases → o placar → o deploy (a
-calibragem visual foi absorvida em 01/12).
+**O REBALANCEAMENTO FECHOU (05/12)** e foi juntado ao `main` no mesmo dia (`060bf980` — o commit do rebalanceamento da
+ordem dele). Depois: o playtest de todas as fases → o placar → o deploy (a calibragem visual foi absorvida em 01/12).
 
 ## 2½. As mesas da campanha (o código de 30/11; cada mesa = 3 cartas, escolhe 1)
 

@@ -1,7 +1,7 @@
 # START — O REBALANCEAMENTO, A ORDEM NOVA (27/11)
 
-> **05/12 — O REBALANCEAMENTO FECHOU** (a etapa 5, a passada geral dele, aprovada, commitada e empurrada: `7ffcceae`).
-> Este START fica como registro; a próxima sessão começa pelo 🧭 do `docs/HANDOFF.md`.
+> **05/12 — O REBALANCEAMENTO FECHOU** (a etapa 5, a passada geral dele, aprovada, commitada e empurrada: `7ffcceae`;
+> juntado ao `main` no mesmo dia, `060bf980`). Este START fica como registro; a próxima sessão começa pelo 🧭 do `docs/HANDOFF.md`.
 >
 > A frase de arranque de 30/11 (registro): **"Leia o `docs/CONTEXTO-REBALANCEAMENTO.md`, o 🧭 do `docs/HANDOFF.md` e este START. Em 30/11
 > o rumo do chefão fechou: o caminho A, a aranha na arena do golfinho e os consertos da passada de 30/11 foram aprovados
@@ -42,8 +42,8 @@ raiz; o jogo: `docs/GDD.md`), as specs, os STARTs, as memórias, e o código de 
 | 5 | **A passada geral dele pelas fases** (a vida dos chefões só se precisar) | ✅ **FECHOU 05/12** — quatro rodadas (04–05/12), aprovadas jogando, commitadas e empurradas (`7ffcceae`); START `plans/2026-12-04-etapa5-passada-START.md`, spec `specs/2026-12-04-passada-etapa5-design.md`. A vida dos chefões: *"Está resolvido"* (as decisões de 01/12); o hitstop e os véus pretos ficam como estão |
 
 Depois: o commit do rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy.
-**05/12: o rebalanceamento fechou.** ⏭️ O commit do rebalanceamento (cada etapa já está commitada; o `feat/cartas-preview`
-está 330 commits à frente do `main` — perguntar a ele o que falta); a calibragem foi absorvida em 01/12; depois o playtest.
+**05/12: o rebalanceamento fechou** e foi juntado ao `main` (`060bf980`); a calibragem foi absorvida em 01/12. ⏭️ O
+playtest de todas as fases.
 A hitbox antes de popular as fases foi recomendação minha (com mais inimigos e a colisão errada, não se sabe se a fase
 está difícil pelos inimigos ou pela caixa); ele respondeu "ok" à lista.
 
