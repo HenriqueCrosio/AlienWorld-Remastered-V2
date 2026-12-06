@@ -1,0 +1,7 @@
+{"n":0,"em":"2026-12-06T15:02:56.474Z","tipo":"sessao","url":"http://localhost:5173/?registro","teste":false,"commit":"44fadd22","mudancas":null}
+{"n":1,"em":"2026-12-06T17:10:18.652Z","tipo":"mesa","titulo":"SUPRIMENTO ENCONTRADO · 1/2","cenas":["Menu"],"rolagens":[["WPN_007","DEF_003","WPN_001"]],"rerrolagens":0,"escolhida":"WPN_001","estrelasAntes":0,"estrelasDepois":0,"maoDepois":["WPN_001"]}
+{"n":2,"em":"2026-12-06T17:10:21.349Z","tipo":"mesa","titulo":"CONQUISTA · A TORRE · 2/2","cenas":["Menu"],"rolagens":[["EFF_001","WPN_002","EFF_011"]],"rerrolagens":0,"escolhida":"WPN_002","estrelasAntes":0,"estrelasDepois":0,"maoDepois":["WPN_001","WPN_002"]}
+{"n":3,"em":"2026-12-06T17:10:21.796Z","tipo":"fase_inicio","t":0,"fase":2,"treino":false,"conducao":"diegetico","nave":"humana","atalho":true,"vidas":3,"bombas":3,"estrelas":0,"pegas":0,"pontos":0,"mao":["WPN_001","WPN_002"]}
+{"n":4,"em":"2026-12-06T17:10:33.584Z","tipo":"golpe","t":7657802,"fase":2,"luta":false,"ataque":null,"causa":"inimigo","quem":"sonda","x":222,"y":43,"absorvido":false,"vidas":2}
+{"n":5,"em":"2026-12-06T17:10:35.051Z","tipo":"golpe","t":7659269,"fase":2,"luta":false,"ataque":null,"causa":"cenario","quem":"asteroid","x":320,"y":76,"absorvido":false,"vidas":1}
+{"n":6,"em":"2026-12-06T17:10:36.517Z","tipo":"golpe","t":7660736,"fase":2,"luta":false,"ataque":null,"causa":"cenario","quem":"mineravel","x":279,"y":91,"absorvido":false,"vidas":0}

@@ -107,3 +107,29 @@ Ele: *"Faça esses ajustes, os sons melhoraram"* (o volume do §9 passou). Folha
   `test-som-cutscenes-jogo` espera o corte preto (`pretoDaSubida`) para ouvir a saída da F1.
 - **Veredito (05/12):** *"Todos ficaram ótimos, pode passar para o projeto"*. Os seis no projeto no mesmo dia.
 
+
+## 12. O playtest (06/12, jogando a 5173 com `?registro`) — o aro (APROVADO), a Besta e os créditos, NO PROJETO
+
+As palavras dele: *"Na build de registro e na 5173 (mais atualizada) o problema do aro voltou na fase da enguia"* (o print: a fumaça da raspada na borda esquerda do buraco, um aro fino atravessando) e
+*"Na luta com a besta, a borda que repulsa (cima e baixo) não estão deixando a nave fazer aquele desvio de passar por cima da besta no avanço dela com o slash + pulo no final...talvez seja interessante
+ser mais permissivo na parte da besta"*.
+
+- **O aro desta vez NÃO era a fumaça** (a do §3 continua se desfazendo em farrapos). Era uma COSTURA de 1 px: a freada para a faixa do rombo onde o passo do quadro deixar (299,6 na medida), o
+  `roundPixels` desenha o lábio do jogo (`serpenteRomboLabio`, 0,97) no pixel arredondado (141), e a enguia desenha a cópia dela do lábio sempre em `N.rombo.labio.x` = 140. Na borda esquerda do
+  buraco sobrava uma coluna do lábio do jogo fora da cópia; a fumaça que cai ali vai para a lona de baixo (0,9), DEBAIXO dele — o contorno do lábio aparecia atravessando a fumaça. Intermitente: com a
+  freada parando abaixo de 299,5 não acontece (por isso "voltou"). Medido: 69 px do lábio fora da cópia, 60 com fumaça por baixo. **O conserto** (`BossSerpente.assentarRombo`): quando o mundo para, o
+  casco inteiro anda o que falta (< 1 px) até o lábio cair no pixel da cópia (faixa em x 299), antes de o casco vivo copiar a faixa. Depois: 0 px fora da cópia. `test-passada-jogo --so labio`.
+- **A Besta** (`REPULSAO_BESTA` em `flight/repulsao.ts`, `StageBoss.ima`, `BossNucleo.ima`): o desvio é DELE (25/11, *"consigo passar para trás do boss, assim ele rasga a frente e eu escapo"*); o ímã
+  do §4 (30 px, o coice de 20 px para baixo) o fechou — os 3 golpes de slash do registro de hoje pegaram a nave no alto (y 50, 62, 63). Na luta dela o campo é uma almofada: alcance 10 px, SEM coice.
+  Medido segurando para cima: a nave encosta a 1,8–3,8 px do teto (era 6,8–29,6, com os coices), inclusive no agacha e no slash; a parede só morde com 3 px dentro. O Guardião segue com o ímã da fase.
+  `test-passada.mjs` (o perfil puro) e `test-passada-jogo --so besta`.
+- A leitura do playtest: `folhas/2026-12-06/playtest/leitura.md` (a marca "F4: o slash acertou em todas as 2 tentativas" é este ponto). Os arquivos `15-02-*.jsonl` (só o cabeçalho) são a aba
+  dele recarregando quando o `src` mudou, não partidas.
+- **2ª volta, jogada (06/12).** Ele: *"O aro ficou ótimo"*. E da Besta: *"o problema é que você tá considerando a linha da borda de metal, pode colocar essa linha para o meio da borda de metal que
+  já funciona"*. Na luta dela a linha do ímã é o MEIO da faixa de metal visível (`Ima.meio`): no teto, entre a linha do HUD (`REPULSAO.topo`, 14) e a face (~29–35) → ~9 px dentro do metal; no chão,
+  entre a face (~182–190) e o pé da tela → ~15 px. A parede dela NÃO morde (sem duto: `Placa.letal` 0), então o metal é só desenho sob a nave. Medido segurando: 7,7 px dentro do metal no teto, 12,2 no
+  chão, sem coice (`test-passada-jogo --so besta`). O Guardião e as fases seguem com a linha na face.
+- **Os créditos depois de zerar** (ele: *"quando o jogador zera o jogo e vai para a tela de créditos... e dá 'espaço' para continuar para o menu e depois inicia um jogo, quando ele morre, sempre volta
+  para a tela de créditos"*). A causa: o `scene.start('Menu')` SEM dados do Phaser 3.90 devolve à cena os ÚLTIMOS dados dela (`Systems.start` só troca `settings.data` quando recebe algo), e nove
+  lugares voltam ao Menu sem dados (a janela de derrota, a pausa, as interludes…) — depois do fim, todos reabriam o `resultado` da campanha. **O conserto** (`MenuScene.init`): o payload é lido uma vez e
+  esquecido (`settings.data = {}`). `test-passada-jogo --so creditos` (o caminho real: o resultado, a tecla, um jogo novo, a morte, o [ESC] MENU da janela).

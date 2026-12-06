@@ -21,7 +21,7 @@ atira, coleta armas e mata o que estiver no caminho.
 ## 2. Pilares de design
 
 1. **Peso e impacto.** Todo tiro sacode a tela, todo inimigo morre explodindo. Juice acima de realismo.
-2. **Duas conduções, um jogo.** O flap não é um modo secundário nem um minigame — é uma forma legítima e mais difícil de jogar a campanha inteira.
+2. **Duas conduções, um jogo.** O flap não é um modo secundário nem um minigame — é a ABERTURA, a física do Alien World antigo; depois dela, o voo livre. *(06/12: o flap na campanha inteira saiu do jogo; o nome LEGACY passou ao modo em que o mundo decide — §3.)*
 3. **Leitura clara no escuro.** Cenário escuro e dessaturado; inimigos, projéteis e itens brilham. O jogador nunca morre por não ter enxergado.
 4. **Sessão curta.** Uma fase dura 3-5 minutos. A campanha inteira, ~20 minutos. É um jogo de navegador.
 5. **Nenhuma imagem vai crua para a tela.** Toda cena ou sequência de imagens passa por um TRATAMENTO de atmosfera
@@ -40,7 +40,7 @@ atira, coleta armas e mata o que estiver no caminho.
 
 ---
 
-## 3. Condução — DIEGÉTICA (o pilar do jogo)
+## 3. Condução — DIEGÉTICA (o pilar do jogo; no menu, desde 06/12, LEGACY)
 
 **A condução não é uma opção de menu. É uma propriedade física do lugar onde a nave está.**
 
@@ -76,9 +76,10 @@ parte do jogo** para ainda pagar o aperto da fase final.
 O que se perde é uma simetria de documento. O que se ganha é a fase final ser jogável, e o flap
 ficar sendo exatamente o que ele é bom sendo: o **sabor do jogo antigo na abertura**.
 
-⚠️ O **Legacy** (flap em tudo, ×1.25) **continua existindo** — e na Fase 4 ele é reconhecidamente
-quase injogável. Isso é um custo ACEITO de um modificador hardcore opcional, não um bug a
-consertar. Ninguém cai nele sem escolher.
+⚠️ **06/12 — o flap em tudo (o antigo Legacy, ×1.25) SAIU DO JOGO.** Ele: *"O flap o jogo toda pode retirar
+completamente (Legacy); O de condução livre pode deixar, não gosto da palavra diegética, ela pode se tornar legacy, pois
+a fase 1 representa e homenageia o antigo jogo Alien World."* O menu tem duas conduções: **LEGACY** (o mundo decide; o id
+no código segue `diegetico`) e **LIVRE**. Uma escolha ou um CONTINUAR guardados com o flap de antes abrem na LEGACY.
 
 O momento em que a atmosfera rompe e **os controles se transformam na sua mão, em pleno voo**, é o
 momento-assinatura do jogo.
@@ -93,15 +94,15 @@ O menu não pergunta mais "qual condução?" — pergunta "quem decide a conduç
 
 | Opção | Efeito |
 |---|---|
-| **Diegética** (padrão) | O mundo decide. É a campanha como projetada. |
-| **Legacy** | Flap em tudo, inclusive no vácuo. Hardcore. Score ×1.25. |
+| **Legacy** (padrão; até 06/12 "Diegética") | O mundo decide: o flap na F1 (a homenagem ao Alien World antigo), livre depois. É a campanha como projetada. |
 | **Livre** | Voo livre em tudo. Acessibilidade. |
+| ~~Flap em tudo~~ | Saiu em 06/12 (era o "Legacy" de antes: flap inclusive no vácuo, ×1.25). |
 
 Travada durante a partida — se desse para trocar em jogo, o jogador farmaria o ×1.25 do Flap nas
 partes fáceis e fugiria para o Livre nas difíceis, e o placar perderia sentido. (O `TAB`/`G` de
 troca em jogo existe **apenas em build de dev**, como ferramenta de playtest.)
 
-### Flap (Legacy)
+### Flap (a F1 da LEGACY)
 A física do v2 original: gravidade constante puxa a nave para baixo, o input aplica um impulso
 vertical (`AddForce` → no rebuild, um `setVelocityY` negativo). A nave nunca para no ar.
 
@@ -131,7 +132,7 @@ Voo em 8 direções, sem gravidade. Controle direto, estilo shmup clássico.
 
 > **Implicação técnica:** o level design é calibrado no **LIVRE**, que é a condução da campanha
 > da Fase 2 em diante. Só a **Fase 1** precisa passar no flap — e ela é o berço dele, então passa
-> por construção. O Legacy voa por cima dessa régua por conta e risco do jogador.
+> por construção. (O flap em tudo, que voava por cima dessa régua, saiu em 06/12.)
 
 ---
 
@@ -316,9 +317,15 @@ obstáculo está errado, não a condução.
 - **Vidas:** 3 por FASE (cada fase, e cada repetição dela, começa com 3), + 1 com a carta Vida Extra, + 1 na fase
   seguinte a uma coleção de 3 estrelas (o 1-UP) — no máximo 5 na entrada. Perder todas reinicia a fase (não a campanha),
   sem limite de repetições. (Corrigido em 29/11: dizia "3 por run".)
+- **A porta do chefão (06/12):** depois de chegar a 1 s do chefão, a NAVE PERDIDA oferece TENTAR DO CHEFÃO (vidas
+  cheias; a mão, as estrelas e os pontos da porta) ao lado de TENTAR A FASE. Spec `2026-12-06-checkpoint-continuar`.
+- **As tentativas (06/12):** toda volta depois de uma derrota ou de um reiniciar conta 1; o placar (a Brasa) as lê —
+  0 = a run sem tentar de novo (1CC).
 - **Score:** por inimigo + bônus de no-hit + multiplicador de condução (Flap = ×1.25).
 - **Medalhas:** preservadas do v2 — bronze/prata/ouro por faixa de score, na tela de fim.
-- **Persistência:** `localStorage` (recorde por modo e por condução, fases desbloqueadas, opções).
+- **Persistência:** `localStorage` (recorde por modo e por condução, opções, o menu de quem zerou) e, desde 06/12, o
+  **CONTINUAR**: a entrada da última fase alcançada (F2–F4), com a mão, as estrelas, o placar e as tentativas — some quando
+  a F4 é vencida. ("Fases desbloqueadas", que estava aqui, nunca existiu no código.)
 
 ---
 
