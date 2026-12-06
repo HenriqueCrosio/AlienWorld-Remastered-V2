@@ -56,6 +56,7 @@ import { CartasEmJogo } from '../systems/CartasEmJogo';
 import { entrarNaFase, mao } from '../cartas';
 import { definirEstoque, estoque } from '../estoqueEstrelas';
 import { FASE_MIN_SALVO, REG, apagarSalvo, esquecerPorta, gravarSalvo, guardarPorta, portaDa, salvoDaEntrada, tentarDeNovo, type Porta } from '../campanha';
+import { entrouNaFase, terminouSessao, type Momento } from '../plataforma/partida';
 import { guardaDoNavegador } from '../menu/qualMenu';
 import type { ConfigSandbox } from '../sandbox/config.ts';
 import type { DevSerpente } from '../entities/serpente/atalho';
@@ -834,6 +835,8 @@ export class GameScene extends Phaser.Scene {
     // THE CONTINUE (06/12, §3): a real run's stage entry, F2 onwards, is saved in the browser — the entry, never the door
     if (!this.practice && !this.sandbox && !this.partidaDeDev && this.stage.id >= FASE_MIN_SALVO)
       gravarSalvo(guardaDoNavegador(), salvoDaEntrada(this.registry, { fase: this.stage.id, conducao: this.handling, nave: this.shipId, pontos: this.scoreBase }));
+    // GINGA (07/12): a real run's stage entry opens the session on the leaderboard (once) and reports its entry score
+    if (this.contaNoPlacar()) entrouNaFase(this.registry, this.momento(this.scoreBase));
     this.cartas = new CartasEmJogo({
       scene: this,
       fx: this.fx,
@@ -1091,7 +1094,11 @@ export class GameScene extends Phaser.Scene {
           tentarDeNovo(this.registry);
           this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: this.practice, ship: this.shipId, score: this.scoreBase });
         },
-        sair: () => this.scene.start('Menu'),
+        // GINGA: leaving to the menu ends the session as an abandon, with the score where the player stopped
+        sair: () => {
+          if (this.contaNoPlacar()) terminouSessao(this.registry, 'abandono', this.momento(this.totalScore()));
+          this.scene.start('Menu');
+        },
         podeAbrir: () => !this.over,
       });
     }
@@ -3071,6 +3078,15 @@ export class GameScene extends Phaser.Scene {
    * Vencer segue a campanha; MORRER continua repetindo a luta (a tela de fim cuida disso). O
    * laço de treino não se perde, e o que vem DEPOIS do chefão passa a ser testável.
    */
+  /** GINGA (07/12): only a real run goes to the leaderboard — never the practice, the sandbox or a dev shortcut. */
+  private contaNoPlacar(): boolean {
+    return !this.practice && !this.sandbox && !this.partidaDeDev;
+  }
+
+  private momento(pontos: number): Momento {
+    return { fase: this.stage.id, nave: this.shipId, conducao: this.handling, pontos };
+  }
+
   private victory(): void {
     if (this.over) return;
     this.over = true;
@@ -3091,6 +3107,8 @@ export class GameScene extends Phaser.Scene {
     const { next, interlude } = this.stage;
     // THE CONTINUE ends with the campaign (06/12, §3): the last stage won erases the save
     if (next === null && !this.practice && !this.partidaDeDev) apagarSalvo(guardaDoNavegador());
+    // GINGA: the campaign won closes the session as a victory, with the final score (the no-hit bonus already in)
+    if (next === null && this.contaNoPlacar()) terminouSessao(this.registry, 'vitoria', this.momento(this.totalScore()));
 
     // AS PEÇAS (as estrelas): coleção completa = 1-UP na fase seguinte.
     if (!this.practice && this.pecas.total && this.pecas.pegas >= this.pecas.total) {
@@ -3870,7 +3888,11 @@ export class GameScene extends Phaser.Scene {
                   this.scene.start('Game', { stage: this.stage.id, handling: this.handling, ship: this.shipId, score: this.scoreBase, porta: true });
                 }
               : undefined,
-            sair: () => this.scene.start('Menu'),
+            // GINGA: the ship lost, and the player leaves: the session ends as an abandon, with the score at the loss
+            sair: () => {
+              if (this.contaNoPlacar()) terminouSessao(this.registry, 'abandono', this.momento(final));
+              this.scene.start('Menu');
+            },
           },
           undefined,
           DERROTA.guarda,

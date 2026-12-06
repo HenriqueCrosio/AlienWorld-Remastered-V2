@@ -40,7 +40,8 @@ sprite que se desfaz nos próprios pixels).
 > RESTORE/ARCADE) e `test-guardiao-lava-jogo` (a nave parada em 60, 60) falham desde antes da etapa 5; o
 > `mesa-24-cartas.png` solto na raiz (de 01/12, fora do git — perguntar a ele).
 >
-> 📍 **06/12 — O PLAYTEST JOGADO, OS CONSERTOS, O CHECKPOINT E A BUILD FINAL LIMPA (tudo SEM commit).** Ele jogou todas
+> 📍 **06/12 — O PLAYTEST JOGADO, OS CONSERTOS, O CHECKPOINT E A BUILD FINAL LIMPA (commitado: `7d40ecd4` + `f306fa13`,
+> juntado ao `main` em `2be8965c` e empurrado; ele: *"Pode commitar e juntar com a main"*).** Ele jogou todas
 > as fases e chefões em `?registro` (`folhas/2026-12-06/playtest/`).
 > - **Os consertos** (spec da etapa 5 §12; `test-passada-jogo --so labio|besta|creditos`): o aro da enguia (*"O aro ficou
 >   ótimo"*); a linha do ímã da Besta no MEIO da faixa de metal (*"Joguei e aprovei o desvio da besta"*); depois de zerar,
@@ -64,8 +65,24 @@ sprite que se desfaz nos próprios pixels).
 >   chama **LEGACY** no menu (o id segue `diegetico` — os salvos, os recordes e as sondas o carregam); a LIVRE fica. Uma
 >   escolha ou um CONTINUAR guardados com `'flap'` abrem na LEGACY (`test-passada-jogo --so continuar`, `probe-menu`).
 >   O GDD §2/§3 atualizado.
-> - **Próximo:** o AW de verdade dentro da Brasa (a build na 4173 em `localhost:3000/jogos/alien-world/jogar`, Task 11
->   passo 3 do plano A da Brasa) → o placar.
+> - **O site:** o AW final dentro dele (a build na 4173 em `localhost:3000/jogos/alien-world/jogar`) — ele: *"o jogo no
+>   3000 ficou ótimo"*: **o subprojeto A FECHOU**. O nome do site virou **GINGA** (era Brasa; *"Vamos de ginga"*). A
+>   ordem: o git do site → o B (contas) → o C (o placar) → **publicar no fim do C** (*"Publicar com o placar pronto"*).
+>
+> 📍 **06–07/12 (noite, DELEGADO — ele: *"Estruturar o backend, banco de dados, commits e pushs em meu nome apenas.
+> Quando eu voltar apenas faço as ligações necessárias"*): A GINGA COM CONTAS E PLACAR, E O AW LIGADO A ELA.**
+> - **No site** (`Projetos folder/ginga`, git próprio, sem remoto ainda): o B (login Google, perfil, privacidade, admin
+>   com senha + TOTP) e o C (o placar e o contrato de partida, o SDK `ginga/1`) — specs `2026-12-06-b-contas` e
+>   `2026-12-07-c-placar` de lá, com as decisões B1–B9 e C1–C7 MINHAS, a confirmar; o manual `docs/CONTRATO-DE-PARTIDA.md`.
+> - **No AW** (`src/plataforma/`): `ginga.ts` (a CÓPIA do SDK do site — mudar lá e copiar de novo) e `partida.ts` (a cola):
+>   `pronto()` no boot; uma partida por SESSÃO jogada (a 1ª fase de uma sessão abre; o progresso na entrada de cada fase;
+>   `vitoria` ao vencer a F4; `abandono` em SAIR PARA O MENU, pela pausa ou pela nave perdida). A RUN ganhou um id
+>   (`REG.run`, nasce no COMEÇAR, viaja no salvo; o CONTINUAR marca `continuou`) — `test-campanha` +9. Nunca o treino,
+>   o sandbox nem os atalhos de dev. Fora do site o SDK não faz nada (5173, 4173 direto).
+> - **Conferido com o build real** (4173 dentro da 3000, um jogador de teste): a partida abre na decolagem e a nave
+>   perdida → SAIR a fecha como abandono (54 pontos, fase 1, humana, LEGACY, 0 tentativas); a faixa do site diz
+>   "Partida registrada · 1º no placar"; o placar pinta a linha de verde.
+>
 >
 > 📍 **03/12 — O SOM VIVO E OS AJUSTES DAS LUTAS, NO PROJETO E COMMITADOS (`223db6e7`; ele: *"Pode manter tudo, aplique no projeto, commita e iniciamos as cutscenes"*; empurrado em 04/12).**
 > O que entrou, com as palavras dele, as medidas e as regras novas, em duas specs: **`specs/2026-12-03-ambiente-vivo-design.md`** (a mistura, as vozes ouvidas na luta real, o mundo vivo das
@@ -2448,9 +2465,9 @@ de mudar. Balancear contra arte provisória é pagar duas vezes — a Fase 2 já
 | 1.6 | **Controle de Xbox e PS** (29/09, pedido dele) | ✅ **14/11, o M2 do bloco M** (spec `specs/2026-11-14-bloco-m2-controles-design.md`): perfis MODERNO e ARCADE, as dicas pelo aparelho em uso, a vibração onde o navegador a oferece; testado por ele no DualSense, o de Xbox de verdade ainda não. Registro de antes: spec própria, depois de ele aprovar o texto (junto ou logo após a spec 2). O Phaser já lê gamepad pela API do navegador — Xbox e PS com os botões mapeados, sem driver. Falta: mapear os botões para as intenções no `src/input.ts` (ele já nasceu para "plugar gamepad depois"); uma camada de AÇÕES comum para menu e mesa (hoje cada tela escuta teclas próprias); os botões certos na tela ("Ⓐ confirmar" / "✕ confirmar" conforme o controle); vibração opcional |
 | 2 | **Calibragem** do passe visual | ✅ **ABSORVIDA (01/12, decisão dele)** — nunca rodou como etapa própria; a lista dela foi feita dentro de outros blocos: o halo dos tiros (julho, a armadilha 35), a Atmosfera no menu (bloco E, 20/10, `9ef1347c`), os fades e pulsos do menu (o menu refeito nos blocos E, G e I), as explosões (refeitas no bloco I, 09–13/11), as bordas da F4 (os testes jogados da Fatia 7 e do polimento). **As sobras:** o hitstop de 150 ms e os véus pretos ficam como estão (ele, 05/12: *"não incomoda"*); o fps numa GPU integrada fraca → antes do deploy (6) |
 | 3 | **Balanceamento** (colisões, explosões, armas e naves) | ✅ **O REBALANCEAMENTO FECHOU (21/11–05/12, START `plans/2026-11-21-rebalanceamento-START.md`), frentes 0–5.** Frente 0, as lutas dos chefões: ✅ FECHOU 26/11 — a Capitânia (21/11), o Guardião na coleira (23/11), a Besta refeita (26/11), a medição das lutas (26/11, a folha-base `folhas/2026-11-26/medicao/`); o K sem cartas em pausa. **27/11, a ordem nova dele** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`): ✅ 1 as cartas → ✅ 2 as hitboxes → ✅ 3 popular as fases (28/11) → ✅ 4 o draft e os números (o catálogo enxuto 28/11, o draft 29/11; 01/12: o draft de dev, o Explosivo no chefão, a Sobrecarga e o Drone, o coração, a moldura de evolução, as fases populadas — aprovada jogando, `67002a5b`) → ✅ 4b o rumo do chefão (o teto 29/11; o caminho A, a aranha na arena do golfinho 30/11) → ✅ 5 a passada dele (04–05/12, quatro rodadas, aprovada jogando; `7ffcceae`, spec `specs/2026-12-04-passada-etapa5-design.md`). ✅ o commit do rebalanceamento: o branch juntado ao `main` (`060bf980`, 05/12) |
-| 4 | **Playtest humano de TODAS as fases** | ✅ **06/12, JOGADO** (`folhas/2026-12-06/playtest/`) e, do que ele achou, os consertos (o aro, a Besta, os créditos), o CHECKPOINT (a porta do chefão, o CONTINUAR, as tentativas), a LIMPEZA da build final, as conduções (LEGACY e LIVRE; o flap em tudo saiu) e os 2 mp3 de julho apagados — o 📍 06/12 do topo. ⚠️ **Tudo SEM commit** |
-| 5 | **Placar online** | 🔄 **Virou a BRASA** (05–06/12, o site estilo Steam dele, repositório `Projetos folder/brasa`, ainda sem git): Next.js + Supabase + Prisma; subprojetos A fundação → B contas (login Google) → C placar + o contrato da partida → D reviews → E admin. **O A está implementado e rodando local** (3000, banco no Docker 54322); falta o T11 passo 3, o AW de verdade dentro dela (a build na 4173). O placar em si é o C. 🔒 Para publicar: o projeto Supabase de verdade (a URL e a chave são dele) |
-| 6 | **Deploy** | ⬜ pela Brasa, depois do B (o login). A build final do AW está pronta (`npm run build` → `dist/`, conferida 06/12). **Antes dele:** medir o fps numa GPU integrada fraca (a sobra da calibragem: o halo da Atmosfera lê 49 amostras por pixel em todo quadro de jogo) |
+| 4 | **Playtest humano de TODAS as fases** | ✅ **06/12, JOGADO** (`folhas/2026-12-06/playtest/`) e, do que ele achou, os consertos (o aro, a Besta, os créditos), o CHECKPOINT (a porta do chefão, o CONTINUAR, as tentativas), a LIMPEZA da build final, as conduções (LEGACY e LIVRE; o flap em tudo saiu) e os 2 mp3 de julho apagados — o 📍 06/12 do topo. Commitado e juntado ao `main` (`2be8965c`, empurrado) |
+| 5 | **Placar online** | 🔄 **Virou a GINGA** (05–06/12, o site estilo Steam dele; chamou-se Brasa até 06/12 — ele: *"Vamos de ginga"*; pasta `Projetos folder/ginga`): Next.js + Supabase + Prisma; subprojetos A fundação → B contas (login Google) → C placar + o contrato da partida → D reviews → E admin. **✅ O A FECHADO (06/12):** o AW final dentro dela, ele: *"o jogo no 3000 ficou ótimo"*. O placar em si é o C. 🔒 Para publicar: o projeto Supabase de verdade (a URL e a chave são dele) |
+| 6 | **Deploy** | ⬜ pela Ginga, no FIM DO C (06/12, ele: *"Publicar com o placar pronto"*): o login (B) e o placar (C) juntos. A build final do AW está pronta (`npm run build` → `dist/`, conferida 06/12). **Antes dele:** medir o fps numa GPU integrada fraca (a sobra da calibragem: o halo da Atmosfera lê 49 amostras por pixel em todo quadro de jogo) |
 | 7 | **Polimento e dívidas** (lista abaixo) | ✅ **Os blocos A–J, S e M; o SOM (as 8 folhas, a trilha dele, o passe de mixagem, o fim do jogo); a REVISÃO dele (20/11); o F (21/11); depois, o som vivo (03/12) e as cutscenes vivas (04/12).** Sobram as dívidas pequenas do topo do 🧭. Registro: **adiantado a pedido dele (14/10):** a análise de F1–F4 + cutscenes tem 16 itens (`folhas/2026-10-14/polimento/`). ✅ 15/10 os blocos A (itens 1, 2, 3, 5 e a costela) e B (o esfíncter preso ao tecido + o item 4). ✅ 17/10 o bloco C (o rabo colossal, o primeiro plano da F4, os itens 7, 8 e 2b, o rabo em 45s, os itens 10 e 16; o 15 descartado), commitado e empurrado. Segue o roadmap em blocos D–J do 🧭 (D ✅ 19/10, E ✅ 20/10; próximo: F, START `plans/2026-10-19-blocos-f-a-j-START.md`). Registro do C: `plans/2026-10-15-polimento-START.md` |
 | — | Modo Sobrevivência (Legacy) · Mobile/touch | 💤 depois de tudo, ou nunca (mobile: decisão *desktop primeiro*) |
 

@@ -30,16 +30,35 @@ export const REG = {
   pintura: 'pinturaNave',
   tentativas: 'tentativas',
   porta: 'portaDoChefe',
+  /** Ginga (07/12, the site's spec C, C1): the id that ties the played sessions of one run on the leaderboard */
+  run: 'runId',
+  /** this session started from the CONTINUE (the leaderboard's "Sem continuar" leaves it out) */
+  continuou: 'sessaoContinuou',
 } as const;
 
 // ─── THE ATTEMPTS ───────────────────────────────────────────────────────────────────────────────
 
 export const tentativas = (reg: Reg): number => (reg.get(REG.tentativas) as number | undefined) ?? 0;
 
-/** A new run (START, the menu's 1/2/3): no attempt yet, no door. */
+/** A fresh run id (the site ties a run's sessions by it). */
+export const novoRunId = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+
+/** The run's id (made on the spot for a run that started before the ids existed). */
+export function runId(reg: Reg): string {
+  let id = reg.get(REG.run);
+  if (typeof id !== 'string' || !id) reg.set(REG.run, (id = novoRunId()));
+  return id as string;
+}
+
+export const sessaoContinuou = (reg: Reg): boolean => reg.get(REG.continuou) === true;
+
+/** A new run (START, the menu's 1/2/3): no attempt yet, no door, a new id, not continued. */
 export function novaJogada(reg: Reg): void {
   reg.set(REG.tentativas, 0);
   reg.set(REG.porta, null);
+  reg.set(REG.run, novoRunId());
+  reg.set(REG.continuou, false);
 }
 
 /** TRY FROM THE BOSS, TRY THE STAGE / AGAIN, the pause's RESTART: one more attempt. */
@@ -100,6 +119,8 @@ export interface Salvo {
   modelo: unknown;
   pintura: unknown;
   tentativas: number;
+  /** the run's id (Ginga, 07/12); a save from before has none, and the CONTINUE gives it a new one */
+  run?: string;
 }
 
 /** The save of `fase`'s entry, read from the stage-entry checkpoints the entry itself wrote (`entrarNaFase`). */
@@ -119,6 +140,7 @@ export function salvoDaEntrada(reg: Reg, e: { fase: number; conducao: string; na
     modelo: reg.get(REG.modelo) ?? null,
     pintura: reg.get(REG.pintura) ?? null,
     tentativas: tentativas(reg),
+    run: runId(reg),
   };
 }
 
@@ -156,6 +178,7 @@ export function lerSalvo(g: Guarda): Salvo | null {
   return {
     v: 1, fase: s.fase, conducao: s.conducao, nave: s.nave, pontos: s.pontos, mao: [...s.mao], estoque: s.estoque, ensinou: s.ensinou,
     umUp: s.umUp, modelo: s.modelo ?? null, pintura: s.pintura ?? null, tentativas: s.tentativas,
+    ...(typeof s.run === 'string' && s.run && s.run.length <= 64 ? { run: s.run } : {}),
   };
 }
 
@@ -174,4 +197,7 @@ export function reporSalvo(reg: Reg, s: Salvo): void {
   if (s.pintura !== null) reg.set(REG.pintura, s.pintura);
   reg.set(REG.tentativas, s.tentativas);
   reg.set(REG.porta, null);
+  // Ginga: the same run goes on, in a session that CONTINUED (a save from before the ids starts a new one)
+  reg.set(REG.run, s.run ?? novoRunId());
+  reg.set(REG.continuou, true);
 }

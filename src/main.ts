@@ -18,6 +18,7 @@ import { criarCamadaHD } from './uiHD';
 import { lerControle } from './entrada/controle';
 import { ligarAvisoDoControle } from './entrada/aviso';
 import { carregamentoComecou } from './carregamento';
+import { ligarPlataforma } from './plataforma/partida';
 
 // As fontes das três vozes carregam (e a Silkscreen é assada) ANTES do jogo nascer: o 1º texto já sai nítido.
 await carregarFontes();
@@ -49,6 +50,8 @@ const game = new Phaser.Game({
 // THE CONTROLLER (14/11, block M2): one read per frame, before the scenes (`entrada/controle.ts`).
 game.events.on(Phaser.Core.Events.PRE_STEP, lerControle);
 ligarAvisoDoControle(game);
+// GINGA (07/12): greets the site that frames the game, if any — outside it, nothing happens (`plataforma/partida.ts`)
+ligarPlataforma();
 
 // Em dev, expõe o jogo para inspeção externa (probe headless, console do navegador).
 if (import.meta.env.DEV) {

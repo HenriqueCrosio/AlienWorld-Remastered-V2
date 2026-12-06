@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import {
   REG, CHAVE_SALVO, FASE_MIN_SALVO, tentativas, novaJogada, tentarDeNovo, guardarPorta, portaDa, esquecerPorta,
-  salvoDaEntrada, gravarSalvo, lerSalvo, apagarSalvo, reporSalvo,
+  salvoDaEntrada, gravarSalvo, lerSalvo, apagarSalvo, reporSalvo, runId, sessaoContinuou,
 } from '../src/campanha.ts';
 import { estoque, entrarNaFaseEstoque } from '../src/estoqueEstrelas.ts';
 import { naveEscolhida, ESCOLHAS } from '../src/ships.ts';
@@ -89,5 +89,32 @@ ok(fonte('ships.ts').includes(`'${REG.modelo}'`) && fonte('ships.ts').includes(`
   let lancou = false;
   try { gravarSalvo(g, salvoDaEntrada(registro(), { fase: 2, conducao: 'diegetico', nave: 'humana', pontos: 0 })); apagarSalvo(g); ok(lerSalvo(g) === null, 'a refusing guard: no save, no error'); } catch { lancou = true; }
   ok(!lancou, 'and nothing thrown');
+}
+{ // GINGA (07/12, the site's spec C, C1): the run's id ties its sessions on the leaderboard
+  const r = registro();
+  novaJogada(r);
+  const id = r.get(REG.run);
+  ok(typeof id === 'string' && id.length >= 8 && sessaoContinuou(r) === false, 'a START makes a run id, not continued', id);
+  novaJogada(r);
+  ok(r.get(REG.run) !== id, 'each START a new run');
+  const s = salvoDaEntrada(r, { fase: 3, conducao: 'free', nave: 'humana', pontos: 900 });
+  ok(s.run === r.get(REG.run), 'the save carries the run id', s.run);
+  const g = guarda();
+  gravarSalvo(g, s);
+  ok(lerSalvo(g)?.run === s.run, 'and reads it back');
+  const outro = registro();
+  reporSalvo(outro, lerSalvo(g));
+  ok(runId(outro) === s.run && sessaoContinuou(outro) === true, 'the CONTINUE: the same run, a session that continued');
+  // a save from before the ids (none written): still a save, and its CONTINUE starts a run of its own
+  const { run: _sem, ...antigo } = s;
+  g.setItem(CHAVE_SALVO, JSON.stringify(antigo));
+  const lido = lerSalvo(g);
+  ok(lido !== null && !('run' in lido), 'a save without the id is still a save');
+  const terceiro = registro();
+  reporSalvo(terceiro, lido);
+  ok(typeof runId(terceiro) === 'string' && runId(terceiro) !== s.run && sessaoContinuou(terceiro), 'and its CONTINUE gets a new id');
+  g.setItem(CHAVE_SALVO, JSON.stringify({ ...s, run: 'x'.repeat(65) }));
+  ok(lerSalvo(g) !== null && !('run' in lerSalvo(g)), 'an absurd id is dropped, the save kept');
+  ok(runId(registro()).length >= 8, 'a run with no id (from before the ids) gets one on the spot');
 }
 console.log(falhas ? `\n${falhas} falha(s)` : '\ntudo certo'); process.exitCode = falhas ? 1 : 0;
