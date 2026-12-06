@@ -12,6 +12,7 @@ import type { HandlingMode } from './GameScene';
 import { mapaAtivo, rotuloDaTecla } from '../controles';
 
 import { medalhaDe, registrarRecorde } from '../placar';
+import { tentarDeNovo } from '../campanha';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -120,6 +121,8 @@ export class GameOverScene extends Phaser.Scene {
     kb.on(`keydown-${tiro}`, (ev: KeyboardEvent) => {
       if (ev.repeat || saiu) return;
       saiu = true;
+      // (06/12: one more attempt — `campanha.ts`; this old screen is only the fallback of SHIP LOST)
+      if (!victory) tentarDeNovo(this.registry);
       this.scene.start('Game', { stage, handling, practice, ship, score: baseScore });
     });
     kb.once('keydown-ESC', () => this.scene.start('Menu'));
@@ -128,6 +131,7 @@ export class GameOverScene extends Phaser.Scene {
       ok: () => {
         if (saiu) return;
         saiu = true;
+        if (!victory) tentarDeNovo(this.registry);
         this.scene.start('Game', { stage, handling, practice, ship, score: baseScore });
       },
       voltar: () => this.scene.start('Menu'),

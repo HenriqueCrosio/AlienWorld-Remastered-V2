@@ -47,9 +47,9 @@ export function guardaDoNavegador(): Guarda {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) };
 }
 
-/** `?menu=amanhecer|noite` na URL: o menu forçado (dev e filmagem). */
+/** `?menu=amanhecer|noite` na URL: o menu forçado (dev e filmagem; só em dev, nunca na build do jogador). */
 export function menuDaUrl(): QualMenu | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || !import.meta.env?.DEV) return null;
   const v = new URLSearchParams(window.location.search).get('menu');
   return v === 'amanhecer' || v === 'noite' ? v : null;
 }

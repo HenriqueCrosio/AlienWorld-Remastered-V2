@@ -32,6 +32,8 @@ export interface OpcoesPausa {
   derrota?: DadosDerrota;
   /** 'fase': start the stage again */
   reiniciar?: () => void;
+  /** 'derrota' after the boss door (06/12): start again 1 s before the boss — its presence offers TRY FROM THE BOSS */
+  chefe?: () => void;
   /** 'cutscene': skip ahead */
   pular?: () => void;
   /** leave to the main menu (every kind but 'menu') */

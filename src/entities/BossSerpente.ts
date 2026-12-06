@@ -15,6 +15,7 @@ import { CamadaPixels } from './serpente/camadaPixels';
 import { aditivoPuro } from './serpente/aditivo';
 import { EnguiaEmJogo } from './serpente/enguia/emJogo';
 import { VidaEnguia } from './serpente/enguia/vida';
+import { N as N_ENGUIA } from './serpente/enguia/numeros';
 import { CENA_FUSAO, CenaFusao, QUEDA_S, quedaEm } from './serpente/cenaFusao';
 import { CONJUNTOS, IDLE_HAB } from './serpente/gestosHab';
 import type { CorpoSerpente, Habilidade } from './serpente/habilidade';
@@ -651,6 +652,7 @@ export class BossSerpente implements StageBoss {
     if (this.entrada === 'freando') {
       this.velMundo = Math.max(0, this.velMundo - LUTA.freada * dt);
       if (this.velMundo === 0) {
+        this.assentarRombo();
         this.entrada = 'tremendo';
         this.entradaT = LUTA.tremor;
         this.criarCasco();
@@ -694,6 +696,21 @@ export class BossSerpente implements StageBoss {
       if (this.dev?.forma === 'fusao') this.fusao();
       else if (this.dev && this.dev.forma !== 'A') this.vestirFase({ A: 0, B: 1, C: 2 }[this.dev.forma]);
     }
+  }
+
+  /**
+   * O ROMBO ASSENTA NO PIXEL DA ENGUIA (06/12 — ele, no playtest: *"o problema do aro voltou na fase da enguia"*). A freada para a
+   * faixa onde o passo do quadro deixar (299,6 nesta medida), e o `roundPixels` desenha o lábio no pixel arredondado; a enguia
+   * desenha a cópia DELA do lábio sempre em `N_ENGUIA.rombo.labio.x` (140). Com o lábio do jogo 1 px à direita da cópia, a borda
+   * esquerda do buraco ficava com uma coluna do lábio do jogo POR CIMA da fumaça dela (a fumaça que não cai no lábio dela vai para
+   * a lona de baixo, debaixo dele): um aro de 1 px atravessando a fumaça da raspada. Ao parar, o casco inteiro anda o que falta
+   * (< 1 px, o mesmo de um passo da freada) até o lábio cair no pixel da cópia — antes de o casco vivo copiar a faixa.
+   */
+  private assentarRombo(): void {
+    if (!this.rombo || !this.arena) return;
+    const dx = N_ENGUIA.rombo.labio.x + this.rombo.displayWidth / 2 - this.rombo.x;
+    for (const p of this.arena.pecas()) p.x += dx;
+    this.moverLabio();
   }
 
   /** O casco vivo da arena (o mundo parou: a faixa não mexe mais). */

@@ -19,7 +19,19 @@ export const REPULSAO = {
   /** the kick: px/s at its first instant, and how fast it dies (1/s): about 20 px, the key still held */
   coice: 320, morre: 5.2,
 } as const;
-export interface Ima { alcance: number; forca: number; coice: number }
+/** `meio`: where there are walls, the line is the MIDDLE of their visible metal band, not its inner face (the Beast's) */
+export interface Ima { alcance: number; forca: number; coice: number; meio?: boolean }
+
+/**
+ * THE BEAST'S FIGHT IS LOOSER (06/12, the playtest; him: *"Na luta com a besta, a borda que repulsa (cima e baixo) não estão deixando a nave fazer aquele desvio de passar por cima da besta no avanço dela com o
+ * slash + pulo no final...talvez seja interessante ser mais permissivo na parte da besta"*). That dodge is his (25/11: *"consigo passar para trás do boss, assim ele rasga a frente e eu escapo"*) and the field of 04/12
+ * closed it: 30 px of reach and the kick threw the ship 20 px back down, into the height the slash had taken (his three slash hits of 06/12 were all high: y 50, 62, 63). Here the field is a cushion: 10 px
+ * of reach and no kick — holding the key, the ship rests ~2 px from the line.
+ * AND THE LINE IS THE MIDDLE OF THE METAL (06/12, 2nd; him, playing it: *"o problema é que você tá considerando a linha da borda de metal, pode colocar essa linha para o meio da borda de metal que já funciona"*):
+ * the ceiling's band runs from the HUD's line (`REPULSAO.topo`) to its face, the floor's from its face to the screen's foot; the line sits halfway (~9 px into the ceiling, ~15 into the floor). Her walls never
+ * bite (no duct here: `Placa.letal` 0), so the metal is only drawing under the ship.
+ */
+export const REPULSAO_BESTA: Ima = { alcance: 10, forca: REPULSAO.forca, coice: 0, meio: true };
 
 /** px/s, positive = down. `topo` / `base`: how far the hull is from the edge above and from the one below */
 export function repele(topo: number, base: number, R: { alcance: number; forca: number } = REPULSAO): number {

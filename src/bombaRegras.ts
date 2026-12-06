@@ -3,7 +3,7 @@
  *
  * Na ATMOSFERA ela se SOLTA da barriga e cai em parábola, herdando a velocidade da nave; o ar freia o `vx` e ela fica
  * para trás aos poucos, como a de avião. No VÁCUO é ARREMESSADA para a frente e segue reta até o pavio (*"explode no
- * sentido que for jogada"*). Quem decide é a ZONA, não a condução: no LEGACY a F2 é vácuo.
+ * sentido que for jogada"*). Quem decide é a ZONA, não a condução (era assim também no flap o jogo todo, que saiu em 06/12).
  */
 export type ZonaBomba = 'atmosfera' | 'vacuo';
 

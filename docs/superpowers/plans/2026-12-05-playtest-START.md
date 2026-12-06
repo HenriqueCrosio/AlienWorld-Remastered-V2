@@ -6,7 +6,7 @@
 
 ## Onde estamos (05/12)
 
-- **O git:** `main` = `feat/cartas-preview` = `ca3f99ae`, empurrados (`origin` = AlienWorld-Remastered-**V2**; o
+- **O git:** `main` = `feat/cartas-preview` = `984bd247` (o commit deste START), empurrados (`origin` = AlienWorld-Remastered-**V2**; o
   `legacy` nunca). O merge `060bf980` juntou 332 commits (28/09–05/12): as cartas e linhagens, os elites, o polimento
   (blocos A–J, S, M), o som, o rebalanceamento (etapas 0–5), o som vivo, as cutscenes vivas e a passada da etapa 5.
   Nada sem commit, além das folhas (ficam no disco dele), do `mesa-24-cartas.png` solto na raiz e de um `__pycache__`.
@@ -47,6 +47,51 @@ arte parar de mudar e do balanceamento — *"o playtest de balanço é este"*. A
 4. **O que vale ajustar dentro do playtest:** ajustes em rodadas como na etapa 5, ou só anotar e decidir no fim.
 
 As respostas dele entram neste START, numa seção própria, antes de qualquer plano.
+
+## As respostas dele (05/12, letra por letra)
+
+1. **Quem joga:** *"O playtest só eu pela 5173"*.
+2. **O que registrar:** *"b, minhas palavras e os números do registro"* (a opção b: as palavras dele, letra por letra, e
+   os números do `?registro` nas lutas de chefão). O que o `?registro` grava hoje (código, `src/dev/registro/`): só as
+   lutas de chefão (do fim da entrada à morte), por fase do chefão — o tempo, o dano, os tiros e acertos, cada golpe na
+   nave (causa, ataque, quem, posição, se o Casco absorveu), as ameaças a cada 100 ms; a mão lida no início da cena. Fica
+   só em `window.__registro.resumo()`, sem arquivo, e recomeça a cada início da cena do jogo (fase nova ou retry) — falta
+   decidir como guardar cada luta antes de ela se perder (vai para o plano, depois das quatro respostas).
+3. **O formato:** *"campanha inteira eu posso demorar muito para passar, mas acho mais real, diegética, humana, uma
+   partida"* — a campanha inteira do menu, sem atalho; a condução DIEGÉTICA; a linhagem humana na Doca; uma partida.
+4. **O que vale ajustar (e o que o playtest é):** *"O playtest vai consistir em coletar os dados que eu jogar no 5173,
+   pode ser a campanha, fase por fase, boss por boss. Importante é cobrir o máximo de informação possível, depois quero
+   a leitura dos dados, só para verificar se algo está muito fora. Eu já joguei diversas vezes hoje, ontem e outros
+   dias, tudo foi sendo ajustado com base na gameplay, então, vamos deixar o playtest simples e rápido."* — nada se
+   ajusta durante; o registro cobre o que ele jogar (a campanha, uma fase, um chefão — alarga a resposta 3); no fim, a
+   leitura dos dados para achar o que está MUITO fora.
+5. **Como coletar:** três formas propostas (A: o servidor do Vite grava no disco sozinho; B: guardar no navegador e
+   baixar com uma tecla; C: ler ao vivo pelo Chrome). Ele: *"sim, aprovo a A, pode seguir"*. A spec:
+   `specs/2026-12-05-playtest-registro-design.md`. E perguntou: *"mas o playtest vai servir efetivamente para o que?"*
+6. **A seguir:** *"pode seguir para o plano, anote que precisamos decidir sobre possiveis checkpoints."* O plano:
+   `plans/2026-12-05-playtest-registro.md` (5 tasks).
+
+## ⏳ A decidir com ele: os checkpoints
+
+Ele, 05/12: *"anote que precisamos decidir sobre possiveis checkpoints."* Ainda não conversado — perguntar o que ele
+quer antes de propor. O fato de hoje (código, `GameScene.gameOver`): a nave perdida abre a janela TENTAR DE NOVO ·
+CONFIGURAÇÕES · SAIR, e o retry é **da FASE inteira**, com a mesma nave e a pontuação de ENTRADA dela (GDD §8). Ligado à
+resposta 3 dele (*"campanha inteira eu posso demorar muito para passar"*).
+
+## Como jogar o playtest e ler os dados (05/12, spec `specs/2026-12-05-playtest-registro-design.md`)
+
+1. `npm run dev` e abrir **`http://localhost:5173/?registro`** — nada muda na tela. Jogar o que quiser: a campanha do
+   menu, uma fase, um chefão (os atalhos de dev também gravam, marcados como atalho).
+2. Cada acontecimento vai na hora para `docs/superpowers/folhas/<data>/playtest/<hh-mm-ss>.jsonl` (um arquivo por
+   carregamento da página): o início e o fim de cada fase, cada golpe, cada mesa, cada luta de chefão (as que falham
+   também). Se o navegador fechar, o que já aconteceu está no disco.
+3. No fim: `node scripts/_playtest/ler.mjs docs/superpowers/folhas/<data>/playtest` → `leitura.md` na mesma pasta (as
+   tabelas e as marcas). A comparação com as medidas de 01/12 eu faço à mão, com a fonte.
+- Os robôs não gravam (só com `?registro=playtest`, o teste em jogo, que apaga o que grava). As cópias da 5174 não têm
+  o gravador (as linhas ficam em `window.__playtest`).
+- O commit de cada sessão vem do git; num servidor sem `git` no PATH, vem do `.git` (e as `mudancas` ficam `null`).
+- Testes: `test-playtest-linhas` (`--experimental-transform-types`), `test-playtest-gravador`, `test-playtest-leitura`,
+  e em jogo `test-playtest-jogo`.
 
 ## O método que funcionou na etapa 5 (repetir)
 

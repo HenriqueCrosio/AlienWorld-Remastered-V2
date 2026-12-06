@@ -11,6 +11,7 @@ import { mapaAtivo } from '../controles';
 import { Som } from '../som/Som';
 import { ENCAIXE, FOLGA, MOLDURA, type Caixa } from '../molduraCarta';
 import { medidorDaFonte, posicionar, quebrar, tamanhoUnico, type Medir } from '../textoNoEncaixe';
+import type { GanchoMesa } from '../dev/registro/tipos.ts';
 
 /**
  * A MESA DE CARTAS — o COMPACTO (decisão de 29/09: *"traz mais foco no conteúdo, deixa mais o background do jogo à
@@ -113,6 +114,11 @@ function calcularTamanhos(medir: Medir): Tamanhos {
 }
 
 export class CartasScene extends Phaser.Scene {
+  /**
+   * DEV (`?registro`, 05/12 — spec 2026-12-05-playtest-registro §4): the playtest's table hook, set by
+   * `src/dev/registro/ligar.ts`; null otherwise. Static: the table may run in the HD game, and the hook is one.
+   */
+  static registro: GanchoMesa | null = null;
   private opcoes: CartaDef[] = [];
   private onEscolha: (id: string) => void = () => {};
   private cursor = 1;
@@ -155,6 +161,8 @@ export class CartasScene extends Phaser.Scene {
     }
 
     this.opcoes = data.opcoes.map((id) => CARTAS[id]).filter(Boolean);
+    // (after the HD hand-over above: only the table that shows calls it)
+    CartasScene.registro?.abriu(data.titulo, this.opcoes.map((c) => c.id));
     this.onEscolha = data.onEscolha;
     this.cursor = Math.min(1, this.opcoes.length - 1);
     this.cartas = [];
@@ -304,6 +312,7 @@ export class CartasScene extends Phaser.Scene {
       Som.tocar('ui.negar');
       return;
     }
+    CartasScene.registro?.rerrolou(novas);
     // the old table goes, the new one is built in its place (the cursor stays on the same slot)
     this.cartas.forEach((k) => k.destroy());
     this.realces.forEach((r) => r.forEach((c) => c.destroy()));
@@ -708,6 +717,7 @@ export class CartasScene extends Phaser.Scene {
     if (this.fechando || i < 0 || i >= this.opcoes.length) return;
     this.fechando = true;
     const escolhida = this.opcoes[i];
+    CartasScene.registro?.escolheu(escolhida.id);
     // the choice and, over it, its RARITY (sheet 6: 1 to 4 notes, the epic with a low hit)
     Som.tocar('cartas.escolher');
     Som.tocar(`cartas.raridade.${escolhida.raridade}`);

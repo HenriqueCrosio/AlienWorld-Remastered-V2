@@ -1,7 +1,7 @@
 // BLOCK M1 (14/11) — the pause and the settings, the rules (plan `plans/2026-11-14-bloco-m1-pausa-configuracoes.md` Task 4):
 // the lines of each kind of scene, every key on every state, the tabs.
 //   node scripts/test-pausa.mjs
-import { DERROTA, JANELA, LINHAS, LINHAS_DA_ABA, ROTULO, abasDe, alturaPequena, inicial, layoutDerrota, passo, rotuloDaAcao } from '../src/pausa/numerosPausa.ts';
+import { DERROTA, JANELA, LINHAS, LINHAS_DA_ABA, ROTULO, abasDe, alturaPequena, inicial, layoutDerrota, linhasDe, passo, rotuloDaAcao } from '../src/pausa/numerosPausa.ts';
 
 let falhas = 0;
 const ok = (c, m) => { console.log(`${c ? '✔' : '✘'} ${m}`); if (!c) falhas++; };
@@ -90,6 +90,23 @@ ok(corre(inicial('menu'), ['esc'], menu).ef[0]?.tipo === 'fechar', 'and ESC ther
   const sem = layoutDerrota(false), com = layoutDerrota(true);
   ok(sem.medalha === null && com.medalha !== null && com.h === sem.h + 13 && sem.linhas.length === 3, 'the medal row only exists with a medal (the window grows by one row)');
   ok(com.h <= 216 - 24 && DERROTA.w <= 384 && com.linhas[2] < com.h && sem.regua2 > sem.recorde && com.regua2 > com.medalha, 'it fits the screen with the hint under it, the rows in order');
+}
+// SHIP LOST after the BOSS DOOR (06/12, spec 2026-12-06-checkpoint-continuar §2)
+{
+  const porta = { tipo: 'derrota', zerou: false, porta: true };
+  ok(linhasDe(porta).join() === 'chefe,reiniciar,config,sair' && linhasDe({ tipo: 'derrota' }).join() === LINHAS.derrota.join(), 'after the door: TRY FROM THE BOSS · TRY THE STAGE · SETTINGS · QUIT; before it, as it was');
+  ok(rotuloDaAcao('derrota', 'chefe', true) === 'TENTAR DO CHEFÃO' && rotuloDaAcao('derrota', 'reiniciar', true) === 'TENTAR A FASE' && rotuloDaAcao('derrota', 'reiniciar') === 'TENTAR DE NOVO', 'the labels: FROM THE BOSS, and THE STAGE beside it');
+  ok(linhasDe({ tipo: 'fase', porta: true }).join() === LINHAS.fase.join(), 'the pause during the stage never offers the boss');
+  const ch = corre(inicial('derrota'), ['ok'], porta);
+  ok(ch.ef.length === 1 && ch.ef[0].tipo === 'acao' && ch.ef[0].acao === 'chefe', 'the cursor opens on the boss, and OK goes at once');
+  const fa = corre(inicial('derrota'), ['baixo', 'ok'], porta);
+  ok(fa.ef.length === 1 && fa.ef[0].acao === 'reiniciar', 'one down: the stage');
+  const sai = corre(inicial('derrota'), ['cima', 'ok'], porta);
+  ok(sai.ef.length === 1 && sai.ef[0].acao === 'sair', 'and up from the top wraps to QUIT');
+  const cfg = corre(inicial('derrota'), ['baixo', 'baixo', 'ok', 'esc'], porta);
+  ok(cfg.e.tela === 'lista' && cfg.e.cursor === 2 && cfg.ef.length === 0, 'SETTINGS and back, on SETTINGS (its 3rd line now)');
+  const L4 = layoutDerrota(true, 4), L3 = layoutDerrota(true, 3);
+  ok(L4.linhas.length === 4 && L4.h === L3.h + 13 && L4.h <= 216 - 24, 'the window grows by one line, and still fits with the hint', { h: L4.h });
 }
 
 // purity

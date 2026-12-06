@@ -181,6 +181,15 @@ export class PecasEmJogo {
     for (const p of this.soltas.getChildren()) (p as Phaser.Physics.Arcade.Sprite).setVisible(false);
   }
 
+  /** TRY FROM THE BOSS (06/12, `campanha.ts`): the stars caught before the door fill their slots, and none falls again. */
+  retomar(pegas: number): void {
+    this.proxima = MARCAS.length;
+    if (!this.ativa) return;
+    this.pegas = Math.min(pegas, PECAS_POR_FASE);
+    for (let i = 0; i < this.pegas; i++) this.hud[i]?.setTexture('estrela-cheia');
+    if (this.pegas >= PECAS_POR_FASE) this.vida?.setTexture('vida-acesa');
+  }
+
   tick(elapsed: number): void {
     if (!this.ativa) return;
     // Marca o próximo portador quando o relógio passa da marca.

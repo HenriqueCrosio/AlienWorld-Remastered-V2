@@ -99,17 +99,18 @@ const ler = () =>
   });
 await tecla('ArrowDown');
 let l = await ler();
-conferir(l.cursor === 1 && l.d.desc.alfa === 1 && l.d.desc.texto.includes('gravidade'), '↓ vai à condução, e a descrição aparece', l);
+// 06/12, his call: two handlings — LEGACY (the world decides; id `diegetico`) and LIVRE; the flap-the-whole-game one left
+conferir(l.cursor === 1 && l.d.desc.alfa === 1 && l.d.desc.texto.includes('gravidade') && l.d.lista[1].texto.includes('LEGACY'), '↓ vai à condução (LEGACY), e a descrição aparece', l);
 await tecla('ArrowRight');
 l = await ler();
-conferir(l.conducao === 'flap' && l.d.lista[1].texto.includes('LEGACY') && l.d.desc.texto.includes('flap'), '→ troca para LEGACY', l);
+conferir(l.conducao === 'free' && l.d.lista[1].texto.includes('LIVRE') && l.d.desc.texto.includes('livre'), '→ troca para LIVRE', l);
 await tecla('ArrowRight');
-conferir((await ler()).conducao === 'free', '→ de novo: LIVRE', null);
+conferir((await ler()).conducao === 'diegetico', '→ de novo: dá a volta, LEGACY (só há duas)', null);
 await tecla('Enter');
-conferir((await ler()).conducao === 'diegetico', 'Enter na condução também avança (volta à DIEGÉTICA)', null);
+conferir((await ler()).conducao === 'free', 'Enter na condução também avança (LIVRE)', null);
 await tecla('ArrowLeft');
 await tecla('ArrowLeft');
-conferir((await ler()).conducao === 'flap', '←← volta até LEGACY', null);
+conferir((await ler()).conducao === 'free', '←← dá a volta inteira: LIVRE de novo', null);
 await tecla('ArrowDown');
 l = await ler();
 conferir(l.cursor === 2 && l.d.desc.alfa === 0, '↓ vai ao ARQUIVO, e a descrição some', l);
@@ -117,12 +118,12 @@ await tecla('ArrowUp');
 await tecla('ArrowUp');
 conferir((await ler()).cursor === 0, '↑↑ volta ao COMEÇAR', null);
 const guardada = await page.evaluate(() => localStorage.getItem('alienworld:conducao'));
-conferir(guardada === 'flap', `a condução fica guardada (${guardada})`, guardada);
+conferir(guardada === 'free', `a condução fica guardada (${guardada})`, guardada);
 
 // ── 5. Lembrada ao abrir de novo, e o Enter começa com ela ──
 await page.close();
 page = await abrir();
-conferir((await page.evaluate(() => window.__game.scene.getScene('Menu').conducao)) === 'flap', 'aberto de novo, o menu lembra a LEGACY', null);
+conferir((await page.evaluate(() => window.__game.scene.getScene('Menu').conducao)) === 'free', 'aberto de novo, o menu lembra a LIVRE', null);
 await page.keyboard.press('KeyQ');
 await page.waitForTimeout(250);
 await page.keyboard.press('Enter');
@@ -132,7 +133,7 @@ await page.waitForTimeout(600);
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => window.__game.scene.isActive('Game'), null, { timeout: 15000 }).catch(() => {});
 const jogo = await page.evaluate(() => ({ handling: window.__game.scene.getScene('Game')?.handling, cenaHD: !!window.__gameHD.scene.getScene('MenuHD') }));
-conferir(jogo.handling === 'flap', `Enter em COMEÇAR começa com a condução escolhida (${jogo.handling})`, jogo);
+conferir(jogo.handling === 'free', `Enter em COMEÇAR começa com a condução escolhida (${jogo.handling})`, jogo);
 conferir(!jogo.cenaHD, 'saindo do menu, a cena do cenário sai da camada', jogo);
 await page.evaluate(() => localStorage.removeItem('alienworld:conducao'));
 

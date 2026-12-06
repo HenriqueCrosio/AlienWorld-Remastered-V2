@@ -13,7 +13,8 @@ import { Som } from '../som/Som';
 import { Atmosfera } from '../systems/atmosfera/Atmosfera';
 import { PERFIS } from '../systems/atmosfera/perfis';
 import type { HandlingMode } from './GameScene';
-import { ABERTURA, CONDUCOES, CORES_TEXTO, ITEM, JATOS, NOMES_ITENS, SUBTITULO } from '../menu/numerosMenu';
+import { ABERTURA, CONDUCOES, CORES_TEXTO, ITEM, JATOS, NOMES_ITENS, SUBTITULO, nomeContinuar } from '../menu/numerosMenu';
+import { lerSalvo, novaJogada, reporSalvo, type Salvo } from '../campanha';
 import { T_FIM, T_LISTA_POUSA, alfaItem, particulasDosJatos, posicaoLetreiro, quedaLista, subAcesa } from '../menu/abertura';
 import { Cenario, carregarCamadasMenu, type CenarioDoMenu, type EstadoMenu } from '../menu/cenario';
 import { CenarioAmanhecer, carregarAmanhecer } from '../menu/amanhecer/cenarioAmanhecer';
@@ -55,7 +56,12 @@ export class MenuScene extends Phaser.Scene {
   /** Público: a sonda lê. A lista pousou (ou a abertura foi pulada): o menu aceita teclas. */
   settled = false;
   /** Público: a sonda lê o cursor. */
+  /** The cursor's PLACE in the list (`mostrados[cursorMenu]` is the item). Public: the probes read it. */
   cursorMenu: number = ITEM.comecar;
+  /** The ITEM the cursor opens on (`data.cursor`: the Archive's way back, the settings' reload); null = the first line. */
+  private cursorItem: number | null = null;
+  /** THE CONTINUE (06/12, spec 2026-12-06-checkpoint-continuar §3): the save of the stage reached, or null. */
+  private salvo: Salvo | null = null;
   /** A condução da linha do menu, lembrada entre sessões. Pública: a sonda lê. */
   conducao: HandlingMode = 'diegetico';
   /** O relógio da abertura e o que o cenário lê (o véu, a janela quieta da tempestade). Público: a sonda lê. */
@@ -102,9 +108,14 @@ export class MenuScene extends Phaser.Scene {
   }
 
   init(data: { cursor?: number; direto?: boolean; resultado?: { score: number; handling: HandlingMode; ensaio?: boolean } } = {}): void {
-    this.cursorMenu = data.cursor ?? ITEM.comecar;
+    this.cursorItem = data.cursor ?? null;
     this.direto = data.direto === true;
     this.resultado = data.resultado ?? null;
+    // ⚠️ THE PAYLOAD IS ONE-SHOT (06/12, his playtest: after beating the game, every death led back to the credits). Phaser's
+    // `scene.start('Menu')` WITHOUT data hands the scene its LAST data again (`Systems.start` only overwrites `settings.data`
+    // when it gets some, 3.90) — and nine places come back here without data (the loss window, the pause, the interludes…).
+    // So the end's `resultado` (and a `direto`/`cursor`) is read once and forgotten.
+    this.sys.settings.data = {};
   }
 
   create(): void {
@@ -193,12 +204,15 @@ export class MenuScene extends Phaser.Scene {
     const L = ABERTURA.layout;
     this.sub = this.t(L.x, -40, SUBTITULO, 8, CORES_TEXTO.subApagado).setAlpha(0);
     // O ARQUIVO desenha os ícones na camada HD: sem ela, ele sai da lista (as outras linhas ficam).
-    this.mostrados = [ITEM.comecar, ITEM.conducao, ITEM.arquivo, ITEM.config].filter((it) => it !== ITEM.arquivo || !!jogoHD());
+    // CONTINUAR (06/12) leads the list when there is a save — the four of always keep their places under it
+    this.salvo = this.emResultado ? null : lerSalvo(guardaDoNavegador());
+    this.mostrados = [...(this.salvo ? [ITEM.continuar] : []), ITEM.comecar, ITEM.conducao, ITEM.arquivo, ITEM.config].filter((it) => it !== ITEM.arquivo || !!jogoHD());
     const n = this.mostrados.length;
     this.ysLista = L.lista.slice(L.lista.length - n);
-    this.cursorMenu = Math.min(this.cursorMenu, n - 1);
+    // the cursor opens on the item asked for, or on the first line (CONTINUAR, when there is one)
+    this.cursorMenu = Math.max(0, this.mostrados.indexOf(this.cursorItem ?? this.mostrados[0]));
     for (let i = 0; i < n; i++) {
-      this.itens.push(this.t(L.x, this.ysLista[i] - 40, NOMES_ITENS[this.mostrados[i]], 8, CORES_TEXTO.item).setAlpha(0));
+      this.itens.push(this.t(L.x, this.ysLista[i] - 40, this.nomeDoItem(this.mostrados[i]), 8, CORES_TEXTO.item).setAlpha(0));
       this.coresItens.push(CORES_TEXTO.item);
     }
     this.desc = this.t(L.x, L.desc, ' ', 7, CONDUCOES[0].cor).setAlpha(0);
@@ -291,7 +305,7 @@ export class MenuScene extends Phaser.Scene {
     const L = ABERTURA.layout;
     const c = CONDUCOES.find((x) => x.id === this.conducao) ?? CONDUCOES[0];
     this.itens.forEach((o, i) => {
-      const nome = i === ITEM.conducao ? `CONDUÇÃO: ${c.nome}` : NOMES_ITENS[this.mostrados[i]];
+      const nome = this.mostrados[i] === ITEM.conducao ? `CONDUÇÃO: ${c.nome}` : this.nomeDoItem(this.mostrados[i]);
       const sel = i === this.cursorMenu;
       const txt = sel ? `> ${nome} <` : nome;
       if (o.text !== txt) o.setText(txt);
@@ -305,7 +319,7 @@ export class MenuScene extends Phaser.Scene {
       o.setAlpha(alfa * alfaItem(sel, t, this.tCursor, this.settled));
     });
     if (this.desc) {
-      const mostra = this.settled && this.cursorMenu === ITEM.conducao;
+      const mostra = this.settled && this.mostrados[this.cursorMenu] === ITEM.conducao;
       if (mostra && this.desc.text !== c.desc) {
         this.desc.setText(c.desc);
         this.desc.setColor(Phaser.Display.Color.IntegerToColor(c.cor).rgba);
@@ -421,8 +435,8 @@ export class MenuScene extends Phaser.Scene {
       ok: botao(() => this.confirmar()),
       start: botao(() => this.confirmar()),
     });
+    // (06/12: the 2 started the flap-the-whole-game mode, which left the game; 1 and 3 keep their places)
     kb.on('keydown-ONE', () => this.start('diegetico'));
-    kb.on('keydown-TWO', () => this.start('flap'));
     kb.on('keydown-THREE', () => this.start('free'));
 
     if (import.meta.env.DEV) {
@@ -478,7 +492,7 @@ export class MenuScene extends Phaser.Scene {
 
   /** ←→ (e Enter) na linha da condução trocam o valor, e ele fica lembrado. */
   private trocar(d: number): void {
-    if (!this.settled || this.cursorMenu !== ITEM.conducao) return;
+    if (!this.settled || this.mostrados[this.cursorMenu] !== ITEM.conducao) return;
     const i = CONDUCOES.findIndex((c) => c.id === this.conducao);
     this.conducao = CONDUCOES[Phaser.Math.Wrap(i + d, 0, CONDUCOES.length)].id;
     salvarConducao(this.conducao);
@@ -490,8 +504,13 @@ export class MenuScene extends Phaser.Scene {
     // COMEÇAR passa pelo HANGAR (25/10): o jogador escolhe a nave antes da F1. Os atalhos 1/2/3 seguem direto.
     const item = this.mostrados[this.cursorMenu];
     // COMEÇAR has its own, heavier sound; the others the shared confirm (the condução line: its ←→ "adjust")
-    if (item !== ITEM.conducao) Som.tocar(item === ITEM.comecar ? 'ui.comecar' : 'ui.confirmar');
-    if (item === ITEM.comecar) this.scene.start('Hangar', { handling: this.conducao });
+    if (item !== ITEM.conducao) Som.tocar(item === ITEM.comecar || item === ITEM.continuar ? 'ui.comecar' : 'ui.confirmar');
+    if (item === ITEM.continuar) this.continuar();
+    else if (item === ITEM.comecar) {
+      // a new run: its attempts start at zero (06/12, `campanha.ts`); the old save stays until this run reaches the F2
+      novaJogada(this.registry);
+      this.scene.start('Hangar', { handling: this.conducao });
+    }
     else if (item === ITEM.conducao) this.trocar(1);
     else if (item === ITEM.arquivo) this.scene.start('Arquivo');
     else if (item === ITEM.config) this.abrirConfiguracoes();
@@ -506,14 +525,32 @@ export class MenuScene extends Phaser.Scene {
       tipo: 'menu',
       aoFechar: () => {
         const forcado = menuDaUrl() ?? ((this.registry.get('menuForcado') as QualMenu | undefined) ?? null);
-        if (menuAtivo(guardaDoNavegador(), forcado) !== this.qual) this.scene.start('Menu', { direto: true, cursor: this.cursorMenu });
+        if (menuAtivo(guardaDoNavegador(), forcado) !== this.qual) this.scene.start('Menu', { direto: true, cursor: this.mostrados[this.cursorMenu] });
       },
     });
   }
 
   private start(handling: HandlingMode): void {
     if (this.emResultado) return;
+    novaJogada(this.registry);
     this.scene.start('Game', { handling });
+  }
+
+  /** A list line's name: CONTINUAR carries the saved stage. */
+  private nomeDoItem(item: number): string {
+    return item === ITEM.continuar ? nomeContinuar(this.salvo?.fase ?? 2) : NOMES_ITENS[item];
+  }
+
+  /**
+   * THE CONTINUE (06/12, spec 2026-12-06-checkpoint-continuar §3): straight into the saved stage's entry — no hangar (the ship
+   * is the run's), the run's handling, its hand, stars and attempts put back where the stage entry reads them.
+   */
+  private continuar(): void {
+    const s = this.salvo;
+    if (!s) return;
+    reporSalvo(this.registry, s);
+    const handling = (CONDUCOES.some((c) => c.id === s.conducao) ? s.conducao : 'diegetico') as HandlingMode;
+    this.scene.start('Game', { stage: s.fase, handling, ship: s.nave, score: s.pontos });
   }
 
   private t(x: number, y: number, value: string, size: number, color: number): Phaser.GameObjects.Text {
