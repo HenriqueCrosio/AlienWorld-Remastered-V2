@@ -77,6 +77,7 @@ export function resumoDaTentativa(tt) {
     mao: tt.inicio.mao ?? [],
     treino: !!tt.inicio.treino,
     atalho: !!tt.inicio.atalho,
+    porta: !!tt.inicio.porta,
   };
 }
 
@@ -142,7 +143,7 @@ export function montarLeitura(sessoes) {
       ['#', 'Fase', 'Resultado', 'Tempo real (s)', 'Vidas perdidas', 'Golpes no casco', 'Estrelas pegas', 'Mão na entrada', 'Obs.'],
       lista.map((tt, i) => {
         const r = resumoDaTentativa(tt);
-        const obs = [r.treino && 'treino', r.atalho && 'atalho de dev'].filter(Boolean).join(', ');
+        const obs = [r.porta && 'do chefão', r.treino && 'treino', r.atalho && 'atalho de dev'].filter(Boolean).join(', ');
         return [i + 1, `F${r.fase}`, r.resultado, num(r.s, 0), r.vidasPerdidas, r.casco, r.pegas ?? '—', r.mao.join(', ') || '—', obs];
       }),
     ),

@@ -32,9 +32,9 @@ export function carregarAmanhecer(load: Phaser.Loader.LoaderPlugin, prefixo: str
   if (!load.scene.cache.json.exists(`${prefixo}-dados`)) load.json(`${prefixo}-dados`, `${pasta}/dados.json`);
 }
 
-/** `?vida=bruma,raios` na URL: só esses efeitos (as maquetes de cada rodada); sem o parâmetro, todos. */
+/** `?vida=bruma,raios` na URL (só em dev): só esses efeitos (as maquetes de cada rodada); sem o parâmetro, todos. */
 function efeitosDaUrl(): Efeito[] {
-  const q = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('vida');
+  const q = typeof window === 'undefined' || !import.meta.env?.DEV ? null : new URLSearchParams(window.location.search).get('vida');
   return efeitosLigados(q);
 }
 

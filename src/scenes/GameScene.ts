@@ -53,8 +53,10 @@ import { Agua } from '../systems/Agua';
 import { Esfincter } from '../entities/esfincter';
 import { SHIPS, DEFAULT_SHIP, naveEscolhida, visualDaNave } from '../ships';
 import { CartasEmJogo } from '../systems/CartasEmJogo';
-import { entrarNaFase } from '../cartas';
-import { definirEstoque } from '../estoqueEstrelas';
+import { entrarNaFase, mao } from '../cartas';
+import { definirEstoque, estoque } from '../estoqueEstrelas';
+import { FASE_MIN_SALVO, REG, apagarSalvo, esquecerPorta, gravarSalvo, guardarPorta, portaDa, salvoDaEntrada, tentarDeNovo, type Porta } from '../campanha';
+import { guardaDoNavegador } from '../menu/qualMenu';
 import type { ConfigSandbox } from '../sandbox/config.ts';
 import type { DevSerpente } from '../entities/serpente/atalho';
 import { SandboxArena } from '../systems/SandboxArena';
@@ -87,8 +89,12 @@ import { ehPartidaDeAtalho, maoDeEntradaDev } from '../dev/draftDevRegras';
 import { cascoMorde, quemTocaNave } from '../systems/colisao/colisaoPeloDesenho';
 import { CHEFOES, DESTROCOS, ESTILO_DA_VARIANTE, PADRAO, PADRAO_DO_TIPO, PECAS, SEPARACAO, type Classe, type Estilo, type Material, type Variante, type VarianteFerrugem, type VarianteRocha } from '../systems/morte/numerosDestrocos';
 
-/** Quem decide a condução: o mundo (`diegetico`) ou o jogador (modificadores). */
-export type HandlingMode = 'diegetico' | 'flap' | 'free';
+/**
+ * Who decides the handling: the world (`diegetico` — LEGACY in the menu: the F1's flap, the homage to the old Alien World,
+ * then free flight) or the player (`free`, free flight everywhere). 06/12, his call: the flap-the-whole-game mode is gone
+ * (*"O flap o jogo toda pode retirar completamente"*); a remembered or saved `'flap'` falls back to `diegetico`.
+ */
+export type HandlingMode = 'diegetico' | 'free';
 
 /**
  * The sonic boom that OPENS the F1 (block SOUND, his ask): it plays first and alone, the music dips under it, the
@@ -211,6 +217,14 @@ export class GameScene extends Phaser.Scene {
   private zone: Zone = 'atmosfera';
   /** Treino de chefão: pula direto para a luta e reinicia nela. */
   private practice = false;
+  /** THE BOSS DOOR (06/12, spec 2026-12-06-checkpoint-continuar): the door this start resumes from (TRY FROM THE BOSS), or null */
+  private porta: Porta | null = null;
+  /** this attempt's door is already kept (or this start is the door's own) */
+  private portaGuardada = false;
+  /** the points the stage had won at the door, its multiplier already applied (`totalScore`) */
+  private pontosDaPorta = 0;
+  /** a run born from a dev start (a shortcut, `?fase=`, `?mao=`, a moment): it never touches the CONTINUE save */
+  private partidaDeDev = false;
   /** DEV (spec 2026-11-24-besta-refeita §7): walks the boss to the phase of `?fase=` or of key 8's restart. */
   private devIrPara: IrParaFase | null = null;
   /** DEV: the stage MOMENT this entry jumped to (`?fase=aranha` → 59; key 8 restarts there); null = none */
@@ -418,6 +432,8 @@ export class GameScene extends Phaser.Scene {
     devMao?: string[];
     /** DEV: a stage MOMENT (`?fase=aranha`, 30/11): the clock jumps to this `t`, out of the practice. */
     devSalto?: number;
+    /** TRY FROM THE BOSS (06/12): resume the stage at its boss door (`campanha.ts`), not at its entry. */
+    porta?: boolean;
   }): void {
     this.decolou = data.decolou ?? false;
     this.eliteEmCena = false;
@@ -478,6 +494,14 @@ export class GameScene extends Phaser.Scene {
     this.lives = 3;
     this.bombs = 3;
     this.tookDamage = false;
+    // THE BOSS DOOR (06/12, spec 2026-12-06-checkpoint-continuar §2): TRY FROM THE BOSS resumes the stage 1 s before its
+    // boss, with the door's hand, stars, points and no-hit; any other start is a stage start, and forgets the door.
+    this.porta = data.porta && !this.practice && !this.sandbox ? portaDa(this.registry, this.stage.id) : null;
+    if (!this.porta) esquecerPorta(this.registry);
+    this.portaGuardada = this.porta !== null;
+    this.pontosDaPorta = this.porta?.pontos ?? 0;
+    if (this.porta) this.tookDamage = !this.porta.semDano;
+    this.partidaDeDev = import.meta.env.DEV && (ehPartidaDeAtalho(this.registry) || !!data.devFase || data.devSalto !== undefined || data.devMao !== undefined);
     this.invulnerableUntil = 0;
     this.semDanoAte = 0;
     this.hitstopAte = 0;
@@ -620,7 +644,8 @@ export class GameScene extends Phaser.Scene {
     // descartado sem executar, então a fase começa no silêncio que o anuncia — MAS o estado que
     // esses eventos descartados teriam deixado (corredor/moldura) precisa ser aplicado à mão, ou
     // o chefão do treino luta contra uma parede que não existe. Ver `aplicaCorredorEMoldura`.
-    if (this.practice) {
+    // (06/12: TRY FROM THE BOSS jumps the same way — `this.porta` — without being the practice)
+    if (this.practice || this.porta) {
       this.elapsed = this.director.bossTime - 1;
       this.clockOffset = this.elapsed;
       this.director.skipTo(this.elapsed);
@@ -714,7 +739,7 @@ export class GameScene extends Phaser.Scene {
     // under it and comes back slowly — and only then the engine fades in. Other stages: the engine at once.
     // (18/11, him: *"quando começar a fase 1 já comece com o som da fase"*: from the hangar the take-off already ended on the
     // black, so the stage comes in with its engine and its bed at once.)
-    const abertura = this.stage.id === 1 && !this.sandbox && !this.practice && !this.decolou;
+    const abertura = this.stage.id === 1 && !this.sandbox && !this.practice && !this.porta && !this.decolou;
     // THE SOUND OF THE PLACE (sheet 8): the bed enters with the engine, after the boom; the F3 practice starts on the hull
     this.ambiente = new AmbienteDaFase(this, this.stage.id, this.parallax, this.stage.id === 3 && this.stage.script.some((e) => e.type === 'rabo' && e.t < this.elapsed), this.naveSom);
     // Any way into the F1 other than the hangar (the retry, the dev keys) plays the entrance whole, here.
@@ -801,6 +826,14 @@ export class GameScene extends Phaser.Scene {
       const n = Number(new URLSearchParams(location.search).get('estrelas'));
       if (Number.isInteger(n) && n > 0) definirEstoque(this.registry, n, this.stage.id);
     }
+    // THE BOSS DOOR: the hand and the star stock as they were there (the entry's stay the checkpoint of a stage retry)
+    if (this.porta) {
+      this.registry.set(REG.mao, [...this.porta.mao]);
+      this.registry.set(REG.estoque, this.porta.estoque);
+    }
+    // THE CONTINUE (06/12, §3): a real run's stage entry, F2 onwards, is saved in the browser — the entry, never the door
+    if (!this.practice && !this.sandbox && !this.partidaDeDev && this.stage.id >= FASE_MIN_SALVO)
+      gravarSalvo(guardaDoNavegador(), salvoDaEntrada(this.registry, { fase: this.stage.id, conducao: this.handling, nave: this.shipId, pontos: this.scoreBase }));
     this.cartas = new CartasEmJogo({
       scene: this,
       fx: this.fx,
@@ -826,7 +859,9 @@ export class GameScene extends Phaser.Scene {
       medir: (fonte, dano) => this.medidas?.dano(fonte, dano),
     });
     // (the dev jump past the mid-stage table: the dev hand is already the one after it)
-    if (this.devSalto !== null) this.cartas.saltouPara(this.devSalto);
+    // (the boss door: the mid-stage table was already behind it — its choice is in the door's hand)
+    if (this.porta) this.cartas.saltouPara(this.elapsed);
+    else if (this.devSalto !== null) this.cartas.saltouPara(this.devSalto);
     // DEV (spec 2026-12-01-draft-de-dev §2.6): a shortcut's practice — the mid-stage table is among the draft's (and in
     // `?mao=real`): it does not open on the first frame
     else if (import.meta.env.DEV && this.practice && ehPartidaDeAtalho(this.registry)) this.cartas.saltouPara(this.elapsed);
@@ -885,6 +920,8 @@ export class GameScene extends Phaser.Scene {
       inimigos: () => this.enemies.enemies.getChildren() as Phaser.Physics.Arcade.Sprite[],
       aviso: (t) => this.showBanner(t, COLORS.hotBright),
     });
+    // (the boss door: the stars caught before it, and none falls again)
+    if (this.porta) this.pecas.retomar(this.porta.pegas);
     // O 1-UP da coleção completa da fase ANTERIOR vale só nesta fase (e no retry dela) — não acumula.
     this.lives = 3 + this.cartas.vidasExtras() + (temUmUp(this.registry, this.stage.id) ? 1 : 0);
     // THE EXTRA LIFE lands with the stage (sheet 6): its chime once the stage has come in (the F1's sonic boom and the
@@ -1049,8 +1086,11 @@ export class GameScene extends Phaser.Scene {
       // fase, do placar de entrada, e `entrarNaFase` devolve a mão de cartas do checkpoint.
       ligarPausa(this, {
         tipo: 'fase',
-        reiniciar: () =>
-          this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: this.practice, ship: this.shipId, score: this.scoreBase }),
+        // (06/12: a restart is one more attempt — the scoreboard counts them, `campanha.ts`)
+        reiniciar: () => {
+          tentarDeNovo(this.registry);
+          this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: this.practice, ship: this.shipId, score: this.scoreBase });
+        },
         sair: () => this.scene.start('Menu'),
         podeAbrir: () => !this.over,
       });
@@ -1236,6 +1276,8 @@ export class GameScene extends Phaser.Scene {
     // PROTÓTIPO DAS CARTAS: a mesa do meio da fase, o casco, a queima e os propulsores.
     this.cartas.tick(time, dt, this.elapsed, this.controller.id === 'free', body, input, fatorDeVelocidade(this.time.now, this.lentaAte));
     this.pecas.tick(this.elapsed);
+    // THE BOSS DOOR (06/12): the stage as it is 1 s before its boss — the practice's jump point
+    if (!this.portaGuardada && !this.practice && !this.sandbox && !this.over && this.elapsed >= this.director.bossTime - 1) this.guardarPortaDoChefe();
 
     // O gatilho é manual nas duas conduções (03/10 — o tiro automático da F1 saiu com o mapa de teclas).
     //
@@ -2031,8 +2073,11 @@ export class GameScene extends Phaser.Scene {
     if (this.controller.id !== 'free' || this.over || this.subidaDesde >= 0 || this.piloto) return;
     if (!this.ima) { const q = import.meta.env.DEV ? (new URLSearchParams(location.search).get('ima')?.split(',').map(Number) ?? []) : []; const n = (i: number, d: number): number => (Number.isFinite(q[i]) ? q[i] : d); this.ima = { forca: n(0, REPULSAO.forca), alcance: n(1, REPULSAO.alcance), coice: n(2, REPULSAO.coice) }; }
     const paredes = this.stage.parallax === 'interior' && !!this.boss;
-    const topo = paredes ? this.moldura.superficieTetoEm(this.ship.x) : REPULSAO.topo, base = paredes ? this.moldura.superficieChaoEm(this.ship.x) : GAME_HEIGHT;
-    this.ship.y += this.campo.passo(dt, body.top - topo, base - body.bottom, quer, this.ima) * dt;
+    // (06/12: a fight may loosen it, and move the line to the middle of the walls' metal — the Beast's, `REPULSAO_BESTA`)
+    const R = this.boss?.ima ?? this.ima;
+    let topo = paredes ? this.moldura.superficieTetoEm(this.ship.x) : REPULSAO.topo, base = paredes ? this.moldura.superficieChaoEm(this.ship.x) : GAME_HEIGHT;
+    if (paredes && R.meio) { topo = (REPULSAO.topo + topo) / 2; base = (base + GAME_HEIGHT) / 2; }
+    this.ship.y += this.campo.passo(dt, body.top - topo, base - body.bottom, quer, R) * dt;
   }
 
   private spawnWaves(dt: number): void {
@@ -3044,6 +3089,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     const { next, interlude } = this.stage;
+    // THE CONTINUE ends with the campaign (06/12, §3): the last stage won erases the save
+    if (next === null && !this.practice && !this.partidaDeDev) apagarSalvo(guardaDoNavegador());
 
     // AS PEÇAS (as estrelas): coleção completa = 1-UP na fase seguinte.
     if (!this.practice && this.pecas.total && this.pecas.pegas >= this.pecas.total) {
@@ -3806,13 +3853,23 @@ export class GameScene extends Phaser.Scene {
       // retry is of the STAGE, with the same ship and the score of its ENTRY (GDD §8).
       if (!pausaAberta()) {
         const { recorde, novo } = registrarRecorde(localStorage, this.handling, final, this.practice);
+        // after the boss door (06/12, §2): TRY FROM THE BOSS, beside TRY THE STAGE
+        const porta = !this.practice && !this.sandbox && portaDa(this.registry, this.stage.id) !== null;
         const abriu = abrirPausa(
           this,
           {
             tipo: 'derrota',
             derrota: { fase: this.stage.id, score: final, recorde, novo, medalha: medalhaDe(final) },
-            reiniciar: () =>
-              this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: this.practice, ship: this.shipId, score: this.scoreBase }),
+            reiniciar: () => {
+              tentarDeNovo(this.registry);
+              this.scene.start('Game', { stage: this.stage.id, handling: this.handling, practice: this.practice, ship: this.shipId, score: this.scoreBase });
+            },
+            chefe: porta
+              ? () => {
+                  tentarDeNovo(this.registry);
+                  this.scene.start('Game', { stage: this.stage.id, handling: this.handling, ship: this.shipId, score: this.scoreBase, porta: true });
+                }
+              : undefined,
             sair: () => this.scene.start('Menu'),
           },
           undefined,
@@ -3837,12 +3894,18 @@ export class GameScene extends Phaser.Scene {
 
   // ─── HUD ────────────────────────────────────────────────────────────────────
 
+  /** THE BOSS DOOR (06/12, spec 2026-12-06-checkpoint-continuar §2): what TRY FROM THE BOSS gives back. */
+  private guardarPortaDoChefe(): void {
+    this.portaGuardada = true;
+    guardarPorta(this.registry, { fase: this.stage.id, pontos: this.totalScore() - this.scoreBase, mao: mao(this.registry), estoque: estoque(this.registry), pegas: this.pecas.pegas, semDano: !this.tookDamage });
+  }
+
   private totalScore(): number {
     const clock = this.elapsed - this.clockOffset;
     // A FASE pontua a sua (com o multiplicador da condução aplicado uma vez); a CAMPANHA é a
     // soma das fases — o multiplicador não pode incidir de novo sobre o que já foi multiplicado.
     return (
-      this.scoreBase + Math.floor((this.score + clock * 10) * this.controller.scoreMultiplier)
+      this.scoreBase + this.pontosDaPorta + Math.floor((this.score + clock * 10) * this.controller.scoreMultiplier)
     );
   }
 

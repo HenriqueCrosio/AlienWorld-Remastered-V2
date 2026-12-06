@@ -22,7 +22,8 @@ interface Pingo {
 }
 
 export function montarChuva(ctx: ContextoCenario, estado: EstadoMenu, clarao: () => number): Peca | null {
-  if (new URLSearchParams(location.search).get('chuva') === 'nenhuma') return null;
+  // `?chuva=nenhuma` (dev only): the menu without the rain, for comparing
+  if (import.meta.env?.DEV && new URLSearchParams(location.search).get('chuva') === 'nenhuma') return null;
   const { scene, k } = ctx;
   const C = CHUVA;
   if (!scene.textures.exists('menu-pingo')) {

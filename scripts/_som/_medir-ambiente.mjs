@@ -71,8 +71,9 @@ const linhas = await page.evaluate(async ({ MARGEM, EXCECOES, so, lugares }) => 
     }
     return out;
   }
-  // the soundtrack as the game plays it (the file × Music.VOLUME 0.45), its typical 400 ms in each band
-  const mus = await ctx.decodeAudioData(await (await fetch('/audio/stage1.mp3')).arrayBuffer());
+  // the soundtrack as the game plays it (the file × Music.VOLUME 0.45), its typical 400 ms in each band. 06/12: the July
+  // `stage1.mp3` was deleted (the game had not played it since his soundtrack, 19/11) — the reference is now his F1 track
+  const mus = await ctx.decodeAudioData(await (await fetch('/audio/trilha/f1.ogg')).arrayBuffer());
   const ini = Math.floor(mus.length * 0.2);
   const musica = await bandas(mus.getChannelData(0).slice(ini, ini + mus.sampleRate * 40).map((v) => v * 0.45), mus.sampleRate, 'mediana');
 

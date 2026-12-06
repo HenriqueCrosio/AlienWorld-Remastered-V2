@@ -14,7 +14,7 @@ import { guardaDoNavegador, zerou } from '../menu/qualMenu';
 import { devolverCena, type DadosPausa } from '../pausa/abrirPausa';
 import {
   DERROTA, JANELA, LINHAS, LINHAS_DA_ABA, ROTULO, ROTULO_ABA, abasDe, acaoDaLinha, alturaPequena, fimDaCaptura, inicial, layoutDerrota, passo,
-  rotuloDaAcao, rotuloDaLinha,
+  linhasDe, rotuloDaAcao, rotuloDaLinha,
   type Contexto, type Estado, type Linha, type Tecla,
 } from '../pausa/numerosPausa';
 import { texturaMedalha } from '../menu/painelResultado';
@@ -88,7 +88,7 @@ export class PausaScene extends Phaser.Scene {
 
   create(dados: DadosPausa): void {
     this.dados = dados;
-    this.ctx = { tipo: dados.opts.tipo, zerou: zerou(guardaDoNavegador()), temControle: controleConectado() };
+    this.ctx = { tipo: dados.opts.tipo, zerou: zerou(guardaDoNavegador()), temControle: controleConectado(), porta: !!dados.opts.chefe };
     this.estado = inicial(this.ctx.tipo);
     this.pecas = [];
     this.tamanho = null;
@@ -281,7 +281,7 @@ export class PausaScene extends Phaser.Scene {
     }
     if (efeito.tipo === 'acao') {
       const { opts } = this.dados;
-      const fazer = efeito.acao === 'reiniciar' ? opts.reiniciar : efeito.acao === 'pular' ? opts.pular : opts.sair;
+      const fazer = efeito.acao === 'reiniciar' ? opts.reiniciar : efeito.acao === 'chefe' ? opts.chefe : efeito.acao === 'pular' ? opts.pular : opts.sair;
       this.fechar(carimbo, true);
       fazer?.();
       return;
@@ -391,7 +391,8 @@ export class PausaScene extends Phaser.Scene {
   private desenharDerrota(cursor: number): void {
     const d = this.dados.opts.derrota;
     if (!d) return;
-    const L = layoutDerrota(!!d.medalha);
+    const linhas = linhasDe(this.ctx);
+    const L = layoutDerrota(!!d.medalha, linhas.length);
     const w = DERROTA.w;
     const cx = GAME_WIDTH / 2, cy = GAME_HEIGHT / 2;
     const y0 = Math.round(cy - L.h / 2), x0 = cx - w / 2;
@@ -413,10 +414,10 @@ export class PausaScene extends Phaser.Scene {
     }
     this.caixa(x0 + 8, y0 + L.regua2, w - 16, 1, COR_JANELA.osso, 0.25);
 
-    LINHAS.derrota.forEach((a, i) => {
+    linhas.forEach((a, i) => {
       const y = y0 + L.linhas[i];
       if (i === cursor) this.caixa(x0 + 7, y - 6, w - 14, 11, COR.barra, 0.3);
-      this.txt(cx, y, rotuloDaAcao('derrota', a), i === cursor ? COR.sel : COR.linha);
+      this.txt(cx, y, rotuloDaAcao('derrota', a, this.ctx.porta), i === cursor ? COR.sel : COR.linha);
     });
 
     // the hint under the window follows the device in use: the fire key confirms, as on every scoreboard of the game

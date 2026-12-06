@@ -153,7 +153,8 @@ export const TEMPESTADE = {
 /** §6.1–6.2 O véu, o lugar das coisas e a queda do letreiro. */
 export const ABERTURA = {
   veu: 1.2,
-  layout: { x: 192, titulo: 58, sub: 71, lista: [168, 178, 188, 198], desc: 208 },
+  // (06/12: a 5th place above the four, 158, for CONTINUAR · FASE N — only with a save; the four never move)
+  layout: { x: 192, titulo: 58, sub: 71, lista: [158, 168, 178, 188, 198], desc: 208 },
   letreiro: {
     t0: 3.0, yIni: -30, queima: 3.8, forma: 2.4, sobra: 2.5,
     molaY: { periodo: 0.9, amortecimento: 0.55 },
@@ -239,13 +240,19 @@ export const CORES_TEXTO = {
 } as const;
 
 /** §7.2 Os itens da lista. */
-export const ITEM = { comecar: 0, conducao: 1, arquivo: 2, config: 3 } as const;
+/** 06/12: CONTINUAR (`campanha.ts`) leads the list when there is a save — its name carries the stage (`nomeContinuar`). */
+export const ITEM = { comecar: 0, conducao: 1, arquivo: 2, config: 3, continuar: 4 } as const;
 /** CONFIGURAÇÕES entrou em 14/11 (bloco M1): a lista tem 4 linhas (3 sem a camada HD: o Arquivo sai, as outras ficam). */
 export const NOMES_ITENS = ['COMEÇAR', 'CONDUÇÃO', 'ARQUIVO DE CARTAS', 'CONFIGURAÇÕES'] as const;
+export const nomeContinuar = (fase: number): string => `CONTINUAR · FASE ${fase}`;
 
+/**
+ * 06/12, his call: the flap-the-whole-game mode left the game, and the world-decides mode took its name — *"não gosto da
+ * palavra diegética, ela pode se tornar legacy, pois a fase 1 representa e homenageia o antigo jogo Alien World"*.
+ * (The id stays `diegetico`: the saves, the records and the probes carry it.)
+ */
 export const CONDUCOES = [
-  { id: 'diegetico', nome: 'DIEGÉTICA', desc: 'a gravidade decide · recomendado', cor: 0x3ee0f0 },
-  { id: 'flap', nome: 'LEGACY', desc: 'flap sempre · score ×1.25', cor: 0xff8c1a },
+  { id: 'diegetico', nome: 'LEGACY', desc: 'a gravidade decide · recomendado', cor: 0x3ee0f0 },
   { id: 'free', nome: 'LIVRE', desc: 'voo livre sempre · acessível', cor: 0x17a6bd },
 ] as const;
 

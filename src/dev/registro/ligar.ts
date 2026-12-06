@@ -4,6 +4,7 @@ import { CartasScene } from '../../scenes/CartasScene.ts';
 import { mao } from '../../cartas.ts';
 import { estoque } from '../../estoqueEstrelas.ts';
 import { ehPartidaDeAtalho } from '../draftDevRegras.ts';
+import { tentativas } from '../../campanha.ts';
 import { RegistroLuta, rotuloDe, type CenaVista } from './RegistroLuta.ts';
 import { criarEnvio, type Envio } from './envio.ts';
 import { MontadorDeMesa, linhaDeGolpe, resultadoDaFase } from './linhas.ts';
@@ -45,6 +46,8 @@ interface CenaPlaytest extends CenaVista {
   registro: GanchoRegistro | null;
   sandbox: unknown;
   practice: boolean;
+  /** 06/12: the boss door this start resumes from (TRY FROM THE BOSS), or null */
+  porta: unknown;
   handling: string;
   shipId: string;
   lives: number;
@@ -77,6 +80,9 @@ function montar(sc: Phaser.Scene, envio: Envio | null): void {
     conducao: v.handling,
     nave: v.shipId,
     atalho: ehPartidaDeAtalho(sc.registry),
+    // 06/12: an attempt that starts at the boss door, and the run's attempts so far (`campanha.ts`)
+    porta: !!v.porta,
+    tentativas: tentativas(sc.registry),
     ...estado(),
   });
   v.registro = !gravar

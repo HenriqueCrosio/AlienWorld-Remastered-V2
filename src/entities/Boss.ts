@@ -5,6 +5,7 @@ import { BARRA_CHEFAO_Y, COLORS, GAME_WIDTH } from '../config';
 import type { Fx } from '../systems/Fx';
 import { Som, type Laco } from '../som/Som';
 import type { VozDoChefe } from '../som/regrasPresenca';
+import type { Ima } from '../flight/repulsao';
 import { explosaoDaQueda, montarPlumas, type Plumas } from '../f1/chefeF1';
 
 /**
@@ -102,6 +103,8 @@ export interface StageBoss {
   ritmoDoTiro?(): number;
   /** 25/11: `true` while the boss's DARK is on (the Beast's phase 3): the scene lifts the player's shots over it. */
   escuro?(): boolean;
+  /** 06/12: the edges' field in this fight, when it is not the stage's (`flight/repulsao.ts`; the Beast's is looser). Absent = the stage's. */
+  readonly ima?: Ima;
   /** quanto vale o acerto nos `targets` e na `cabeca` desenhada (a que vai cair: mais, não o dobro); ausente = 1 */
   readonly valeAlvo?: number;
   /**

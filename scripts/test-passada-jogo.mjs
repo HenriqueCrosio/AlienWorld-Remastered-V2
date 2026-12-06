@@ -1,5 +1,5 @@
 // STAGE 5's PASS IN THE GAME (04/12): the wall on the right; the edges that push back; the fast pack; the serpent into the eel; the blackout of the Guardian. (The alien ships were dropped on 05/12.)
-//   npm run dev, then  node scripts/test-passada-jogo.mjs [--porta 5173] [--so tiro|ima|investida|serpente|guardiao|urro|subida|rombo]
+//   npm run dev, then  node scripts/test-passada-jogo.mjs [--porta 5173] [--so tiro|ima|investida|serpente|guardiao|urro|subida|rombo|labio|besta|creditos|porta|continuar]
 // The 4th round (05/12): the Beast's roar at the blackout; the F1's climb, locked, behind a black cut; the breach as the way on.
 import { chromium } from 'playwright'; const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d); const porta = arg('--porta', '5173'), so = arg('--so', ''); let falhas = 0; const ok = (c, m, e) => { console.log(`${c ? '✔' : '✘'} ${m}${!c && e !== undefined ? `  ${JSON.stringify(e)}` : ''}`); if (!c) falhas++; };
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); const erros = [];
@@ -42,5 +42,93 @@ if (!so || so === 'subida') { // 4th round: THE F1's CLIMB — the controls take
 if (!so || so === 'rombo') { // 4th round: THE BREACH IS THE WAY ON — the arrow over it; the stage ends when the ship goes down it
   const p = await fase(3); const r = await p.evaluate(async () => { const g = window.__game, s = g.scene.getScene('Game'), esp = (ms) => new Promise((o) => setTimeout(o, ms)); s.damageShip = () => {}; s.abrirRombo({ x: 300, crista: 151, labio: null }); await esp(1500); const o = { seta: !!s.children.list.find((c) => c.texture?.key === 'setaDoRombo' && c.alpha > 0.9), fim: g.scene.isActive('Interlude3') }; s.ship.body.reset(300, 120); await esp(600); o.foraNaoEntra = !s.piloto; s.ship.body.reset(300, 162); await esp(120); o.entrou = !!s.piloto; const t0 = performance.now(); while (performance.now() - t0 < 4000 && !g.scene.isActive('Interlude3')) await esp(30); o.cena = g.scene.isActive('Interlude3') ? performance.now() - t0 : 0; return o; });
   ok(r.seta && !r.fim, 'the arrow over the breach, and the stage waits', r); ok(r.foraNaoEntra && r.entrou, 'over it nothing; down in it, the controls are taken', r); ok(r.cena > 800 && r.cena < 2500, 'it sinks in, and the hangar\'s cutscene comes', r.cena); await p.close();
+}
+if (!so || so === 'labio') { // 06/12 (the playtest, *"o problema do aro voltou"*): the game's lip lands on the eel's copy of it, pixel for pixel
+  const p = await chefe('serpenteA'); await p.waitForFunction(() => !!window.__game.scene.getScene('Game').boss.romboLabio, null, { timeout: 30000 }); const r = await p.evaluate(() => { const b = window.__game.scene.getScene('Game').boss, l = b.romboLabio; return { x: b.rombo.x, esq: Math.round(l.x - l.displayOriginX), pecas: b.arena.pecas().map((q) => q.x % 1) }; });
+  ok(r.esq === 140 && Number.isInteger(r.x), 'the hull stops with the lip on the eel\'s pixel (x 140): no 1-px ring through her smoke', r); await p.close();
+}
+if (!so || so === 'besta') { // 06/12 (his dodge over the Beast): in her fight the edges are a cushion, and the line is the MIDDLE of the walls' metal — holding a key, the ship rests by that line, never kicked back
+  const p = await chefe('besta1');
+  const mede = (tecla, teto) => p.evaluate(async (teto) => { const s = window.__game.scene.getScene('Game'), b = s.ship.body, M = s.moldura, D = [], F = []; for (let i = 0; i < 150; i++) { const x = s.ship.x; D.push(teto ? b.top - (14 + M.superficieTetoEm(x)) / 2 : (M.superficieChaoEm(x) + 216) / 2 - b.bottom); F.push(teto ? M.superficieTetoEm(x) - b.top : b.bottom - M.superficieChaoEm(x)); await new Promise((o) => requestAnimationFrame(o)); } return { min: +Math.min(...D).toFixed(1), max: +Math.max(...D).toFixed(1), noMetal: +Math.min(...F).toFixed(1) }; }, teto);
+  for (const [tecla, teto, nome, fundo] of [['ArrowUp', true, 'ceiling', 6], ['ArrowDown', false, 'floor', 10]]) {
+    await p.keyboard.down(tecla); await p.waitForTimeout(2200); const r = await mede(tecla, teto); await p.keyboard.up(tecla);
+    ok(r.max < 5 && r.min > -3 && r.noMetal > fundo, `the Beast, holding toward the ${nome}: the ship rests by the middle of the metal (${r.noMetal} px into it), no kick`, r);
+  }
+  await p.close();
+}
+if (!so || so === 'creditos') { // 06/12 (his playtest: after beating the game, every death sent him back to the credits): the end's result is shown ONCE
+  const p = await nova(''); await p.waitForFunction(() => window.__game?.scene?.isActive('Menu'), null, { timeout: 120000 });
+  const menu = () => p.evaluate(() => { const m = window.__game.scene.getScene('Menu'); return { ativo: window.__game.scene.isActive('Menu'), emResultado: m.emResultado, qual: m.qual }; });
+  await p.evaluate(() => window.__game.scene.getScene('Menu').scene.start('Menu', { resultado: { score: 1234, handling: 'diegetico', ensaio: true } })); // the final cutscene's hand-over (`ensaio`: records nothing)
+  await p.waitForFunction(() => window.__game.scene.isActive('Menu') && window.__game.scene.getScene('Menu').emResultado, null, { timeout: 60000 }); await p.evaluate(() => window.__game.scene.getScene('Menu').irParaResultado(30));
+  for (let i = 0; i < 40 && (await menu()).emResultado; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(250); }
+  const saiu = await menu(); await p.evaluate(() => window.__game.scene.getScene('Menu').scene.start('Game', { handling: 'diegetico' })); // the menu's start
+  await p.waitForFunction(() => { const g = window.__game.scene; if (g.isActive('Cartas')) { g.stop('Cartas'); g.resume('Game'); } return g.isActive('Game') && g.getScene('Game').ship?.active; }, null, { timeout: 120000 }); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const s = window.__game.scene.getScene('Game'); s.lives = 1; s.invulnerableUntil = 0; s.damageShip(); }); // the last life goes
+  await p.waitForFunction(() => window.__game.scene.isActive('Pausa'), null, { timeout: 30000 }); await p.waitForTimeout(2500);
+  for (let i = 0; i < 12 && !(await menu()).ativo; i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); } // the loss window's [ESC] MENU
+  await p.waitForTimeout(1200); const volta = await menu();
+  ok(!saiu.emResultado && volta.ativo && !volta.emResultado, 'beaten, then a new game lost: the loss window\'s MENU is the menu, not the end\'s result again', { saiu, volta }); await p.close();
+}
+// ─── 06/12: THE BOSS DOOR, THE CONTINUE, THE ATTEMPTS (spec 2026-12-06-checkpoint-continuar; him: "pode fazer o checkpoint na porta do chefão e o continuar, o placar conta as tentativas") ───
+const jogoDe = async (p) => { await p.waitForFunction(() => { const g = window.__game.scene; if (g.isActive('Cartas')) { g.stop('Cartas'); g.resume('Game'); } const s = g.getScene('Game'); if (s?.ship?.active) { s.invulnerableUntil = 1e12; } return g.isActive('Game') && s.ship?.active; }, null, { timeout: 120000, polling: 50 }); };
+const morrer = async (p) => { await p.evaluate(() => { const s = window.__game.scene.getScene('Game'); s.semDanoAte = 0; s.invulnerableUntil = 0; s.lives = 1; s.damageShip(); }); await p.waitForFunction(() => window.__game.scene.isActive('Pausa'), null, { timeout: 30000 }); await p.waitForTimeout(2600); };
+if (!so || so === 'porta') {
+  const p = await nova(''); await p.waitForFunction(() => window.__game?.scene?.isActive('Menu'), null, { timeout: 120000 }); await p.waitForTimeout(800);
+  await p.evaluate(() => { const g = window.__game; g.registry.set('tentativas', 0); g.scene.getScene('Menu').scene.start('Game', { stage: 2, handling: 'diegetico', ship: 'humana', score: 500 }); });
+  await jogoDe(p); await p.waitForTimeout(1200);
+  // the stage as it goes: a card won inside it, stars, points, no damage yet — then the clock reaches the door (the dev 5: bossTime − 1)
+  await p.evaluate(() => { const s = window.__game.scene.getScene('Game'), r = window.__game.registry; r.set('cartas', [...(r.get('cartas') ?? []), 'WPN_001']); r.set('estrelasEstoque', 4); s.pecas.pegas = 2; s.score += 300; s.cartas.saltouPara(s.director.bossTime); });
+  await p.keyboard.press('Digit5'); await p.waitForTimeout(600);
+  const porta = await p.evaluate(() => { const s = window.__game.scene.getScene('Game'), d = window.__game.registry.get('portaDoChefe'); return { d, total: s.totalScore(), bossTime: s.director.bossTime }; });
+  ok(porta.d && porta.d.fase === 2 && porta.d.mao.includes('WPN_001') && porta.d.estoque === 4 && porta.d.pegas === 2 && porta.d.semDano === true && porta.d.pontos >= 300, 'the door is kept 1 s before the boss: the hand, the stars, the points, the no-hit', porta);
+  await morrer(p);
+  const janela = await p.evaluate(() => window.__game.scene.getScene('Pausa').ctx);
+  ok(janela.tipo === 'derrota' && janela.porta === true, 'SHIP LOST after the door offers TRY FROM THE BOSS', janela);
+  await p.keyboard.press('Space'); // the cursor opens on it
+  await jogoDe(p); await p.waitForTimeout(400);
+  const chefe = await p.evaluate(() => { const s = window.__game.scene.getScene('Game'), r = window.__game.registry; return { elapsed: s.elapsed, porta: !!s.porta, vidas: s.lives, mao: r.get('cartas'), estoque: r.get('estrelasEstoque'), pegas: s.pecas.pegas, total: s.totalScore(), base: s.scoreBase, tentativas: r.get('tentativas'), semDano: !s.tookDamage, mesa: window.__game.scene.isActive('Cartas') }; });
+  ok(chefe.porta && chefe.elapsed >= porta.bossTime - 1 && chefe.elapsed < porta.bossTime + 1, 'TRY FROM THE BOSS: the stage resumes 1 s before its boss', chefe);
+  ok(chefe.vidas >= 3 && chefe.mao.includes('WPN_001') && chefe.estoque === 4 && chefe.pegas === 2 && chefe.semDano && !chefe.mesa, 'with full lives, the door\'s hand and stars, the no-hit — and the mid-stage table does not reopen', chefe);
+  ok(chefe.base === 500 && Math.abs(chefe.total - porta.d.pontos - 500) <= 15, 'the points of the door (the entry\'s, plus what the stage had won)', { total: chefe.total, porta: porta.d.pontos });
+  ok(chefe.tentativas === 1, 'and it counts one attempt', chefe.tentativas);
+  await p.waitForFunction(() => !!window.__game.scene.getScene('Game').boss, null, { timeout: 15000 }); ok(true, 'the boss comes');
+  await morrer(p);
+  ok((await p.evaluate(() => window.__game.scene.getScene('Pausa').ctx.porta)) === true, 'dying at the boss again: the door is still offered');
+  await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150); await p.keyboard.press('Space'); // TRY THE STAGE
+  await jogoDe(p); await p.waitForTimeout(400);
+  const fase = await p.evaluate(() => { const s = window.__game.scene.getScene('Game'), r = window.__game.registry; return { elapsed: s.elapsed, porta: r.get('portaDoChefe'), mao: r.get('cartas'), total: s.totalScore(), tentativas: r.get('tentativas') }; });
+  ok(fase.elapsed < 5 && !fase.porta && !fase.mao.includes('WPN_001') && fase.total >= 500 && fase.total < 560 && fase.tentativas === 2, 'TRY THE STAGE: its entry — the entry hand and points, the door forgotten, one more attempt', fase);
+  await morrer(p);
+  ok((await p.evaluate(() => window.__game.scene.getScene('Pausa').ctx.porta)) === false, 'and dying before the door again: TRY AGAIN, as it always was');
+  await p.close();
+}
+if (!so || so === 'continuar') {
+  const p = await nova(''); await p.waitForFunction(() => window.__game?.scene?.getScene('Menu')?.estado?.pronto, null, { timeout: 120000 });
+  const lista = async () => { await p.evaluate(() => window.__game.scene.getScene('Menu').pular()); await p.waitForTimeout(2500); return p.evaluate(() => { const m = window.__game.scene.getScene('Menu'); return { cursor: m.cursorMenu, lista: m.diagnostico().lista.map((o) => ({ texto: o.texto.replace(/[<>]/g, '').trim(), y: Math.round(o.y) })) }; }); };
+  await p.waitForTimeout(400); const sem = await lista();
+  ok(sem.lista.length === 4 && sem.lista[0].texto === 'COMEÇAR' && sem.lista.map((o) => o.y).join() === '168,178,188,198', 'no save: the list of always, in its places', sem);
+  const salvo = { v: 1, fase: 3, conducao: 'free', nave: 'humana', pontos: 4820, mao: ['WPN_001', 'EFF_004'], estoque: 2, ensinou: true, umUp: 3, modelo: 'jato', pintura: 'osso', tentativas: 5 };
+  await p.evaluate((s) => localStorage.setItem('alienworld:continuar', JSON.stringify(s)), salvo);
+  await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__game?.scene?.getScene('Menu')?.estado?.pronto, null, { timeout: 120000 }); await p.waitForTimeout(400);
+  const com = await lista();
+  ok(com.lista.length === 5 && com.lista[0].texto === 'CONTINUAR · FASE 3' && com.cursor === 0 && com.lista.map((o) => o.y).join() === '158,168,178,188,198', 'with a save: CONTINUAR · FASE 3 above the four, the cursor on it', com);
+  await p.keyboard.press('Enter');
+  await jogoDe(p); await p.waitForTimeout(500);
+  const jogo = await p.evaluate(() => { const s = window.__game.scene.getScene('Game'), r = window.__game.registry; return { fase: s.stage.id, conducao: s.handling, nave: s.shipId, base: s.scoreBase, mao: r.get('cartas'), estoque: r.get('estrelasEstoque'), vidas: s.lives, tentativas: r.get('tentativas'), modelo: r.get('modeloNave'), salvo: JSON.parse(localStorage.getItem('alienworld:continuar')) }; });
+  ok(jogo.fase === 3 && jogo.conducao === 'free' && jogo.nave === 'humana' && jogo.base === 4820 && jogo.modelo === 'jato', 'CONTINUAR: the stage, the run\'s handling, ship and entry score', jogo);
+  ok(jogo.mao.join() === 'WPN_001,EFF_004' && jogo.estoque === 2 && jogo.vidas === 4 && jogo.tentativas === 5, 'the hand, the stars, the pending 1-UP (4 lives), the attempts', jogo);
+  ok(jogo.salvo && jogo.salvo.fase === 3 && jogo.salvo.tentativas === 5 && jogo.salvo.mao.join() === 'WPN_001,EFF_004', 'and the stage entry writes the save again, the same', jogo.salvo);
+  // 06/12: the flap-the-whole-game mode left the game — a save and a remembered choice from before it fall back to LEGACY
+  await p.evaluate((s) => { localStorage.setItem('alienworld:continuar', JSON.stringify(s)); localStorage.setItem('alienworld:conducao', 'flap'); }, { ...salvo, conducao: 'flap' });
+  await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.__game?.scene?.getScene('Menu')?.estado?.pronto, null, { timeout: 120000 }); await p.waitForTimeout(400);
+  const antiga = await lista();
+  const lembrada = await p.evaluate(() => window.__game.scene.getScene('Menu').conducao);
+  ok(lembrada === 'diegetico' && antiga.lista.some((o) => o.texto === 'CONDUÇÃO: LEGACY'), 'a remembered "flap" opens the menu on LEGACY', { lembrada, lista: antiga.lista });
+  await p.keyboard.press('Enter');
+  await jogoDe(p); await p.waitForTimeout(500);
+  const velho = await p.evaluate(() => window.__game.scene.getScene('Game').handling);
+  ok(velho === 'diegetico', 'and a save with "flap" continues in LEGACY', velho);
+  await p.close();
 }
 ok(!erros.length, 'no errors', erros.slice(0, 3)); await browser.close(); console.log(falhas ? `\n${falhas} falha(s)` : '\ntudo certo'); process.exitCode = falhas ? 1 : 0;

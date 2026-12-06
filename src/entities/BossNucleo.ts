@@ -23,6 +23,7 @@ import { APERTO, ApertoDuplo, VAOS_Y, empurrar } from './guardiao/aperto';
 import { TetoQueSangra } from './guardiao/tetoSangra';
 import { SangueTeto } from './guardiao/sangueTeto';
 import type { Moldura } from '../systems/Moldura';
+import { REPULSAO_BESTA, type Ima } from '../flight/repulsao';
 
 /**
  * O CHEFÃO FINAL da Fase 4, em DUAS FORMAS (design do Henrique, 2026-07-19):
@@ -442,10 +443,11 @@ export class BossNucleo implements StageBoss {
       { x: BossNucleo.X_PARADA, y: BossNucleo.G_BASE_Y },
     );
     this.lava = new LavaGuardiao(scene, enemies, BossNucleo.ARENA_TOPO, BossNucleo.ARENA_BASE);
-    const qTranco = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tranco') : null;
+    // DEV only — calibrating by playing (22/11): `?tranco=B|C`, `?lavaVel=160` (px/s, every step) and `?lavaEntre=0.4`
+    // (s between pulses). Never in the player's build: they change the fight, and the fight is on the leaderboard.
+    const q = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+    const qTranco = q?.get('tranco');
     this.tranco = TRANCOS[qTranco === 'B' || qTranco === 'C' ? qTranco : 'A'];
-    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
-    // para calibrar jogando (22/11): `?lavaVel=160` (px/s, todos os degraus) e `?lavaEntre=0.4` (s entre pulsos)
     const qVel = Number(q?.get('lavaVel'));
     const qEntre = Number(q?.get('lavaEntre'));
     this.lavaVel = qVel > 0 ? [qVel, qVel, qVel] : BossNucleo.LAVA_VEL;
@@ -630,6 +632,11 @@ export class BossNucleo implements StageBoss {
 
   get armaTravada(): boolean {
     return this.travaTroca || (this.predador?.armaTravada ?? false);
+  }
+
+  /** 06/12: the Beast's fight has the looser edges (`REPULSAO_BESTA`: his dodge over her); the Guardian's keeps the stage's. */
+  get ima(): Ima | undefined {
+    return this.predador ? REPULSAO_BESTA : undefined;
   }
 
   private get body(): Phaser.Physics.Arcade.Body {

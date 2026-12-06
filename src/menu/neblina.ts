@@ -94,7 +94,7 @@ export function carregarNeblina(load: Phaser.Loader.LoaderPlugin): void {
 export function montarNeblina(ctx: ContextoCenario, estado: EstadoMenu, clarao: () => number): Peca | null {
   const { scene } = ctx;
   // `?neblina=nenhuma` (dev): the menu as it was, for comparing
-  if (new URLSearchParams(location.search).get('neblina') === 'nenhuma') return null;
+  if (import.meta.env?.DEV && new URLSearchParams(location.search).get('neblina') === 'nenhuma') return null;
   if (!(scene.game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return null;
   if (!['menu-neblina-mapa', 'menu-neblina-luz', 'menu-neblina-ruido'].every((c) => scene.textures.exists(c))) {
     console.warn('[menu] os mapas da neblina não chegaram — o menu abre sem ela');
@@ -111,7 +111,7 @@ export function montarNeblina(ctx: ContextoCenario, estado: EstadoMenu, clarao: 
     uClarao: { type: '1f', value: 0 },
     uLuz: { type: '1f', value: N.forcaLuz },
     // `?neblinaDebug` (dev): R density, G noise, B light
-    uDebug: { type: '1f', value: new URLSearchParams(location.search).has('neblinaDebug') ? 1 : 0 },
+    uDebug: { type: '1f', value: import.meta.env?.DEV && new URLSearchParams(location.search).has('neblinaDebug') ? 1 : 0 },
     uCorEsc: { type: '3f', value: rgb(N.corEscura) },
     uCorClara: { type: '3f', value: rgb(N.corClara) },
     uCorLuz: { type: '3f', value: rgb(N.corLuz) },

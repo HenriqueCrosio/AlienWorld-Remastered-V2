@@ -72,8 +72,9 @@ const mascara = await page.evaluate(async (nomes) => {
     }
     return out;
   }
-  // the soundtrack as the game plays it (the file × Music.VOLUME 0.45)
-  const bruto = await (await fetch('/audio/stage1.mp3')).arrayBuffer();
+  // the soundtrack as the game plays it (the file × Music.VOLUME 0.45). 06/12: the July `stage1.mp3` was deleted (the game
+  // had not played it since his soundtrack, 19/11) — the reference is now his F1 track
+  const bruto = await (await fetch('/audio/trilha/f1.ogg')).arrayBuffer();
   const mus = await ctx.decodeAudioData(bruto);
   const ini = Math.floor(mus.length * 0.2);
   const trecho = mus.getChannelData(0).slice(ini, ini + mus.sampleRate * 40).map((v) => v * 0.45);

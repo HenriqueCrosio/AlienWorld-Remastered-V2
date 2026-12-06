@@ -12,7 +12,8 @@ import type { Campo } from '../preferencias.ts';
 /** Where the pause opened. `menu` = the SETTINGS opened from the main menu (no pause list, straight to the big window). */
 /** `derrota` = the SHIP LOST window (15/11, block M3): the scoreboard of a death over the frozen stage, no way back. */
 export type TipoPausa = 'fase' | 'cutscene' | 'escolha' | 'menu' | 'derrota';
-export type Acao = 'continuar' | 'reiniciar' | 'pular' | 'config' | 'sair';
+/** `chefe` = TRY FROM THE BOSS (06/12): only on SHIP LOST after the boss door (`campanha.ts`). */
+export type Acao = 'continuar' | 'reiniciar' | 'chefe' | 'pular' | 'config' | 'sair';
 
 /** Restarting a cutscene makes no sense (it gets SKIP); the card table and the hangar are choices (neither). */
 export const LINHAS: Record<Exclude<TipoPausa, 'menu'>, readonly Acao[]> = {
@@ -21,16 +22,26 @@ export const LINHAS: Record<Exclude<TipoPausa, 'menu'>, readonly Acao[]> = {
   escolha: ['continuar', 'config', 'sair'],
   derrota: ['reiniciar', 'config', 'sair'],
 };
+/**
+ * SHIP LOST after the BOSS DOOR (06/12, spec `2026-12-06-checkpoint-continuar-design.md`; him: *"pode fazer o checkpoint na porta do
+ * chefão"*): the boss first (the cursor on it), the stage's entry second.
+ */
+export const LINHAS_DERROTA_PORTA: readonly Acao[] = ['chefe', 'reiniciar', 'config', 'sair'];
+/** The lines of a window: the death's depend on a reached door. */
+export const linhasDe = (ctx: Pick<Contexto, 'tipo' | 'porta'>): readonly Acao[] =>
+  ctx.tipo === 'menu' ? [] : ctx.tipo === 'derrota' && ctx.porta ? LINHAS_DERROTA_PORTA : LINHAS[ctx.tipo];
 
 export const ROTULO: Record<Acao, string> = {
   continuar: 'CONTINUAR',
   reiniciar: 'REINICIAR A FASE',
+  chefe: 'TENTAR DO CHEFÃO',
   pular: 'PULAR A CENA',
   config: 'CONFIGURAÇÕES',
   sair: 'SAIR PARA O MENU',
 };
-/** The label of a line where it is shown: after a death, RESTART reads TRY AGAIN. */
-export const rotuloDaAcao = (tipo: TipoPausa, a: Acao): string => (tipo === 'derrota' && a === 'reiniciar' ? 'TENTAR DE NOVO' : ROTULO[a]);
+/** The label of a line where it is shown: after a death, RESTART reads TRY AGAIN — or TRY THE STAGE, beside TRY FROM THE BOSS. */
+export const rotuloDaAcao = (tipo: TipoPausa, a: Acao, porta = false): string =>
+  tipo === 'derrota' && a === 'reiniciar' ? (porta ? 'TENTAR A FASE' : 'TENTAR DE NOVO') : ROTULO[a];
 
 export type Aba = 'audio' | 'controles' | 'video' | 'jogo';
 export const ROTULO_ABA: Record<Aba, string> = { audio: 'ÁUDIO', controles: 'CONTROLES', video: 'VÍDEO', jogo: 'JOGO' };
@@ -97,11 +108,11 @@ export const DERROTA = {
   /** ms of the veil and of the window coming in (none with reduced motion) */
   entra: 180,
 } as const;
-export function layoutDerrota(temMedalha: boolean): { h: number; titulo: number; sub: number; regua1: number; pontos: number; recorde: number; medalha: number | null; regua2: number; linhas: number[] } {
+export function layoutDerrota(temMedalha: boolean, n = LINHAS.derrota.length): { h: number; titulo: number; sub: number; regua1: number; pontos: number; recorde: number; medalha: number | null; regua2: number; linhas: number[] } {
   const recorde = 53;
   const ultima = temMedalha ? recorde + 13 : recorde;
   const regua2 = ultima + 9;
-  const linhas = LINHAS.derrota.map((_, i) => regua2 + 11 + i * JANELA.pequena.hLinha);
+  const linhas = Array.from({ length: n }, (_, i) => regua2 + 11 + i * JANELA.pequena.hLinha);
   return { h: linhas[linhas.length - 1] + 12, titulo: 13, sub: 24, regua1: 31, pontos: 41, recorde, medalha: temMedalha ? ultima : null, regua2, linhas };
 }
 
@@ -120,7 +131,7 @@ export type Efeito =
   | { tipo: 'nada' }
   /** close the window and resume what was underneath */
   | { tipo: 'fechar' }
-  | { tipo: 'acao'; acao: 'reiniciar' | 'pular' | 'sair' }
+  | { tipo: 'acao'; acao: 'reiniciar' | 'chefe' | 'pular' | 'sair' }
   | { tipo: 'mudar'; linha: Campo | 'telaCheia'; d: -1 | 1 }
   /** both devices back to the factory profile */
   | { tipo: 'restaurar' };
@@ -130,6 +141,8 @@ export interface Contexto {
   zerou: boolean;
   /** a controller is connected: its column of the remap table can be captured */
   temControle?: boolean;
+  /** SHIP LOST after the boss door: TRY FROM THE BOSS is offered */
+  porta?: boolean;
 }
 
 const NADA: Efeito = { tipo: 'nada' };
@@ -148,7 +161,7 @@ export function fimDaCaptura(e: Estado): Estado {
 export function passo(e: Estado, t: Tecla, ctx: Contexto): { estado: Estado; efeito: Efeito } {
   if (e.tela === 'lista') {
     if (ctx.tipo === 'menu') return { estado: e, efeito: { tipo: 'fechar' } };
-    const linhas = LINHAS[ctx.tipo];
+    const linhas = linhasDe(ctx);
     if (t === 'cima' || t === 'baixo') return { estado: { tela: 'lista', cursor: roda(e.cursor + (t === 'cima' ? -1 : 1), linhas.length) }, efeito: NADA };
     // after a death there is nothing to go back to: ESC leaves for the menu
     if (t === 'esc') return { estado: e, efeito: ctx.tipo === 'derrota' ? { tipo: 'acao', acao: 'sair' } : { tipo: 'fechar' } };
@@ -158,7 +171,7 @@ export function passo(e: Estado, t: Tecla, ctx: Contexto): { estado: Estado; efe
     if (acao === 'config') return { estado: { tela: 'config', aba: 0, linha: 0, coluna: 0 }, efeito: NADA };
     if (acao === 'pular') return { estado: e, efeito: { tipo: 'acao', acao: 'pular' } };
     // ... and no run to throw away: TRY AGAIN and QUIT do not ask
-    if (ctx.tipo === 'derrota') return { estado: e, efeito: { tipo: 'acao', acao } };
+    if (ctx.tipo === 'derrota' || acao === 'chefe') return { estado: e, efeito: { tipo: 'acao', acao } };
     // restart and quit throw the run away: they ask first, the cursor on NO
     return { estado: { tela: 'confirma', acao, sim: false }, efeito: NADA };
   }
@@ -166,7 +179,7 @@ export function passo(e: Estado, t: Tecla, ctx: Contexto): { estado: Estado; efe
   if (e.tela === 'confirma') {
     const volta: Estado = e.de
       ? { tela: 'config', aba: e.de.aba, linha: e.de.linha, coluna: 0 }
-      : { tela: 'lista', cursor: ctx.tipo === 'menu' || e.acao === 'restaurar' ? 0 : Math.max(0, LINHAS[ctx.tipo].indexOf(e.acao)) };
+      : { tela: 'lista', cursor: ctx.tipo === 'menu' || e.acao === 'restaurar' ? 0 : Math.max(0, linhasDe(ctx).indexOf(e.acao)) };
     if (t === 'esc') return { estado: volta, efeito: NADA };
     if (t === 'ok') {
       if (!e.sim) return { estado: volta, efeito: NADA };
@@ -190,7 +203,7 @@ export function passo(e: Estado, t: Tecla, ctx: Contexto): { estado: Estado; efe
   if (t === 'abaProx') return trocaAba(1);
   if (t === 'esc') {
     if (ctx.tipo === 'menu') return { estado: e, efeito: { tipo: 'fechar' } };
-    return { estado: { tela: 'lista', cursor: LINHAS[ctx.tipo].indexOf('config') }, efeito: NADA };
+    return { estado: { tela: 'lista', cursor: linhasDe(ctx).indexOf('config') }, efeito: NADA };
   }
   if (t === 'cima') return { estado: aqui(Math.max(-1, e.linha - 1)), efeito: NADA };
   if (t === 'baixo') return { estado: aqui(Math.min(linhas.length - 1, e.linha + 1)), efeito: NADA };
