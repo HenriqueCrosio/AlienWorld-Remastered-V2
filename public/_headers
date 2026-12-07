@@ -1,0 +1,4 @@
+# Cloudflare Pages: only the Ginga may frame the game. The game's SDK trusts the first page that says "ola"
+# (src/plataforma/ginga.ts), so this header is what keeps any other site from embedding it and posting fake matches.
+/*
+  Content-Security-Policy: frame-ancestors https://ginga-jogos.vercel.app
