@@ -16,14 +16,28 @@ sprite que se desfaz nos próprios pixels).
 
 ### A frase de arranque da próxima sessão
 
-> **"Leia o 🧭 do `docs/HANDOFF.md`, o `docs/CONTEXTO-REBALANCEAMENTO.md` (as leis de trabalho, §1) e o START
-> `plans/2026-12-05-playtest-START.md`. Em 05/12 o rebalanceamento FECHOU (a etapa 5, a passada geral dele pelas fases,
-> em quatro rodadas) e foi juntado ao `main` (`060bf980`, empurrado). Agora: o playtest humano de todas as fases."**
+> **"Leia o 🧭 do `docs/HANDOFF.md`. Em 07/12 o roadmap 1–6 do Alien World FECHOU: o jogo está no ar pela Ginga
+> (`https://ginga-jogos.vercel.app`, o jogo em `https://alien-world-remastered.pages.dev`). Do jogo sobram o fps numa GPU
+> integrada fraca e as dívidas pequenas logo abaixo."**
+>
+> ⚠️ **O SITE (a Ginga) é OUTRA PASTA E OUTRO REPOSITÓRIO:** `C:\Users\Henrique\Documents\Projetos folder\ginga`. Para trabalhar no site, abra o Claude Code LÁ (não
+> aqui): o `CLAUDE.md` de lá e o roadmap dele, `docs/ROADMAP.md`, dizem o estado e o que falta; os guias em Word ficam em
+> `docs/guia/`. Aqui fica o JOGO.
+>
+> 📍 **07/12 — O ALIEN WORLD NO AR PELA GINGA, E O SITE GANHOU ROSTO.** A publicação (Vercel + Cloudflare Pages + o
+> Supabase em São Paulo) e a conferência com uma partida real; ele jogou no ar com uma conta Google secundária e o admin
+> entrou (*"O painel admin entrou perfeitamente"*). Do teste dele, 3 consertos: o teclado na tela cheia do site e a
+> trilha que seguia pelo site depois de sair do jogo (os dois no site), e **a bomba padrão do SHIFT para o Q** (as Teclas
+> de Aderência do Windows; ele: *"Pode deixar o padrão no Q"*; aqui, `29c1c59c`, publicado). Depois, no site: a mascote
+> **Brasa** (uma raposa), o banner dela na casa, "Jogos" no lugar de "Loja", a crítica do site aplicada (o fim da
+> partida no palco, o placar que puxa de volta, a busca) e o banner vivo pelo método do `CENARIO-VIVO.md` deste
+> repositório (a luz aconchegante, mariposas, vaga-lumes, pétalas, a raposa que desperta sonolenta). Tudo no
+> `docs/ROADMAP.md` da Ginga.
 >
 > ✅ **05/12, o commit do rebalanceamento: o `feat/cartas-preview` JUNTADO AO `main`** (ele: *"Pode juntar o feat com a
 > main"*): o merge `060bf980` (`--no-ff`, como as Fatias 6–9; 332 commits de 28/09 a 05/12), os dois branches iguais e
 > empurrados.
-> ⏭️ **A PRÓXIMA SESSÃO: O PLAYTEST HUMANO DE TODAS AS FASES** (linha 4 da tabela; a ordem dele de 27/11: *o commit do
+> ✅ ~~**A PRÓXIMA SESSÃO: O PLAYTEST HUMANO DE TODAS AS FASES**~~ (jogado em 06/12; linha 4 da tabela; a ordem dele de 27/11: *o commit do
 > rebalanceamento → a calibragem do visual → o playtest de todas as fases → o placar → o deploy*; a calibragem foi
 > absorvida em 01/12): ele joga a campanha de verdade, do menu, sem atalho; registrar o que ele disser, letra por letra,
 > antes de propor. **05/12, definido com ele** (as respostas no START `plans/2026-12-05-playtest-START.md`): só ele, na
@@ -2466,8 +2480,8 @@ de mudar. Balancear contra arte provisória é pagar duas vezes — a Fase 2 já
 | 2 | **Calibragem** do passe visual | ✅ **ABSORVIDA (01/12, decisão dele)** — nunca rodou como etapa própria; a lista dela foi feita dentro de outros blocos: o halo dos tiros (julho, a armadilha 35), a Atmosfera no menu (bloco E, 20/10, `9ef1347c`), os fades e pulsos do menu (o menu refeito nos blocos E, G e I), as explosões (refeitas no bloco I, 09–13/11), as bordas da F4 (os testes jogados da Fatia 7 e do polimento). **As sobras:** o hitstop de 150 ms e os véus pretos ficam como estão (ele, 05/12: *"não incomoda"*); o fps numa GPU integrada fraca → antes do deploy (6) |
 | 3 | **Balanceamento** (colisões, explosões, armas e naves) | ✅ **O REBALANCEAMENTO FECHOU (21/11–05/12, START `plans/2026-11-21-rebalanceamento-START.md`), frentes 0–5.** Frente 0, as lutas dos chefões: ✅ FECHOU 26/11 — a Capitânia (21/11), o Guardião na coleira (23/11), a Besta refeita (26/11), a medição das lutas (26/11, a folha-base `folhas/2026-11-26/medicao/`); o K sem cartas em pausa. **27/11, a ordem nova dele** (START `plans/2026-11-27-rebalanceamento-etapas-START.md`): ✅ 1 as cartas → ✅ 2 as hitboxes → ✅ 3 popular as fases (28/11) → ✅ 4 o draft e os números (o catálogo enxuto 28/11, o draft 29/11; 01/12: o draft de dev, o Explosivo no chefão, a Sobrecarga e o Drone, o coração, a moldura de evolução, as fases populadas — aprovada jogando, `67002a5b`) → ✅ 4b o rumo do chefão (o teto 29/11; o caminho A, a aranha na arena do golfinho 30/11) → ✅ 5 a passada dele (04–05/12, quatro rodadas, aprovada jogando; `7ffcceae`, spec `specs/2026-12-04-passada-etapa5-design.md`). ✅ o commit do rebalanceamento: o branch juntado ao `main` (`060bf980`, 05/12) |
 | 4 | **Playtest humano de TODAS as fases** | ✅ **06/12, JOGADO** (`folhas/2026-12-06/playtest/`) e, do que ele achou, os consertos (o aro, a Besta, os créditos), o CHECKPOINT (a porta do chefão, o CONTINUAR, as tentativas), a LIMPEZA da build final, as conduções (LEGACY e LIVRE; o flap em tudo saiu) e os 2 mp3 de julho apagados — o 📍 06/12 do topo. Commitado e juntado ao `main` (`2be8965c`, empurrado) |
-| 5 | **Placar online** | 🔄 **Virou a GINGA** (05–06/12, o site estilo Steam dele; chamou-se Brasa até 06/12 — ele: *"Vamos de ginga"*; pasta `Projetos folder/ginga`): Next.js + Supabase + Prisma; subprojetos A fundação → B contas (login Google) → C placar + o contrato da partida → D reviews → E admin. **✅ O A FECHADO (06/12):** o AW final dentro dela, ele: *"o jogo no 3000 ficou ótimo"*. **✅ B, C, D e E PRONTOS (06–07/12, delegado — as decisões de cada spec de lá esperam o veredito dele):** contas, placar + o SDK (o AW ligado, `src/plataforma/`), avaliações, o painel do admin. 🔒 Para publicar: as ligações dele, em ordem, no `docs/PUBLICAR.md` da Ginga |
-| 6 | **Deploy** | 🔄 **NO AR (07/12)** pela Ginga: o jogo em `https://alien-world-remastered.pages.dev` (Cloudflare Pages, deste branch `feat/cartas-preview`, com o `public/_headers` — só a Ginga o emoldura), o site em `https://ginga-jogos.vercel.app`, o banco em São Paulo (ele se muda para o Brasil; 99% dos jogadores de lá). O registro no `docs/PUBLICAR.md` da Ginga. **Falta:** a partida jogada por ele no ar (o login Google → jogar → o placar); medir o fps numa GPU integrada fraca (a sobra da calibragem: o halo da Atmosfera lê 49 amostras por pixel em todo quadro de jogo). Para republicar o jogo: `npm run build` e `npx wrangler pages deploy dist --project-name alien-world-remastered --branch main` |
+| 5 | **Placar online** | ✅ ~~**NO AR (07/12) — virou a GINGA**~~ (o site estilo Steam dele; chamou-se Brasa até 06/12 — ele: *"Vamos de ginga"*; pasta `Projetos folder/ginga`, repositório próprio): Next.js + Supabase + Prisma; os cinco subprojetos A fundação, B contas, C placar + o contrato da partida (o SDK `ginga/1`; o AW ligado em `src/plataforma/`), D avaliações e E admin, prontos e publicados. As decisões B–E de lá seguem esperando o veredito dele. O estado vivo do site: o `docs/ROADMAP.md` da Ginga |
+| 6 | **Deploy** | ✅ ~~**NO AR (07/12)** pela Ginga~~: o jogo em `https://alien-world-remastered.pages.dev` (Cloudflare Pages, deste branch `feat/cartas-preview`, com o `public/_headers` — só a Ginga o emoldura), o site em `https://ginga-jogos.vercel.app`, o banco em São Paulo. ✅ ~~A partida jogada por ele no ar~~ (07/12, uma conta Google secundária; os consertos do teste dele: a tela cheia, a trilha, a bomba no Q `29c1c59c`). **Sobra:** medir o fps numa GPU integrada fraca (a sobra da calibragem: o halo da Atmosfera lê 49 amostras por pixel em todo quadro de jogo). Para republicar o jogo: `npm run build` e `npx wrangler pages deploy dist --project-name alien-world-remastered --branch main` |
 | 7 | **Polimento e dívidas** (lista abaixo) | ✅ **Os blocos A–J, S e M; o SOM (as 8 folhas, a trilha dele, o passe de mixagem, o fim do jogo); a REVISÃO dele (20/11); o F (21/11); depois, o som vivo (03/12) e as cutscenes vivas (04/12).** Sobram as dívidas pequenas do topo do 🧭. Registro: **adiantado a pedido dele (14/10):** a análise de F1–F4 + cutscenes tem 16 itens (`folhas/2026-10-14/polimento/`). ✅ 15/10 os blocos A (itens 1, 2, 3, 5 e a costela) e B (o esfíncter preso ao tecido + o item 4). ✅ 17/10 o bloco C (o rabo colossal, o primeiro plano da F4, os itens 7, 8 e 2b, o rabo em 45s, os itens 10 e 16; o 15 descartado), commitado e empurrado. Segue o roadmap em blocos D–J do 🧭 (D ✅ 19/10, E ✅ 20/10; próximo: F, START `plans/2026-10-19-blocos-f-a-j-START.md`). Registro do C: `plans/2026-10-15-polimento-START.md` |
 | — | Modo Sobrevivência (Legacy) · Mobile/touch | 💤 depois de tudo, ou nunca (mobile: decisão *desktop primeiro*) |
 
