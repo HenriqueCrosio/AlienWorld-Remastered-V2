@@ -22,7 +22,7 @@ ok(mapaTecladoValido({ tiro: 'SPACE', bomba: 'SHIFT', dash: 'E', flare: 'F', mis
 // the swap
 {
   const m = trocar(TECLADO_FABRICA.padrao, 'tiro', 'K');
-  ok(m.tiro === 'K' && m.bomba === 'SHIFT' && TECLADO_FABRICA.padrao.tiro === 'SPACE', 'a free key: only that action changes (the factory map is untouched)');
+  ok(m.tiro === 'K' && m.bomba === 'Q' && TECLADO_FABRICA.padrao.tiro === 'SPACE', 'a free key: only that action changes (the factory map is untouched)');
   const t = trocar(TECLADO_FABRICA.padrao, 'tiro', 'E');
   ok(t.tiro === 'E' && t.dash === 'SPACE' && unicos(t), 'a key that was another action\'s: the two swap');
   ok(JSON.stringify(trocar(TECLADO_FABRICA.padrao, 'tiro', 'SPACE')) === JSON.stringify(TECLADO_FABRICA.padrao), 'the same key again changes nothing');

@@ -3600,7 +3600,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * A BOMBA (Shift / X) — 3 por vida (GDD §5). Ela cobra pelo estoque: acabou, acabou até perder a vida.
+   * A BOMBA (Q / X) — 3 por vida (GDD §5). Ela cobra pelo estoque: acabou, acabou até perder a vida.
    *
    * Desde 03/10 é a BOMBA DE QUEDA (spec `2026-10-03-bomba-de-queda-design.md`): um objeto que cai em parábola na
    * atmosfera e é arremessado no vácuo (`Bombas`). A de pânico (a limpa-tela de antes) SAIU em 29/11, a pedido dele:

@@ -3,8 +3,10 @@
  * desenho dos "action maps" das engines. As ações moram na MÃO ESQUERDA e valem igual para quem move no WASD ou nas
  * setas; os dois layouts mudam só o movimento.
  *
- * Sem Phaser (o teste roda em node): as teclas são os NOMES do `Phaser.Input.Keyboard.KeyCodes`. O Phaser não separa
- * o Shift esquerdo do direito — e é isso que queremos (a bomba vale nos dois lados).
+ * Sem Phaser (o teste roda em node): as teclas são os NOMES do `Phaser.Input.Keyboard.KeyCodes`.
+ *
+ * ⚠️ O SHIFT NÃO É TECLA DE FÁBRICA (07/12): cinco Shifts seguidos abrem o aviso das Teclas de Aderência do Windows, que
+ * tira o teclado do jogo — e nenhuma página consegue bloquear. Quem quiser ainda o escolhe no menu de controles.
  *
  * ⚠️ NENHUM PERFIL USA CTRL: Ctrl+W fecha a aba e nenhuma página consegue bloquear. No WASD, segurar W e apertar a
  * bomba fecharia o jogo (a repetição do W chega como Ctrl+W).
@@ -29,9 +31,9 @@ const MOVIMENTO = {
 } as const;
 
 export const PERFIS: Record<Perfil, Mapa> = {
-  // Espaço no polegar, Shift no mindinho (os dois lados), E no indicador. (O FLARE no F e o MÍSSIL no Q / V saíram com
-  // as cartas em 28/11.)
-  padrao: { ...MOVIMENTO, tiro: ['SPACE'], bomba: ['SHIFT'], dash: ['E'] },
+  // Espaço no polegar, Q e E dos dois lados do W (a bomba no Q desde 07/12 — era o Shift, ver acima). (O FLARE no F e o
+  // MÍSSIL no Q / V saíram com as cartas em 28/11.)
+  padrao: { ...MOVIMENTO, tiro: ['SPACE'], bomba: ['Q'], dash: ['E'] },
   // O old school do shmup (Z atira, X bomba) — *"para quem quer ter o prazer de jogar x/z"* (03/10).
   classico: { ...MOVIMENTO, tiro: ['Z'], bomba: ['X'], dash: ['C'] },
 };

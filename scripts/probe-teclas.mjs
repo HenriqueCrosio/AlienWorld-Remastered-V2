@@ -84,13 +84,13 @@ await page.waitForTimeout(40);
 const vyFlap = await cena(() => window.__game.scene.getScene('Game').ship.body.velocity.y);
 conferir(vyFlap < -100, 'F1: o W faz o flap', vyFlap);
 
-// ── 2. Shift solta a bomba ──
+// ── 2. Q solta a bomba (07/12: era o Shift) ──
 await fase(2);
 const bombas0 = await cena(() => window.__game.scene.getScene('Game').bombs);
-await page.keyboard.press('Shift');
+await page.keyboard.press('KeyQ');
 await page.waitForTimeout(150);
 const bombas1 = await cena(() => window.__game.scene.getScene('Game').bombs);
-conferir(bombas1 === bombas0 - 1, 'Shift solta uma bomba', { bombas0, bombas1 });
+conferir(bombas1 === bombas0 - 1, 'Q solta uma bomba', { bombas0, bombas1 });
 
 // ── 3. E parado: dash para a FRENTE (28/11: o flare do F saiu com a carta) ──
 await fase(2, ['MOV_003']);

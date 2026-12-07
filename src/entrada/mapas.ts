@@ -21,7 +21,9 @@ export type PerfilControle = 'moderno' | 'arcade';
 
 /** The two keyboard profiles of 03/10 (`src/controles.ts` builds its full maps from these). */
 export const TECLADO_FABRICA: Record<PerfilTeclado, MapaTeclado> = {
-  padrao: { tiro: 'SPACE', bomba: 'SHIFT', dash: 'E' },
+  // 07/12: the bomb left the SHIFT — five Shifts in a row open Windows' Sticky Keys prompt, which takes the keyboard from
+  // the game, and no page can block it (he: "Pode deixar o padrão no Q, caso não curtam, eles mesmo mudam").
+  padrao: { tiro: 'SPACE', bomba: 'Q', dash: 'E' },
   classico: { tiro: 'Z', bomba: 'X', dash: 'C' },
 };
 

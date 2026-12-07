@@ -11,7 +11,7 @@ export interface InputState {
   flapPressed: boolean;
   /** TIRO segurado (Espaço no padrão, Z no clássico). Manual nas duas conduções desde 03/10. */
   firing: boolean;
-  /** BOMBA (Shift / X): true apenas no frame em que a tecla desceu. A cena decide se gasta. */
+  /** BOMBA (Q / X): true apenas no frame em que a tecla desceu. A cena decide se gasta. */
   bombPressed: boolean;
   /** DASH (E / C): borda. Quem decide se sai é a carta (`Dash`). */
   dashPressed: boolean;

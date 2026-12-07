@@ -70,7 +70,7 @@ ok(forcaClaroes(PADRAO) === 1 && forcaClaroes({ ...PADRAO, reduzirClaroes: true 
   let p = ler(g);
   ok(igual(mapaTecladoDe(p), TECLADO_FABRICA.padrao) && igual(mapaControleDe(p), CONTROLE_FABRICA.moderno), 'the maps in force are the factory ones');
   p = remapear(g, p, 'teclado', 'tiro', 'K');
-  ok(p.teclas === 'personalizado' && p.mapaTeclado.tiro === 'K' && mapaTecladoDe(p).bomba === 'SHIFT', 'a remapped key makes the profile PERSONALIZADO');
+  ok(p.teclas === 'personalizado' && p.mapaTeclado.tiro === 'K' && mapaTecladoDe(p).bomba === 'Q', 'a remapped key makes the profile PERSONALIZADO');
   ok(!g.m.has('aw.teclas') && ler(g).mapaTeclado.tiro === 'K', 'recorded; the old key is not touched by a custom map');
   p = remapear(g, p, 'teclado', 'dash', 'K');
   ok(mapaTecladoDe(p).dash === 'K' && mapaTecladoDe(p).tiro === 'E', 'a key already in use swaps with its action');

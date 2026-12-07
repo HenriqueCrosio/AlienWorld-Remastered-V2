@@ -62,9 +62,9 @@ await page.evaluate(() => {
 });
 // K — detona. Segurar alguns frames: `press()` desce e sobe a tecla dentro do MESMO frame
 // do navegador, e o JustDown do Phaser (lido no update seguinte) nunca a vê descida.
-await page.keyboard.down('Shift');
+await page.keyboard.down('KeyQ');
 await page.waitForTimeout(120);
-await page.keyboard.up('Shift');
+await page.keyboard.up('KeyQ');
 await page.waitForTimeout(250);
 
 const depois = await page.evaluate(() => {
@@ -98,9 +98,9 @@ await page.evaluate(() => {
   const scene = window.__game.scene.getScene('Game');
   scene.invulnerableUntil = scene.time.now + 2000;
 });
-await page.keyboard.down('Shift');
+await page.keyboard.down('KeyQ');
 await page.waitForTimeout(120);
-await page.keyboard.up('Shift');
+await page.keyboard.up('KeyQ');
 await page.waitForTimeout(250);
 const estoque = await page.evaluate(() => window.__game.scene.getScene('Game').bombs);
 ok(estoque === 1, `a segunda bomba saiu do estoque (${estoque})`);

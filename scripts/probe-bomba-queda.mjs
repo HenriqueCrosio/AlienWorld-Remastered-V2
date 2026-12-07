@@ -65,13 +65,13 @@ await cena(() => {
   t.body.setVelocity(0, 0);
   window.__torreta = t;
 });
-await page.keyboard.press('Shift');
+await page.keyboard.press('KeyQ');
 await page.waitForTimeout(60);
 const f1a = await estado();
 // (120 ms, não 250: com a espoleta de 29/11 ela explode PERTO da torreta, antes do chão)
 await page.waitForTimeout(120);
 const f1b = await estado();
-conferir(f1a.zona === 'atmosfera' && f1a.bombas === 2 && f1a.noAr === 1, 'F1: Shift solta UMA bomba e o estoque cai 1', f1a);
+conferir(f1a.zona === 'atmosfera' && f1a.bombas === 2 && f1a.noAr === 1, 'F1: Q solta UMA bomba e o estoque cai 1', f1a);
 conferir(f1b.pos && f1a.pos && f1b.pos.y > f1a.pos.y + 4, 'F1: a bomba CAI (desce em parábola)', { antes: f1a.pos, depois: f1b.pos });
 await page.waitForTimeout(1200);
 const f1c = await estado();
@@ -80,7 +80,7 @@ conferir(f1c.noAr === 0 && !torreta, 'F1: ela explode no chão/na torreta, e a t
 
 // ── 2. VÁCUO (F2): arremessada para a frente, reta, explode no pavio ──
 await fase(2, 108);
-await page.keyboard.press('Shift');
+await page.keyboard.press('KeyQ');
 await page.waitForTimeout(60);
 const v0 = await estado();
 await page.waitForTimeout(300);
@@ -107,7 +107,7 @@ await cena(() => {
   d.setData('baseY', 108);
   window.__drone = d;
 });
-await page.keyboard.press('Shift');
+await page.keyboard.press('KeyQ');
 await page.waitForTimeout(700);
 const contato = await cena(() => ({ noAr: window.__game.scene.getScene('Game').bombas.quantas, drone: window.__drone.active }));
 conferir(contato.noAr === 0 && !contato.drone, 'contato: o drone no caminho detona a bomba (antes do pavio) e morre', contato);
@@ -125,7 +125,7 @@ await cena(() => {
   window.__drone = d;
   window.__folga = { top: d.body.top, bottom: d.body.bottom };
 });
-await page.keyboard.press('Shift');
+await page.keyboard.press('KeyQ');
 let raspou = null;
 for (let t = 0; t < 1200; t += 40) {
   await page.waitForTimeout(40);
@@ -153,7 +153,7 @@ await cena(() => {
     antes(x, y);
   };
 });
-await page.keyboard.press('Shift');
+await page.keyboard.press('KeyQ');
 await page.waitForTimeout(900);
 explosoes = await cena(() => window.__explosoes);
 conferir(explosoes.length === 1 && explosoes[0].x >= 376, 'borda: a bomba explode NA BORDA da tela (não some)', explosoes);
